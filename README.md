@@ -132,6 +132,64 @@ curl -X POST http://localhost:5000/api/predict \
   -d '{"features": {...}}'
 ```
 
+## Examples
+
+The `examples/` directory contains ready-to-run scripts:
+
+| Example | Description |
+|---------|-------------|
+| `basic_simulation.py` | Single-subject simulation with custom parameters |
+| `generate_virtual_cohort.py` | Generate a cohort of virtual subjects |
+| `train_and_evaluate.py` | End-to-end ML training and evaluation |
+| `benchmark_validation.py` | Run validation benchmarks |
+
+Run any example:
+```bash
+python examples/basic_simulation.py
+python examples/train_and_evaluate.py
+```
+
+## Documentation
+
+Full documentation is available in the `docs/` directory:
+
+- [Model Description](docs/model_description.md) — Physics and assumptions
+- [Mathematical Formulation](docs/mathematics.md) — Governing equations and derivations
+- [Validation & Verification](docs/verification.md) — Test suite and results
+- [References](docs/references.md) — Literature citations
+- [API Reference](docs/api_reference.md) — Complete public API documentation
+
+## Quick Links
+
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Examples](#examples)
+- [Documentation](#documentation)
+- [Model Overview](#model-overview)
+- [Validation](#validation)
+- [Citation](#citation)
+
+## Project Structure
+
+```
+amputee-thermal-model/
+├── src/amputee_thermal_model/
+│   ├── core/           # Physics ODE models (4-node, 6-node pathology)
+│   ├── subjects/       # Virtual subject generation
+│   ├── data/           # Dataset generation and feature extraction
+│   ├── ml/             # ML classifiers and validation
+│   ├── cli/            # Command-line interface
+│   ├── web/            # Flask web API
+│   └── validation/     # Numerical and physical validation tests
+├── tests/              # Pytest test suite
+├── examples/           # Runnable example scripts
+├── docs/               # Documentation (Markdown)
+├── scripts/            # Utility scripts
+├── pyproject.toml      # Package metadata and dependencies
+├── requirements.txt    # Runtime dependencies
+└── README.md           # This file
+```
+
 ## Model Overview
 
 The model simulates heat transfer through a transtibial residual limb using a 4-node concentric cylinder:

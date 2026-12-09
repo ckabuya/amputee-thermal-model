@@ -1,0 +1,149 @@
+{
+  "solver_convergence": {
+    "passed": "True",
+    "details": {
+      "max_temp_diff_c": 8.436122381993982e-05,
+      "skin_max_diff_c": 1.5479783357363885e-06,
+      "threshold_c": 0.01
+    },
+    "message": "Max temperature difference: 0.000084\u00b0C (PASS)"
+  },
+  "energy_conservation": {
+    "passed": "True",
+    "details": {
+      "relative_energy_change": 0.0,
+      "energy_conserved": "True"
+    },
+    "message": "Relative energy change: 0.00e+00 (PASS)"
+  },
+  "ambient_monotonicity": {
+    "passed": true,
+    "details": {
+      "ambient_temps": [
+        10.0,
+        20.0,
+        25.0,
+        30.0
+      ],
+      "skin_final_temps": [
+        31.320597387847506,
+        32.970519714464935,
+        33.814965524369946,
+        34.67290044456875
+      ],
+      "socket_final_temps": [
+        24.02506152887969,
+        28.375589152881457,
+        30.60393304435392,
+        32.86896372351591
+      ],
+      "skin_monotonic": true,
+      "socket_monotonic": true
+    },
+    "message": "Skin: [np.float64(31.320597387847506), np.float64(32.970519714464935), np.float64(33.814965524369946), np.float64(34.67290044456875)], Socket: [np.float64(24.02506152887969), np.float64(28.375589152881457), np.float64(30.60393304435392), np.float64(32.86896372351591)] (PASS)"
+  },
+  "rh_evaporation_effect": {
+    "passed": true,
+    "details": {
+      "rh_values": [
+        0.0,
+        0.5,
+        0.9
+      ],
+      "skin_max_temps": [
+        33.814965524369946,
+        33.814965524369946,
+        33.814965524369946
+      ],
+      "monotonic": true
+    },
+    "message": "Skin max temps at RH [0.0, 0.5, 0.9]: [np.float64(33.814965524369946), np.float64(33.814965524369946), np.float64(33.814965524369946)] (PASS)"
+  },
+  "thermal_resistance_transients": {
+    "passed": "True",
+    "details": {
+      "standard_liner_delta_c": 1.1794026121524936,
+      "thick_liner_delta_c": 0.6270350792814554,
+      "thick_cools_slower": "True"
+    },
+    "message": "Temp drop: standard=1.18\u00b0C, thick=0.63\u00b0C (PASS)"
+  },
+  "feature_table_integrity": {
+    "passed": true,
+    "details": {
+      "n_subjects": 4,
+      "n_runs": 8,
+      "expected_runs": 8,
+      "has_nans": "False",
+      "columns": [
+        "subject_id",
+        "condition",
+        "t_ambient_c",
+        "rh",
+        "liner_type",
+        "skin_t0_c",
+        "skin_pre_walk_10m_c",
+        "skin_max_c",
+        "skin_end_c",
+        "delta_total_c",
+        "post_walk_recovery_c",
+        "max_hotspot_diff_c",
+        "mean_hotspot_diff_c",
+        "hotspot_diff_10m_c",
+        "hotspot_diff_20m_c",
+        "hotspot_diff_35m_c",
+        "hotspot_diff_walk_change",
+        "hotspot_diff_rec_change",
+        "walk_ramp_c_per_min",
+        "rec_slope_c_per_min",
+        "liner_lag_c",
+        "mean_skin_liner_grad_c",
+        "skin_liner_grad_10m_c",
+        "skin_liner_grad_20m_c",
+        "skin_liner_grad_35m_c",
+        "loc_skin_liner_diff_mean",
+        "muscle_mean_c",
+        "socket_mean_c",
+        "socket_end_c",
+        "length_m",
+        "r_muscle_out_m",
+        "localized_fraction",
+        "perfusion_scale",
+        "hotspot_heat_w",
+        "loc_gap_resistance",
+        "loc_moisture_boost"
+      ]
+    },
+    "message": "Subjects: 4, Runs: 8, NaNs: False (PASS)"
+  },
+  "cv_beats_permutation": {
+    "passed": "True",
+    "details": {
+      "cv_accuracy": 0.8055555555555556,
+      "cv_std": 0.039283710065919325,
+      "perm_mean": 0.2875,
+      "perm_std": 0.07311151215695476,
+      "margin": 0.5180555555555556
+    },
+    "message": "CV: 0.806, Perm: 0.287, Margin: 0.518 (PASS)"
+  },
+  "unseen_climate_shift": {
+    "passed": "True",
+    "details": {
+      "train_cv_accuracy": 0.5833333333333334,
+      "test_accuracy_30c": 0.75,
+      "n_train": 24,
+      "n_test": 8
+    },
+    "message": "Train CV: 0.583, Test (30\u00b0C): 0.750 (PASS)"
+  },
+  "no_nan_inf_timeseries": {
+    "passed": true,
+    "details": {
+      "has_nan": "False",
+      "has_inf": "False",
+      "n_rows": 800
+    },
+    "message": "NaN: False, Inf: False (PASS)"
+  }
+}

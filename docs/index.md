@@ -14,10 +14,10 @@ This package implements a physics-inspired lumped-parameter thermal model of tra
 
 ## Quick Links
 
-- [Installation](../README.md#installation)
-- [Quick Start](../README.md#quick-start)
-- [Command Line Interface](../README.md#command-line)
-- [Web API](../README.md#web-api)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Command Line Interface](#command-line-interface)
+- [Web API](#web-api)
 - [Examples](../examples/)
 
 ## Key Features
@@ -70,10 +70,122 @@ Intact Zone (1-α)          Localized Zone (α)
 
 ## Installation
 
+### Python Environment Setup
+
 ```bash
-pip install -e .              # Base installation
-pip install -e .[dev]         # With development tools
-pip install -e .[web]         # With web API dependencies
+# Create virtual environment
+python -m venv .venv
+
+# Activate (Windows PowerShell)
+.venv\Scripts\Activate.ps1
+
+# Activate (Windows CMD)
+.venv\Scripts\activate.bat
+
+# Activate (Git Bash / Linux / macOS)
+source .venv/bin/activate
+
+# Install package in editable mode
+pip install -e .
+
+# Or install with development dependencies
+pip install -e .[dev]
+
+# Or install with web interface dependencies
+pip install -e .[web]
+
+# Or install from requirements.txt
+pip install -r requirements.txt
+```
+
+### PowerShell Execution Policy (if activation fails)
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+### Verify Installation
+
+```bash
+# Test CLI
+amputee-thermal --help
+
+# Test Python import
+python -c "from amputee_thermal_model import ThermalSimulator; print('OK')"
+
+# Run validation
+amputee-thermal validate
+
+# Start web API
+amputee-thermal-web
+```
+
+## Quick Start
+
+### Command Line Interface
+
+```bash
+# Generate synthetic dataset (48 subjects, 4 ambient temps, 3 humidity levels)
+amputee-thermal generate --subjects 48 --output-dir ./data
+
+# Train baseline classifier
+amputee-thermal train --data-dir ./data --model rf --output ./models
+
+# Run validation tests
+amputee-thermal validate
+
+# Start web API server
+amputee-thermal-web
+```
+
+### Python API
+
+```python
+from amputee_thermal_model import (
+    VirtualSubjectGenerator,
+    ThermalSimulator,
+    DatasetGenerator,
+    ThermalClassifier,
+)
+
+# Create virtual subjects
+gen = VirtualSubjectGenerator(seed=42)
+subjects = gen.generate_cohort(n_per_condition=12)  # 48 subjects total
+
+# Run simulations
+sim = ThermalSimulator()
+timeseries = sim.simulate_cohort(
+    subjects,
+    ambient_temps=[10, 20, 25, 30],
+    humidities=[0.35, 0.60, 0.85],
+    protocol="rest_walk_rest"
+)
+
+# Extract features
+data_gen = DatasetGenerator()
+features = data_gen.extract_features(timeseries)
+compact_features = data_gen.extract_compact_sensor_features(timeseries)
+
+# Train classifier
+clf = ThermalClassifier(model_type="rf")
+results = clf.cross_validate(compact_features, group_col="subject_id")
+print(f"CV Accuracy: {results['accuracy']:.2%}")
+```
+
+### Web API
+
+```bash
+# Start server
+amputee-thermal-web
+
+# Generate dataset via API
+curl -X POST http://localhost:5000/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"n_subjects": 48, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
+
+# Get predictions
+curl -X POST http://localhost:5000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{"features": {...}}'
 ```
 
 ## Citation
@@ -83,9 +195,9 @@ If you use this model in your research, please cite:
 ```bibtex
 @software{amputee_thermal_model,
   title = {Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation},
-  author = {Chris},
-  year = {2024},
-  url = {https://github.com/yourusername/amputee-thermal-model}
+  author = {Chrispin Kabuya},
+  year = {2026},
+  url = {https://github.com/ckabuya/amputee-thermal-model}
 }
 ```
 
