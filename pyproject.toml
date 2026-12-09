@@ -9,7 +9,7 @@ description = "Physics-inspired thermal model of transtibial residual limbs in p
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Chris", email = "chris@example.com"}
+    {name = "Chrispin Kabuya", email = "chrispin.kabuya@gmail.com"}
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",

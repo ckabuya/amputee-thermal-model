@@ -224,3 +224,16 @@ MIT License - see LICENSE file for details.
 3. Make changes with tests
 4. Run validation: `amputee-thermal validate`
 5. Submit a pull request
+
+## Citation
+
+If you use this model in research, please cite:
+
+```bibtex
+@software{amputee_thermal_model,
+  title = {Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation},
+  author = {Chrispin Kabuya},
+  year = {2026},
+  url = {https://github.com/ckabuya/amputee-thermal-model}
+}
+```
