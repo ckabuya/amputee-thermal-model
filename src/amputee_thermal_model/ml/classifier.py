@@ -18,9 +18,11 @@ from sklearn.metrics import (
     recall_score,
     classification_report,
     confusion_matrix,
+    brier_score_loss,
 )
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from sklearn.calibration import CalibratedClassifierCV
 import joblib
 from pathlib import Path
 
@@ -373,6 +375,9 @@ class ThermalClassifier:
     def __init__(self, model_config: Optional[ModelConfig] = None):
         self.config = model_config or ModelConfig()
         self.model = None
+        self.calibrated_model = None
+        self.conformal_scores = None
+        self.conformal_threshold = None
         self.results: Optional[CVResults] = None
         self.feature_cols: Optional[List[str]] = None
 
@@ -408,8 +413,115 @@ class ThermalClassifier:
         self.model = create_model(self.config)
         self.model.fit(X, y)
 
-    def predict(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None) -> np.ndarray:
-        """Make predictions on new data."""
+    def calibrate(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, method: str = "isotonic", cv: int = 3):
+        """Calibrate classifier probabilities using CalibratedClassifierCV.
+        
+        Args:
+            features_df: DataFrame with features
+            feature_cols: Feature column names
+            method: "isotonic" or "sigmoid" (Platt scaling)
+            cv: Cross-validation folds for calibration
+        """
+        if self.model is None:
+            self.train_full(features_df, feature_cols)
+        
+        if feature_cols is None:
+            feature_cols = self.feature_cols
+        
+        X, y, _ = prepare_data(features_df, feature_cols)
+        
+        self.calibrated_model = CalibratedClassifierCV(
+            self.model, method=method, cv=cv, ensemble=True
+        )
+        self.calibrated_model.fit(X, y)
+        
+        print(f"Calibration complete using {method} method with {cv}-fold CV")
+        return self
+
+    def compute_conformal_scores(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, 
+                                 calibration_fraction: float = 0.2, random_state: int = 42):
+        """Compute conformal prediction scores for rejection thresholds.
+        
+        Uses split conformal prediction: trains on (1-alpha) fraction, 
+        computes non-conformity scores on calibration set.
+        
+        Args:
+            features_df: DataFrame with features
+            feature_cols: Feature column names
+            calibration_fraction: Fraction of data to use for calibration
+            random_state: Random seed
+        """
+        if feature_cols is None:
+            feature_cols = self.feature_cols
+        
+        X, y, groups = prepare_data(features_df, feature_cols)
+        
+        # Split by subject groups to avoid leakage
+        unique_groups = np.unique(groups)
+        np.random.seed(random_state)
+        n_cal = int(len(unique_groups) * calibration_fraction)
+        cal_groups = np.random.choice(unique_groups, size=n_cal, replace=False)
+        cal_mask = np.isin(groups, cal_groups)
+        train_mask = ~cal_mask
+        
+        # Train on train split
+        X_train, y_train = X[train_mask], y[train_mask]
+        X_cal, y_cal = X[cal_mask], y[cal_mask]
+        
+        # Train model
+        model = create_model(self.config)
+        model.fit(X_train, y_train)
+        
+        # Get predicted probabilities on calibration set
+        if hasattr(model, "predict_proba"):
+            proba = model.predict_proba(X_cal)
+        else:
+            # For models without predict_proba, use decision function
+            from sklearn.preprocessing import label_binarize
+            decision = model.decision_function(X_cal)
+            # Convert to pseudo-probabilities
+            from scipy.special import softmax
+            proba = softmax(decision, axis=1)
+        
+        # Non-conformity score: 1 - probability of true class
+        class_to_idx = {c: i for i, c in enumerate(model.classes_)}
+        true_class_proba = np.array([proba[i, class_to_idx[y_cal[i]]] for i in range(len(y_cal))])
+        self.conformal_scores = 1.0 - true_class_proba
+        
+        print(f"Conformal scores computed on {len(y_cal)} calibration samples")
+        return self.conformal_scores
+
+    def get_conformal_threshold(self, alpha: float = 0.1) -> float:
+        """Get conformal prediction threshold for desired miscoverage rate.
+        
+        Args:
+            alpha: Desired miscoverage rate (e.g., 0.1 for 90% coverage)
+            
+        Returns:
+            Threshold on non-conformity score (1 - p_true)
+        """
+        if self.conformal_scores is None:
+            raise ValueError("Call compute_conformal_scores() first")
+        
+        # (1 - alpha) * (1 + 1/n) quantile for finite sample correction
+        n = len(self.conformal_scores)
+        quantile_level = (1 - alpha) * (1 + 1 / n)
+        self.conformal_threshold = np.quantile(self.conformal_scores, quantile_level)
+        return self.conformal_threshold
+
+    def predict(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, 
+                return_proba: bool = False, conformal_alpha: Optional[float] = None) -> Union[np.ndarray, Tuple]:
+        """Make predictions on new data.
+        
+        Args:
+            features_df: DataFrame with features
+            feature_cols: Feature column names
+            return_proba: If True, return probabilities (requires calibrated model)
+            conformal_alpha: If set, return conformal prediction sets with this miscoverage rate
+            
+        Returns:
+            Predictions (and optionally probabilities, conformal sets)
+        """
         if self.model is None:
             raise ValueError("Model not trained. Call train_full() first.")
 
@@ -417,7 +529,46 @@ class ThermalClassifier:
             feature_cols = self.feature_cols
 
         X = features_df[feature_cols].values
-        return self.model.predict(X)
+        predictions = self.model.predict(X)
+        
+        result = [predictions]
+        
+        if return_proba:
+            if self.calibrated_model is not None:
+                proba = self.calibrated_model.predict_proba(X)
+            elif hasattr(self.model, "predict_proba"):
+                proba = self.model.predict_proba(X)
+            else:
+                raise ValueError("Model does not support probability predictions. Call calibrate() first.")
+            result.append(proba)
+        
+        if conformal_alpha is not None:
+            if self.conformal_threshold is None:
+                self.get_conformal_threshold(conformal_alpha)
+            
+            # Get probabilities for conformal prediction
+            if self.calibrated_model is not None:
+                proba = self.calibrated_model.predict_proba(X)
+            elif hasattr(self.model, "predict_proba"):
+                proba = self.model.predict_proba(X)
+            else:
+                raise ValueError("Model does not support probability predictions for conformal prediction")
+            
+            # Conformal prediction set: all classes with 1 - p <= threshold
+            class_to_idx = {c: i for i, c in enumerate(self.model.classes_)}
+            conformal_sets = []
+            for i in range(len(X)):
+                included = [c for c, idx in class_to_idx.items() if (1.0 - proba[i, idx]) <= self.conformal_threshold]
+                if not included:  # Always include at least the top prediction
+                    included = [predictions[i]]
+                conformal_sets.append(included)
+            result.append(conformal_sets)
+        
+        return tuple(result) if len(result) > 1 else result[0]
+
+    def predict_proba(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None) -> np.ndarray:
+        """Get calibrated class probabilities."""
+        return self.predict(features_df, feature_cols, return_proba=True)[1]
 
     def save(self, path: str):
         """Save trained model."""
@@ -427,6 +578,11 @@ class ThermalClassifier:
         joblib.dump(self.model, Path(path) / "model.pkl")
         joblib.dump(self.config, Path(path) / "config.pkl")
         joblib.dump(self.feature_cols, Path(path) / "feature_cols.pkl")
+        if self.calibrated_model is not None:
+            joblib.dump(self.calibrated_model, Path(path) / "calibrated_model.pkl")
+        if self.conformal_scores is not None:
+            joblib.dump(self.conformal_scores, Path(path) / "conformal_scores.pkl")
+            joblib.dump(self.conformal_threshold, Path(path) / "conformal_threshold.pkl")
 
     @classmethod
     def load(cls, path: str) -> "ThermalClassifier":
@@ -438,6 +594,18 @@ class ThermalClassifier:
         clf = cls(config)
         clf.model = model
         clf.feature_cols = feature_cols
+        
+        cal_path = Path(path) / "calibrated_model.pkl"
+        if cal_path.exists():
+            clf.calibrated_model = joblib.load(cal_path)
+        
+        scores_path = Path(path) / "conformal_scores.pkl"
+        if scores_path.exists():
+            clf.conformal_scores = joblib.load(scores_path)
+            thresh_path = Path(path) / "conformal_threshold.pkl"
+            if thresh_path.exists():
+                clf.conformal_threshold = joblib.load(thresh_path)
+        
         return clf
 
     def print_results(self):

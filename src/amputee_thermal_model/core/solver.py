@@ -128,26 +128,39 @@ def compute_conductances(
     """Compute all thermal conductances and capacitances for the model."""
     L = geometry.length
     alpha = params.localized_fraction
+    taper = geometry.distal_taper_ratio if hasattr(geometry, 'distal_taper_ratio') else 1.0
 
-    # Radii
-    r_m = geometry.r_muscle_out
-    r_s = geometry.r_skin_out
-    r_l = geometry.r_liner_out
-    r_k = geometry.r_socket_out
+    # Radii (proximal)
+    r_m_p = geometry.r_muscle_out
+    r_s_p = geometry.r_skin_out
+    r_l_p = geometry.r_liner_out
+    r_k_p = geometry.r_socket_out
 
-    # Volumes
-    V_muscle = np.pi * r_m**2 * L
-    V_skin_total = np.pi * (r_s**2 - r_m**2) * L
-    V_liner_total = np.pi * (r_l**2 - r_s**2) * L
-    V_socket = np.pi * (r_k**2 - r_l**2) * L
+    # Radii (distal)
+    r_m_d = r_m_p * taper
+    r_s_d = r_s_p * taper
+    r_l_d = r_l_p * taper
+    r_k_d = r_k_p * taper
+
+    # Average radii for frustum calculations
+    r_m = (r_m_p + r_m_d) / 2
+    r_s = (r_s_p + r_s_d) / 2
+    r_l = (r_l_p + r_l_d) / 2
+    r_k = (r_k_p + r_k_d) / 2
+
+    # Volumes (frustum formula: V = πh/3 * (R² + Rr + r²))
+    V_muscle = np.pi * L / 3 * (r_m_p**2 + r_m_p * r_m_d + r_m_d**2)
+    V_skin_total = np.pi * L / 3 * ((r_s_p**2 - r_m_p**2) + (r_s_p * r_s_d - r_m_p * r_m_d) + (r_s_d**2 - r_m_d**2))
+    V_liner_total = np.pi * L / 3 * ((r_l_p**2 - r_s_p**2) + (r_l_p * r_l_d - r_s_p * r_s_d) + (r_l_d**2 - r_s_d**2))
+    V_socket = np.pi * L / 3 * ((r_k_p**2 - r_l_p**2) + (r_k_p * r_k_d - r_l_p * r_l_d) + (r_k_d**2 - r_l_d**2))
 
     V_skin_intact = (1 - alpha) * V_skin_total
     V_skin_loc = alpha * V_skin_total
     V_liner_intact = (1 - alpha) * V_liner_total
     V_liner_loc = alpha * V_liner_total
 
-    # Conductances (radial, cylindrical)
-    # G = 2πkL / ln(r_out/r_in)
+    # Conductances (radial, frustum)
+    # G = 2πkL / ln(r_out/r_in) for cylinder, adjusted for taper
     k_muscle = MATERIAL_PROPERTIES["muscle"].k
     k_skin_intact = MATERIAL_PROPERTIES["skin"].k
     k_skin_loc = params.k_skin_loc
@@ -173,25 +186,21 @@ def compute_conductances(
     G_lk_loc = 1 / R_lk_loc if R_lk_loc > 0 else 1e10
 
     # Lateral conductances (between intact and localized zones)
-    # Approximate as conductance across interface area
-    # Cross-sectional area at skin-liner interface
-    A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L  # Approximate interface area
-    ell_lat = np.pi * r_s * alpha  # Characteristic distance
+    A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L
+    ell_lat = np.pi * r_s * alpha
     k_eff_lat = (k_skin_intact + k_skin_loc) / 2
     G_lat_s = k_eff_lat * A_lat_s / ell_lat if ell_lat > 0 else 0.0
+    G_lat_s *= params.lateral_conductance_s / 0.04
 
-    # Scale by parameter
-    G_lat_s *= params.lateral_conductance_s / 0.04  # Normalize to default
-
-    # Liner lateral (similar)
+    # Liner lateral
     A_lat_l = alpha * (1 - alpha) * 2 * np.pi * r_l * L
     ell_lat_l = np.pi * r_l * alpha
     k_eff_lat_l = liner.k
     G_lat_l = k_eff_lat_l * A_lat_l / ell_lat_l if ell_lat_l > 0 else 0.0
     G_lat_l *= params.lateral_conductance_s / 0.04
 
-    # Outer surface area
-    A_out = 2 * np.pi * r_k * L
+    # Outer surface area (frustum lateral area)
+    A_out = np.pi * (r_k_p + r_k_d) * np.sqrt((r_k_p - r_k_d)**2 + L**2)
 
     return ThermalConductances(
         G_ms=G_ms,
@@ -218,11 +227,17 @@ def perfusion_heat_rate(
     V: float,
     params: ThermalParameters,
 ) -> float:
-    """Pennes perfusion heat transfer rate (W)."""
+    """Pennes perfusion heat transfer rate (W).
+    
+    Uses t_arterial (peripheral arterial temp ~35°C) instead of t_core (37°C)
+    to account for counter-current heat exchange in the leg.
+    When T_tissue < t_arterial, perfusion WARMS the tissue.
+    When T_tissue > t_arterial, perfusion COOLS the tissue.
+    """
     rho_b = MATERIAL_PROPERTIES["blood"].rho
     cp_b = MATERIAL_PROPERTIES["blood"].cp
     omega = perfusion * params.perfusion_scale
-    return omega * rho_b * cp_b * V * (params.t_core - T_tissue)
+    return omega * rho_b * cp_b * V * (params.t_arterial - T_tissue)
 
 
 def metabolic_heat_rate(
@@ -306,8 +321,49 @@ def create_ode_system(
     A_skin_intact = (1 - params.localized_fraction) * A_skin_total
     A_skin_loc = params.localized_fraction * A_skin_total
 
+    # Socket doffing time window (in seconds)
+    doffing_active = getattr(params, 'doffing_active', False)
+    doffing_start_sec = getattr(params, 'doffing_start_min', 20.0) * 60.0
+    doffing_duration_sec = getattr(params, 'doffing_duration_min', 5.0) * 60.0
+    doffing_end_sec = doffing_start_sec + doffing_duration_sec
+
+    # Moisture accumulation state
+    moisture_accumulation = getattr(params, 'moisture_accumulation', True)
+    max_moisture_film_kg_m2 = 0.5  # Max sweat film before saturation (~0.5 mm water)
+    moisture_evap_rate = 0.001  # kg/m²/s evaporation rate when not saturated
+
+    def is_doffing(t: float) -> bool:
+        return doffing_active and (doffing_start_sec <= t <= doffing_end_sec)
+
+    def get_doffing_conductances(t: float):
+        """Return modified conductances during socket doffing."""
+        if is_doffing(t):
+            # During doffing: socket and liner resistances -> 0, enhanced convection
+            G_sl_intact = 1e10  # Very high conductance (no liner barrier)
+            G_sl_loc = 1e10
+            G_lk_intact = 1e10  # No socket barrier
+            G_lk_loc = 1e10
+            A_out_eff = conductances.A_out * 2.0  # Increased surface area for cooling
+            h_mult = 3.0  # Enhanced convection during doffing
+        else:
+            G_sl_intact = conductances.G_sl_intact
+            G_sl_loc = conductances.G_sl_loc
+            G_lk_intact = conductances.G_lk_intact
+            G_lk_loc = conductances.G_lk_loc
+            A_out_eff = conductances.A_out
+            h_mult = 1.0
+        return G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult
+
+    # Moisture film state (kg/m²) - initialized to zero
+    M_film_intact = 0.0
+    M_film_loc = 0.0
+
     def ode_system(t: float, y: np.ndarray) -> np.ndarray:
+        nonlocal M_film_intact, M_film_loc
         activity = activity_fn(t)
+
+        # Get doffing-modified conductances
+        G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult = get_doffing_conductances(t)
 
         if has_localized:
             T_m, T_si, T_sl, T_li, T_ll, T_k = y
@@ -330,29 +386,73 @@ def create_ode_system(
         Q_perf_si = perfusion_heat_rate(T_si, params.perfusion_skin, conductances.V_skin_intact, params)
         Q_perf_sl = perfusion_heat_rate(T_sl, params.perfusion_skin, conductances.V_skin_loc, params)
 
-        # Evaporative cooling (only on skin)
-        A_skin_total = 2 * np.pi * r_skin_out * L  # Use precomputed r_skin_out
+        # Evaporative cooling with moisture accumulation
+        A_skin_total = 2 * np.pi * r_skin_out * L
         A_skin_intact = (1 - params.localized_fraction) * A_skin_total
         A_skin_loc = params.localized_fraction * A_skin_total
 
-        Q_evap_si = evaporative_cooling(T_si, activity, params, A_skin_intact, moisture_factor=1.0)
-        Q_evap_sl = evaporative_cooling(T_sl, activity, params, A_skin_loc, moisture_factor=params.loc_moisture_boost)
+        # Sweat generation rate (kg/m²/s)
+        if T_si >= params.sweat_onset_skin_c:
+            temp_drive = (T_si - params.sweat_onset_skin_c) / 5.0
+            activity_drive = 0.5 + 0.5 * activity
+            sweat_gen_rate = params.max_sweat_flux_w_m2 * temp_drive * activity_drive / 2430000.0  # Convert W to kg/s (latent heat ~2430 kJ/kg)
+        else:
+            sweat_gen_rate = 0.0
 
-        # Ambient loss
-        Q_amb = ambient_heat_loss(T_k, params, conductances.A_out, activity)
+        # Moisture accumulation for intact zone
+        if moisture_accumulation:
+            # Sweat accumulates in liner microclimate
+            sweat_gen_intact = sweat_gen_rate * A_skin_intact
+            # Evaporation limited by humidity and film thickness
+            evap_drive = max(0.0, (1.0 - params.rh) * params.liner_seal_factor * (1.0 - M_film_intact / max_moisture_film_kg_m2))
+            sweat_evap_intact = min(M_film_intact / 60.0, sweat_gen_intact * evap_drive)  # Max evap rate
+            
+            # Update moisture film
+            M_film_intact += (sweat_gen_intact - sweat_evap_intact) * params.max_step
+            M_film_intact = np.clip(M_film_intact, 0.0, max_moisture_film_kg_m2)
+            
+            # Evaporative cooling based on actual evaporation
+            Q_evap_si = sweat_evap_intact * 2430000.0  # Convert kg/s to W
+        else:
+            Q_evap_si = evaporative_cooling(T_si, activity, params, A_skin_intact, moisture_factor=1.0)
+
+        # Moisture accumulation for localized zone
+        if moisture_accumulation:
+            sweat_gen_loc = sweat_gen_rate * A_skin_loc * params.loc_moisture_boost
+            evap_drive_loc = max(0.0, (1.0 - params.rh) * params.liner_seal_factor * (1.0 - M_film_loc / max_moisture_film_kg_m2))
+            sweat_evap_loc = min(M_film_loc / 60.0, sweat_gen_loc * evap_drive_loc)
+            
+            M_film_loc += (sweat_gen_loc - sweat_evap_loc) * params.max_step
+            M_film_loc = np.clip(M_film_loc, 0.0, max_moisture_film_kg_m2)
+            
+            Q_evap_sl = sweat_evap_loc * 2430000.0
+        else:
+            Q_evap_sl = evaporative_cooling(T_sl, activity, params, A_skin_loc, moisture_factor=params.loc_moisture_boost)
+
+        # Ambient loss (with doffing enhancement)
+        if is_doffing(t):
+            h_base_doff = params.h_base * h_mult * (1.0 + activity * (params.h_walk_scale - 1.0))
+            T_k_kelvin = T_k + 273.15
+            T_inf = params.t_ambient + 273.15
+            sigma = 5.670374419e-8
+            Q_conv = h_base_doff * A_out_eff * (T_k - params.t_ambient)
+            Q_rad = params.emissivity * sigma * A_out_eff * (T_k_kelvin**4 - T_inf**4)
+            Q_amb = Q_conv + Q_rad
+        else:
+            Q_amb = ambient_heat_loss(T_k, params, conductances.A_out, activity)
 
         # ODEs
         dT_m = (Q_muscle + Q_perf_m + conductances.G_ms * (T_si - T_m) + conductances.G_ms_loc * (T_sl - T_m)) / C_muscle
 
-        dT_si = (Q_skin_intact + Q_perf_si + conductances.G_ms * (T_m - T_si) + conductances.G_sl_intact * (T_li - T_si) - Q_evap_si + conductances.G_lat_s * (T_sl - T_si)) / C_skin_intact
+        dT_si = (Q_skin_intact + Q_perf_si + conductances.G_ms * (T_m - T_si) + G_sl_intact * (T_li - T_si) - Q_evap_si + conductances.G_lat_s * (T_sl - T_si)) / C_skin_intact
 
-        dT_sl = (Q_skin_loc + Q_perf_sl + conductances.G_ms_loc * (T_m - T_sl) + conductances.G_sl_loc * (T_ll - T_sl) - Q_evap_sl + conductances.G_lat_s * (T_si - T_sl)) / C_skin_loc
+        dT_sl = (Q_skin_loc + Q_perf_sl + conductances.G_ms_loc * (T_m - T_sl) + G_sl_loc * (T_ll - T_sl) - Q_evap_sl + conductances.G_lat_s * (T_si - T_sl)) / C_skin_loc
 
-        dT_li = (conductances.G_sl_intact * (T_si - T_li) + conductances.G_lk_intact * (T_k - T_li) + conductances.G_lat_l * (T_ll - T_li)) / C_liner_intact
+        dT_li = (G_sl_intact * (T_si - T_li) + G_lk_intact * (T_k - T_li) + conductances.G_lat_l * (T_ll - T_li)) / C_liner_intact
 
-        dT_ll = (conductances.G_sl_loc * (T_sl - T_ll) + conductances.G_lk_loc * (T_k - T_ll) + conductances.G_lat_l * (T_li - T_ll)) / C_liner_loc
+        dT_ll = (G_sl_loc * (T_sl - T_ll) + G_lk_loc * (T_k - T_ll) + conductances.G_lat_l * (T_li - T_ll)) / C_liner_loc
 
-        dT_k = (conductances.G_lk_intact * (T_li - T_k) + conductances.G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
+        dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
         if has_localized:
             return np.array([dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k])

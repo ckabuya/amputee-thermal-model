@@ -78,10 +78,14 @@ MATERIAL_PROPERTIES = {
 class Geometry:
     """Geometric parameters for the residual limb model."""
     length: float = 0.14              # Residual limb segment length (m)
-    r_muscle_out: float = 0.040       # Outer radius of muscle layer (m)
+    r_muscle_out: float = 0.040       # Outer radius of muscle layer at proximal end (m)
     skin_thickness: float = 0.005     # Skin/subcutaneous thickness (m)
     socket_thickness: float = 0.004   # Socket wall thickness (m)
-    r_liner_out: float = 0.046        # Outer radius of liner (m) - default 6mm liner
+    r_liner_out: float = 0.046        # Outer radius of liner at proximal end (m) - default 6mm liner
+    # Frustum/tapered geometry
+    distal_taper_ratio: float = 1.0   # Ratio of distal/proximal radius (1.0 = cylinder, <1.0 = tapered)
+    # For 2-segment axial model
+    use_axial_segments: bool = False  # If True, split into proximal/distal segments
 
     @property
     def r_skin_out(self) -> float:
@@ -90,6 +94,22 @@ class Geometry:
     @property
     def r_socket_out(self) -> float:
         return self.r_liner_out + self.socket_thickness
+
+    @property
+    def r_muscle_out_distal(self) -> float:
+        return self.r_muscle_out * self.distal_taper_ratio
+
+    @property
+    def r_skin_out_distal(self) -> float:
+        return self.r_skin_out * self.distal_taper_ratio
+
+    @property
+    def r_liner_out_distal(self) -> float:
+        return self.r_liner_out * self.distal_taper_ratio
+
+    @property
+    def r_socket_out_distal(self) -> float:
+        return self.r_socket_out * self.distal_taper_ratio
 
 
 @dataclass
@@ -105,6 +125,7 @@ class ThermalParameters:
     perfusion_skin: float = 0.0004
     perfusion_scale: float = 1.0      # <1.0 for diabetic/vascular reduced perfusion
     t_core: float = 37.0              # Core arterial blood temperature (°C)
+    t_arterial: float = 35.0          # Peripheral arterial temperature after counter-current cooling (°C)
 
     # Localized pathology
     hotspot_heat_w: float = 0.0       # Extra localized heat (W)
@@ -126,6 +147,11 @@ class ThermalParameters:
     sweat_onset_skin_c: float = 35.0  # Skin temp threshold for sweating (°C)
     max_sweat_flux_w_m2: float = 200.0  # Max evaporative flux (W/m²)
     liner_seal_factor: float = 0.05   # Moisture escape factor for sealed liner
+
+    # Socket doffing
+    doffing_active: bool = False      # Whether socket is doffed
+    doffing_start_min: float = 20.0   # When doffing starts
+    doffing_duration_min: float = 5.0 # How long socket is off
 
     # Numerical
     rtol: float = 1e-6
@@ -175,6 +201,20 @@ class ActivityProfile:
             times.append(t)
             activities.append(1.0)
         return cls(times_min=np.array(times), activities=np.array(activities))
+
+    @classmethod
+    def socket_doffing(cls, walk_min: float = 10, doff_min: float = 5, 
+                       post_doff_min: float = 10) -> "ActivityProfile":
+        """Protocol with socket doffing: walk -> doff (rest) -> walk.
+        
+        Args:
+            walk_min: Initial walking duration
+            doff_min: Duration of socket doffing (rest with enhanced cooling)
+            post_doff_min: Walking after re-donning
+        """
+        times = np.array([0, walk_min, walk_min + doff_min, walk_min + doff_min + post_doff_min])
+        activities = np.array([0.0, 1.0, 0.0, 1.0])  # rest -> walk -> doff -> walk
+        return cls(times_min=times, activities=activities)
 
 
 DEFAULT_ACTIVITY = ActivityProfile.rest_walk_rest()

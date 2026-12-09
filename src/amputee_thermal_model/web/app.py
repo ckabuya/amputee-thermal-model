@@ -16,7 +16,7 @@ from dataclasses import asdict
 from jsonschema import validate, ValidationError
 
 from ..data.generator import DatasetGenerator, DatasetConfig
-from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES
+from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES, LINER_ONLY_FEATURES
 from ..ml.classifier import ThermalClassifier, ModelConfig, HierarchicalClassifier
 from ..subjects.generator import VirtualSubjectGenerator, SubjectGenerationConfig
 from ..core.model import ThermalSimulator, SubjectSpec, create_default_simulator
@@ -89,7 +89,9 @@ PREDICT_SCHEMA = {
                 {"type": "object"},
                 {"type": "array", "items": {"type": "object"}}
             ]
-        }
+        },
+        "return_proba": {"type": "boolean"},
+        "conformal_alpha": {"type": "number", "minimum": 0.01, "maximum": 0.5},
     },
     "required": ["features"],
     "additionalProperties": False,
@@ -325,6 +327,8 @@ def predict():
 
     model_path = data.get("model_path", "./models")
     features = data.get("features")
+    return_proba = data.get("return_proba", False)
+    conformal_alpha = data.get("conformal_alpha", None)
 
     if features is None:
         return jsonify({"error": "Features required"}), 400
@@ -343,12 +347,22 @@ def predict():
         if missing:
             return jsonify({"error": f"Missing features: {missing}"}), 400
 
-        predictions = clf.predict(feat_df, feature_cols)
+        # Make predictions with optional probabilities and conformal sets
+        result = clf.predict(feat_df, feature_cols, return_proba=return_proba, conformal_alpha=conformal_alpha)
+        
+        response = {"predictions": result[0].tolist()}
+        
+        if return_proba:
+            proba = result[1]
+            response["probabilities"] = proba.tolist()
+            response["classes"] = clf.model.classes_.tolist() if hasattr(clf.model, "classes_") else []
+        
+        if conformal_alpha is not None:
+            conformal_sets = result[-1]  # Last element is conformal sets
+            response["conformal_sets"] = conformal_sets
+            response["conformal_alpha"] = conformal_alpha
 
-        return jsonify({
-            "predictions": predictions.tolist(),
-            "classes": clf.model.classes_.tolist() if hasattr(clf.model, "classes_") else [],
-        })
+        return jsonify(response)
 
     except Exception as e:
         return jsonify({"error": str(e)}), 400
@@ -359,11 +373,95 @@ def list_feature_sets():
     """List available feature sets."""
     sets = {
         "sensor_only": SENSOR_ONLY_FEATURES,
+        "liner_only": LINER_ONLY_FEATURES,
         "basic_sensor": get_feature_set("basic_sensor"),
         "extended_sensor": get_feature_set("extended_sensor"),
         "all": get_feature_set("all"),
     }
     return jsonify({"feature_sets": sets})
+
+
+@app.route("/api/calibrate", methods=["POST"])
+def calibrate_model():
+    """Calibrate model probabilities using held-out data."""
+    data = request.get_json() or {}
+    
+    model_path = data.get("model_path", "./models")
+    data_dir = data.get("data_dir", "./data")
+    feature_set = data.get("feature_set", "sensor_only")
+    method = data.get("method", "isotonic")
+    cv_folds = data.get("cv_folds", 3)
+    
+    try:
+        # Load features
+        feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+        if not feat_path.exists():
+            return jsonify({"error": f"Feature file not found: {feat_path}"}), 404
+        
+        feat_df = pd.read_csv(feat_path)
+        
+        # Load classifier
+        clf = ThermalClassifier.load(model_path)
+        feature_cols = clf.feature_cols
+        
+        # Calibrate
+        clf.calibrate(feat_df, feature_cols, method=method, cv=cv_folds)
+        
+        # Save calibrated model
+        cal_path = Path(model_path) / "calibrated"
+        clf.save(str(cal_path))
+        
+        return jsonify({
+            "status": "calibrated",
+            "method": method,
+            "cv_folds": cv_folds,
+            "saved_to": str(cal_path),
+        })
+    
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/conformal", methods=["POST"])
+def compute_conformal():
+    """Compute conformal prediction thresholds."""
+    data = request.get_json() or {}
+    
+    model_path = data.get("model_path", "./models")
+    data_dir = data.get("data_dir", "./data")
+    feature_set = data.get("feature_set", "sensor_only")
+    calibration_fraction = data.get("calibration_fraction", 0.2)
+    alpha = data.get("alpha", 0.1)
+    
+    try:
+        # Load features
+        feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+        if not feat_path.exists():
+            return jsonify({"error": f"Feature file not found: {feat_path}"}), 404
+        
+        feat_df = pd.read_csv(feat_path)
+        
+        # Load classifier
+        clf = ThermalClassifier.load(model_path)
+        feature_cols = clf.feature_cols
+        
+        # Compute conformal scores
+        clf.compute_conformal_scores(feat_df, feature_cols, calibration_fraction=calibration_fraction)
+        threshold = clf.get_conformal_threshold(alpha)
+        
+        # Save
+        clf.save(model_path)
+        
+        return jsonify({
+            "status": "conformal_computed",
+            "alpha": alpha,
+            "threshold": threshold,
+            "coverage": 1 - alpha,
+            "calibration_samples": len(clf.conformal_scores),
+        })
+    
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/api/download/<job_id>/<file_type>", methods=["GET"])

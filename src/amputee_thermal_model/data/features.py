@@ -26,7 +26,7 @@ class RunFeatures:
     rh: float
     liner_type: str
 
-    # Basic summary features
+    # Basic summary features (skin)
     skin_t0_c: float              # Initial skin temperature
     skin_pre_walk_10m_c: float    # Skin temp at walk onset (10 min)
     skin_max_c: float             # Peak skin temperature
@@ -34,7 +34,31 @@ class RunFeatures:
     delta_total_c: float          # Net change (end - start)
     post_walk_recovery_c: float   # Change during post-walk rest (20-35 min)
 
-    # Hotspot features
+    # Liner-only features (no direct skin sensors)
+    liner_t0_c: float             # Initial liner temperature
+    liner_pre_walk_10m_c: float   # Liner temp at walk onset (10 min)
+    liner_max_c: float            # Peak liner temperature
+    liner_end_c: float            # Final liner temperature
+    liner_delta_total_c: float    # Net liner change (end - start)
+    liner_post_walk_recovery_c: float  # Liner change during recovery
+    liner_walk_ramp_c_per_min: float   # Liner temp rise rate during walk
+    liner_rec_slope_c_per_min: float   # Liner temp slope during recovery
+
+    # Localized liner features
+    liner_loc_t0_c: float         # Initial localized liner temp
+    liner_loc_pre_walk_10m_c: float  # Localized liner at walk onset
+    liner_loc_max_c: float        # Peak localized liner temp
+    liner_loc_end_c: float        # Final localized liner temp
+    liner_loc_delta_total_c: float   # Net localized liner change
+    mean_liner_loc_diff_c: float     # Mean localized - intact liner diff
+    max_liner_loc_diff_c: float      # Max localized - intact liner diff
+    liner_loc_diff_10m_c: float      # Localized diff at walk onset
+    liner_loc_diff_20m_c: float      # Localized diff at walk end
+    liner_loc_diff_35m_c: float      # Localized diff at recovery end
+    liner_loc_diff_walk_change: float  # Localized diff change during walk
+    liner_loc_diff_rec_change: float   # Localized diff change during recovery
+
+    # Hotspot features (skin)
     max_hotspot_diff_c: float     # Max localized - intact difference
     mean_hotspot_diff_c: float    # Mean localized - intact difference
     hotspot_diff_10m_c: float     # Hotspot diff at walk onset
@@ -43,12 +67,12 @@ class RunFeatures:
     hotspot_diff_walk_change: float  # Change during walk
     hotspot_diff_rec_change: float   # Change during recovery
 
-    # Dynamic/trajectory features
+    # Dynamic/trajectory features (skin)
     walk_ramp_c_per_min: float    # Skin temp rise rate during walk (10-20 min)
     rec_slope_c_per_min: float    # Skin temp slope during recovery (20-35 min)
     liner_lag_c: float            # Liner temp lag behind skin at walk end
 
-    # Gradient features
+    # Gradient features (skin-liner)
     mean_skin_liner_grad_c: float     # Mean skin-liner gradient (intact)
     skin_liner_grad_10m_c: float      # Gradient at walk onset
     skin_liner_grad_20m_c: float      # Gradient at walk end
@@ -112,6 +136,7 @@ class FeatureExtractor:
         T_skin_s = self._smooth(T_skin)
         T_skin_loc_s = self._smooth(T_skin_loc)
         T_liner_s = self._smooth(T_liner)
+        T_liner_loc_s = self._smooth(T_liner_loc)
 
         # Time indices
         idx_0 = 0
@@ -128,7 +153,34 @@ class FeatureExtractor:
         delta_total = skin_end - skin_t0
         post_walk_rec = skin_end - skin_20 if idx_20 < len(T_skin) else 0.0
 
-        # Hotspot differences
+        # Liner intact temperatures
+        liner_t0 = T_liner[idx_0]
+        liner_10 = T_liner[idx_10]
+        liner_20 = T_liner[idx_20]
+        liner_max = np.max(T_liner)
+        liner_end = T_liner[idx_35]
+        liner_delta_total = liner_end - liner_t0
+        liner_post_walk_rec = liner_end - liner_20 if idx_20 < len(T_liner) else 0.0
+
+        # Liner localized temperatures
+        liner_loc_t0 = T_liner_loc[idx_0]
+        liner_loc_10 = T_liner_loc[idx_10]
+        liner_loc_20 = T_liner_loc[idx_20]
+        liner_loc_max = np.max(T_liner_loc)
+        liner_loc_end = T_liner_loc[idx_35]
+        liner_loc_delta_total = liner_loc_end - liner_loc_t0
+
+        # Liner localized - intact differences
+        liner_loc_diff = T_liner_loc - T_liner
+        mean_liner_loc_diff = np.mean(liner_loc_diff)
+        max_liner_loc_diff = np.max(liner_loc_diff)
+        liner_loc_diff_10 = liner_loc_diff[idx_10]
+        liner_loc_diff_20 = liner_loc_diff[idx_20]
+        liner_loc_diff_35 = liner_loc_diff[idx_35]
+        liner_loc_diff_walk_change = liner_loc_diff_20 - liner_loc_diff_10
+        liner_loc_diff_rec_change = liner_loc_diff_35 - liner_loc_diff_20
+
+        # Hotspot differences (skin)
         hotspot_diff = T_skin_loc - T_skin
         max_hotspot_diff = np.max(hotspot_diff)
         mean_hotspot_diff = np.mean(hotspot_diff)
@@ -138,7 +190,7 @@ class FeatureExtractor:
         hotspot_walk_change = hotspot_20 - hotspot_10
         hotspot_rec_change = hotspot_35 - hotspot_20
 
-        # Walk ramp rate (linear fit to 10-20 min)
+        # Walk ramp rate (linear fit to 10-20 min) - skin
         walk_mask = (t >= self.walk_start_min) & (t <= self.walk_end_min)
         if np.sum(walk_mask) > 2:
             walk_t = t[walk_mask]
@@ -147,7 +199,14 @@ class FeatureExtractor:
         else:
             walk_ramp = 0.0
 
-        # Recovery slope (linear fit to 20-35 min)
+        # Liner walk ramp rate
+        if np.sum(walk_mask) > 2:
+            walk_T_liner = T_liner_s[walk_mask]
+            liner_walk_ramp = np.polyfit(walk_t, walk_T_liner, 1)[0]
+        else:
+            liner_walk_ramp = 0.0
+
+        # Recovery slope (linear fit to 20-35 min) - skin
         rec_mask = (t >= self.walk_end_min) & (t <= self.recovery_end_min)
         if np.sum(rec_mask) > 2:
             rec_t = t[rec_mask]
@@ -156,10 +215,17 @@ class FeatureExtractor:
         else:
             rec_slope = 0.0
 
+        # Liner recovery slope
+        if np.sum(rec_mask) > 2:
+            rec_T_liner = T_liner_s[rec_mask]
+            liner_rec_slope = np.polyfit(rec_t, rec_T_liner, 1)[0]
+        else:
+            liner_rec_slope = 0.0
+
         # Liner lag (skin - liner at walk end)
         liner_lag = T_skin[idx_20] - T_liner[idx_20] if idx_20 < len(T_liner) else 0.0
 
-        # Gradients
+        # Gradients (skin - liner)
         skin_liner_grad = T_skin - T_liner
         loc_skin_liner_grad = T_skin_loc - T_liner_loc
         mean_grad = np.mean(skin_liner_grad)
@@ -180,6 +246,29 @@ class FeatureExtractor:
             skin_end_c=skin_end,
             delta_total_c=delta_total,
             post_walk_recovery_c=post_walk_rec,
+            # Liner-only features
+            liner_t0_c=liner_t0,
+            liner_pre_walk_10m_c=liner_10,
+            liner_max_c=liner_max,
+            liner_end_c=liner_end,
+            liner_delta_total_c=liner_delta_total,
+            liner_post_walk_recovery_c=liner_post_walk_rec,
+            liner_walk_ramp_c_per_min=liner_walk_ramp,
+            liner_rec_slope_c_per_min=liner_rec_slope,
+            # Localized liner features
+            liner_loc_t0_c=liner_loc_t0,
+            liner_loc_pre_walk_10m_c=liner_loc_10,
+            liner_loc_max_c=liner_loc_max,
+            liner_loc_end_c=liner_loc_end,
+            liner_loc_delta_total_c=liner_loc_delta_total,
+            mean_liner_loc_diff_c=mean_liner_loc_diff,
+            max_liner_loc_diff_c=max_liner_loc_diff,
+            liner_loc_diff_10m_c=liner_loc_diff_10,
+            liner_loc_diff_20m_c=liner_loc_diff_20,
+            liner_loc_diff_35m_c=liner_loc_diff_35,
+            liner_loc_diff_walk_change=liner_loc_diff_walk_change,
+            liner_loc_diff_rec_change=liner_loc_diff_rec_change,
+            # Hotspot features (skin)
             max_hotspot_diff_c=max_hotspot_diff,
             mean_hotspot_diff_c=mean_hotspot_diff,
             hotspot_diff_10m_c=hotspot_10,
@@ -187,20 +276,25 @@ class FeatureExtractor:
             hotspot_diff_35m_c=hotspot_35,
             hotspot_diff_walk_change=hotspot_walk_change,
             hotspot_diff_rec_change=hotspot_rec_change,
+            # Dynamic/trajectory features (skin)
             walk_ramp_c_per_min=walk_ramp,
             rec_slope_c_per_min=rec_slope,
             liner_lag_c=liner_lag,
+            # Gradient features (skin-liner)
             mean_skin_liner_grad_c=mean_grad,
             skin_liner_grad_10m_c=grad_10,
             skin_liner_grad_20m_c=grad_20,
             skin_liner_grad_35m_c=grad_35,
             loc_skin_liner_diff_mean=loc_grad_mean,
+            # Muscle/socket temps
             muscle_mean_c=np.mean(T_muscle),
             socket_mean_c=np.mean(T_socket),
             socket_end_c=T_socket[idx_35],
+            # Geometry
             length_m=spec.geometry.length,
             r_muscle_out_m=spec.geometry.r_muscle_out,
             localized_fraction=spec.params.localized_fraction,
+            # Hidden params
             perfusion_scale=spec.params.perfusion_scale,
             hotspot_heat_w=spec.params.hotspot_heat_w,
             loc_gap_resistance=spec.params.loc_gap_resistance,
@@ -279,10 +373,27 @@ HIDDEN_PARAMS = [
 ]
 
 
+# Liner-only feature set (no direct skin sensors — for smart-socket hardware)
+LINER_ONLY_FEATURES = [
+    "t_ambient_c",
+    "rh",
+    "liner_delta_total_c",
+    "liner_walk_ramp_c_per_min",
+    "liner_rec_slope_c_per_min",
+    "mean_liner_loc_diff_c",
+    "liner_loc_diff_walk_change",
+    "liner_loc_t0_c",
+    "liner_loc_pre_walk_10m_c",
+    "liner_loc_max_c",
+    "liner_loc_end_c",
+]
+
+
 def get_feature_set(name: str) -> List[str]:
     """Get predefined feature set by name."""
     sets = {
         "sensor_only": SENSOR_ONLY_FEATURES,
+        "liner_only": LINER_ONLY_FEATURES,
         "basic_sensor": BASIC_SENSOR_FEATURES,
         "extended_sensor": EXTENDED_SENSOR_FEATURES,
         "all": ALL_FEATURES,

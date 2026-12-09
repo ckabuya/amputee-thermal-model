@@ -113,6 +113,23 @@ CONDITION_PARAMS = {
         "k_skin_loc": (0.30, 0.03),       # Altered tissue
         "lateral_conductance_s": (0.02, 0.005),  # Reduced lateral conduction
     },
+    # Comorbid conditions
+    "diabetic_pre_ulcer": {
+        "perfusion_scale": (0.5, 0.1),    # Diabetic: reduced perfusion
+        "hotspot_heat_w": (1.0, 0.5),     # Hotspot: inflammatory heat
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "k_skin_loc": (0.36, 0.02),
+        "lateral_conductance_s": (0.04, 0.01),
+    },
+    "diabetic_ulcer": {
+        "perfusion_scale": (0.45, 0.1),   # Combined: severely impaired
+        "hotspot_heat_w": (0.5, 0.3),     # Ulcer metabolic heat
+        "loc_gap_resistance": (1.5, 0.5), # Air gap / dressing
+        "loc_moisture_boost": (2.0, 0.5), # Exudate
+        "k_skin_loc": (0.30, 0.03),
+        "lateral_conductance_s": (0.02, 0.005),
+    },
 }
 
 
