@@ -14,15 +14,53 @@ A physics-inspired lumped-parameter thermal model of transtibial (below-knee) re
 
 ## Installation
 
+### Python Environment Setup
+
 ```bash
-# From source
+# Create virtual environment
+python -m venv .venv
+
+# Activate (Windows PowerShell)
+.venv\Scripts\Activate.ps1
+
+# Activate (Windows CMD)
+.venv\Scripts\activate.bat
+
+# Activate (Git Bash / Linux / macOS)
+source .venv/bin/activate
+
+# Install package in editable mode
 pip install -e .
 
-# With development dependencies
+# Or install with development dependencies
 pip install -e .[dev]
 
-# With web interface dependencies
+# Or install with web interface dependencies
 pip install -e .[web]
+
+# Or install from requirements.txt
+pip install -r requirements.txt
+```
+
+### PowerShell Execution Policy (if activation fails)
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+### Verify Installation
+
+```bash
+# Test CLI
+amputee-thermal --help
+
+# Test Python import
+python -c "from amputee_thermal_model import ThermalSimulator; print('OK')"
+
+# Run validation
+amputee-thermal validate
+
+# Start web API
+amputee-thermal-web
 ```
 
 ## Quick Start
