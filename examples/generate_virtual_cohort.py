@@ -97,29 +97,96 @@ def main():
     print(f"Features: {list(compact_df.columns)}")
 
     # Visualize feature distributions by condition
-    fig, axes = plt.subplots(2, 3, figsize=(15, 10))
+    # Use box plots for clearer comparison across conditions
+    fig, axes = plt.subplots(2, 3, figsize=(18, 12))
     axes = axes.flatten()
 
     key_features = ["delta_total_c", "walk_ramp_c_per_min", "mean_hotspot_diff_c", 
                     "rec_slope_c_per_min", "mean_skin_liner_grad_c", "loc_skin_liner_diff_mean"]
 
+    # Color palette for conditions
+    cond_colors = {
+        "healthy": "#2ecc71",
+        "diabetic_vascular": "#3498db",
+        "pre_ulcer_hotspot": "#f39c12",
+        "ulcer_wound": "#e74c3c",
+    }
+    cond_order = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+
     for idx, feat in enumerate(key_features):
         if feat in compact_df.columns:
             ax = axes[idx]
-            for cond in ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]:
-                data = compact_df[compact_df["condition"] == cond][feat]
-                ax.hist(data, bins=15, alpha=0.5, label=cond, density=True)
-            ax.set_xlabel(feat)
-            ax.set_ylabel('Density')
-            ax.set_title(f'{feat} by Condition')
-            ax.legend(fontsize=8)
-            ax.grid(True, alpha=0.3)
+            
+            # Prepare data for box plot
+            plot_data = [compact_df[compact_df["condition"] == cond][feat].values 
+                        for cond in cond_order if cond in compact_df["condition"].values]
+            plot_labels = [cond for cond in cond_order if cond in compact_df["condition"].values]
+            plot_colors = [cond_colors[cond] for cond in plot_labels]
+            
+            # Box plot with individual points
+            bp = ax.boxplot(plot_data, labels=plot_labels, patch_artist=True, 
+                           showfliers=True, widths=0.6)
+            
+            for patch, color in zip(bp['boxes'], plot_colors):
+                patch.set_facecolor(color)
+                patch.set_alpha(0.6)
+            for median in bp['medians']:
+                median.set_color('black')
+                median.set_linewidth(2)
+            for flier in bp['fliers']:
+                flier.set_marker('o')
+                flier.set_alpha(0.5)
+                flier.set_markersize(4)
+            
+            ax.set_xlabel('Condition', fontsize=11)
+            ax.set_ylabel(feat.replace('_', ' ').title(), fontsize=11)
+            ax.set_title(f'{feat.replace("_", " ").title()} by Condition', fontsize=12, fontweight='bold')
+            ax.grid(True, alpha=0.3, axis='y')
+            ax.tick_params(axis='x', rotation=15)
 
     plt.tight_layout()
     output_dir = Path("./example_output")
     output_dir.mkdir(exist_ok=True)
-    plt.savefig(output_dir / "feature_distributions.png", dpi=150)
+    plt.savefig(output_dir / "feature_distributions.png", dpi=150, bbox_inches='tight')
     print(f"\nFeature distributions plot saved to {output_dir / 'feature_distributions.png'}")
+
+    # Also create a violin plot version for comparison
+    fig, axes = plt.subplots(2, 3, figsize=(18, 12))
+    axes = axes.flatten()
+
+    for idx, feat in enumerate(key_features):
+        if feat in compact_df.columns:
+            ax = axes[idx]
+            
+            plot_data = [compact_df[compact_df["condition"] == cond][feat].values 
+                        for cond in cond_order if cond in compact_df["condition"].values]
+            plot_labels = [cond for cond in cond_order if cond in compact_df["condition"].values]
+            plot_colors = [cond_colors[cond] for cond in plot_labels]
+            
+            # Violin plot
+            parts = ax.violinplot(plot_data, showmeans=True, showmedians=True, widths=0.8)
+            
+            for i, pc in enumerate(parts['bodies']):
+                pc.set_facecolor(plot_colors[i])
+                pc.set_alpha(0.6)
+                pc.set_edgecolor('black')
+            if 'cmeans' in parts:
+                parts['cmeans'].set_color('black')
+                parts['cmeans'].set_linewidth(2)
+            if 'cmedians' in parts:
+                parts['cmedians'].set_color('black')
+                parts['cmedians'].set_linewidth(1.5)
+            
+            ax.set_xticks(range(1, len(plot_labels) + 1))
+            ax.set_xticklabels(plot_labels, rotation=15)
+            ax.set_xlabel('Condition', fontsize=11)
+            ax.set_ylabel(feat.replace('_', ' ').title(), fontsize=11)
+            ax.set_title(f'{feat.replace("_", " ").title()} by Condition (Violin)', fontsize=12, fontweight='bold')
+            ax.grid(True, alpha=0.3, axis='y')
+
+    plt.tight_layout()
+    plt.savefig(output_dir / "feature_distributions_violin.png", dpi=150, bbox_inches='tight')
+    print(f"Violin plot version saved to {output_dir / 'feature_distributions_violin.png'}")
 
     # Show condition means
     print("\n--- Mean Features by Condition ---")
@@ -150,20 +217,43 @@ def main():
 
     # Show walk ramp vs recovery slope
     if "walk_ramp_c_per_min" in traj_features.columns and "rec_slope_c_per_min" in traj_features.columns:
-        fig, ax = plt.subplots(figsize=(8, 6))
-        for cond in ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]:
+        fig, ax = plt.subplots(figsize=(10, 8))
+        
+        cond_colors = {
+            "healthy": "#2ecc71",
+            "diabetic_vascular": "#3498db",
+            "pre_ulcer_hotspot": "#f39c12",
+            "ulcer_wound": "#e74c3c",
+        }
+        cond_order = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+        
+        for cond in cond_order:
             data = traj_features[traj_features["condition"] == cond]
-            ax.scatter(data["walk_ramp_c_per_min"], data["rec_slope_c_per_min"], 
-                      label=cond, alpha=0.7, s=60)
-        ax.set_xlabel('Walk Ramp Rate (°C/min)')
-        ax.set_ylabel('Recovery Slope (°C/min)')
-        ax.set_title('Walk vs Recovery Dynamics')
-        ax.legend()
+            if len(data) > 0:
+                ax.scatter(data["walk_ramp_c_per_min"], data["rec_slope_c_per_min"], 
+                          label=cond.replace('_', ' ').title(), 
+                          color=cond_colors[cond], alpha=0.8, s=80, edgecolors='black', linewidth=0.5)
+        
+        ax.set_xlabel('Walk Ramp Rate (°C/min)', fontsize=12)
+        ax.set_ylabel('Recovery Slope (°C/min)', fontsize=12)
+        ax.set_title('Walk vs Recovery Dynamics by Condition', fontsize=14, fontweight='bold')
+        ax.legend(fontsize=11, framealpha=0.9, loc='best')
         ax.grid(True, alpha=0.3)
-        ax.axhline(0, color='k', linestyle=':', alpha=0.3)
-        ax.axvline(0, color='k', linestyle=':', alpha=0.3)
+        ax.axhline(0, color='k', linestyle=':', alpha=0.5, linewidth=1)
+        ax.axvline(0, color='k', linestyle=':', alpha=0.5, linewidth=1)
+        
+        # Add quadrant labels
+        ax.annotate('Fast Warm\nSlow Cool', xy=(0.95, 0.95), xycoords='axes fraction',
+                   ha='right', va='top', fontsize=10, alpha=0.5, color='gray')
+        ax.annotate('Fast Warm\nFast Cool', xy=(0.95, 0.05), xycoords='axes fraction',
+                   ha='right', va='bottom', fontsize=10, alpha=0.5, color='gray')
+        ax.annotate('Slow Warm\nSlow Cool', xy=(0.05, 0.95), xycoords='axes fraction',
+                   ha='left', va='top', fontsize=10, alpha=0.5, color='gray')
+        ax.annotate('Slow Warm\nFast Cool', xy=(0.05, 0.05), xycoords='axes fraction',
+                   ha='left', va='bottom', fontsize=10, alpha=0.5, color='gray')
+        
         plt.tight_layout()
-        plt.savefig(output_dir / "trajectory_dynamics.png", dpi=150)
+        plt.savefig(output_dir / "trajectory_dynamics.png", dpi=150, bbox_inches='tight')
         print(f"Trajectory dynamics plot saved to {output_dir / 'trajectory_dynamics.png'}")
 
 
