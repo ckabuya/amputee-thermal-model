@@ -68,6 +68,32 @@ Intact Zone (1-α)          Localized Zone (α)
      └────── Socket (shared) ──────┘
 ```
 
+## Where This Model & Pipeline Can Be Used
+
+### Prosthetic Socket & Liner Engineering / Design
+
+Compare silicone, polyurethane, TPE, and foam/fabric liners across cold, temperate, and hot/humid climates before building physical prototypes.
+
+Test how liner thickness, socket fit/air gaps, or moisture permeability affect heat retention during walking and rest.
+
+### Pre-Ulcer Hotspot & Skin-Integrity Risk Screening
+
+Prototype early-warning anomaly or classification logic that flags localized warmth or abnormal skin-to-liner gradients before breakdown occurs—especially useful when real clinical data on vulnerable limbs is scarce or costly to collect.
+
+Benchmark sensor placement (e.g., liner vs. skin vs. multi-site arrays) to see which signals remain informative out-of-subject.
+
+### Sensor Calibration, Signal Processing & Edge/IoT Prototyping
+
+Generate ground-truth time series with known noise, sampling intervals, and environmental shifts (T_ambient, RH) to test filtering, drift/calibration compensation, and feature extraction pipelines.
+
+Use synthetic streams as a testbench for embedded/edge telemetry ingestion, buffering, and threshold/classifier inference before deploying hardware.
+
+### Academic Research, Teaching & Capstone/Honours Projects
+
+Serve as a transparent, reproducible benchmark for bioheat modelling, synthetic data augmentation, domain shift (train on synthetic / subset of subjects, test on held-out subjects or unseen T_ambient/RH regimes), or student labs on ODE simulation and tabular ML.
+
+Provide a baseline from which to compare lumped physics models against finite-element simulations or experimental measurements.
+
 ## Installation
 
 ### Python Environment Setup
