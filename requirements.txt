@@ -15,6 +15,10 @@ gunicorn>=21.0
 # Utilities
 pyyaml>=6.0
 tqdm>=4.65
+jsonschema>=4.19
 
 # Optional: visualization (for examples and evaluation plots)
 matplotlib>=3.7
+
+# Optional: Parquet export
+pyarrow>=14.0

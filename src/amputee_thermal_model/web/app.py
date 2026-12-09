@@ -13,6 +13,7 @@ import threading
 import uuid
 from pathlib import Path
 from dataclasses import asdict
+from jsonschema import validate, ValidationError
 
 from ..data.generator import DatasetGenerator, DatasetConfig
 from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES
@@ -27,10 +28,91 @@ app = Flask(__name__)
 # Global state for async jobs
 jobs = {}
 
+# JSON schemas for input validation
+GENERATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "n_per_condition": {"type": "integer", "minimum": 1, "maximum": 50},
+        "ambient_temps": {
+            "type": "array",
+            "items": {"type": "number", "minimum": -20, "maximum": 50},
+            "minItems": 1,
+            "maxItems": 10
+        },
+        "humidities": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0, "maximum": 1},
+            "minItems": 1,
+            "maxItems": 10
+        },
+        "conditions": {
+            "type": "array",
+            "items": {"type": "string", "enum": ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]},
+            "minItems": 1,
+            "maxItems": 4
+        },
+        "activity": {"type": "string", "enum": ["rest_walk_rest", "continuous_walk", "intermittent"]},
+        "t_eval_points": {"type": "integer", "minimum": 50, "maximum": 500},
+        "seed": {"type": "integer", "minimum": 0, "maximum": 2**32 - 1},
+        "export_parquet": {"type": "boolean"},
+    },
+    "additionalProperties": False,
+}
+
+SIMULATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "length": {"type": "number", "minimum": 0.05, "maximum": 0.30},
+        "r_muscle_out": {"type": "number", "minimum": 0.02, "maximum": 0.08},
+        "skin_thickness": {"type": "number", "minimum": 0.001, "maximum": 0.02},
+        "socket_thickness": {"type": "number", "minimum": 0.001, "maximum": 0.015},
+        "liner": {"type": "string", "enum": list(LINER_LIBRARY.keys())},
+        "t_ambient": {"type": "number", "minimum": -20, "maximum": 50},
+        "rh": {"type": "number", "minimum": 0, "maximum": 1},
+        "q_basal_muscle_vol": {"type": "number", "minimum": 0, "maximum": 10000},
+        "q_walk_muscle_vol": {"type": "number", "minimum": 0, "maximum": 10000},
+        "perfusion_scale": {"type": "number", "minimum": 0.1, "maximum": 3.0},
+        "hotspot_heat_w": {"type": "number", "minimum": 0, "maximum": 10},
+        "loc_gap_resistance": {"type": "number", "minimum": 0, "maximum": 10},
+        "localized_fraction": {"type": "number", "minimum": 0, "maximum": 0.5},
+        "t_eval_points": {"type": "integer", "minimum": 50, "maximum": 500},
+    },
+    "additionalProperties": False,
+}
+
+PREDICT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "model_path": {"type": "string"},
+        "features": {
+            "anyOf": [
+                {"type": "object"},
+                {"type": "array", "items": {"type": "object"}}
+            ]
+        }
+    },
+    "required": ["features"],
+    "additionalProperties": False,
+}
+
+# Security limits
+MAX_N_PER_CONDITION = 50
+MAX_TOTAL_SUBJECTS = 200
+MAX_T_EVAL_POINTS = 500
+
 
 def create_app():
     """Create and configure the Flask app."""
     return app
+
+
+def validate_json(data: dict, schema: dict):
+    """Validate JSON against schema."""
+    try:
+        validate(instance=data, schema=schema)
+        return None
+    except ValidationError as e:
+        return str(e)
 
 
 @app.route("/health", methods=["GET"])
@@ -71,14 +153,25 @@ def generate_dataset():
     """Generate synthetic dataset (async)."""
     data = request.get_json() or {}
 
-    # Parse parameters
-    n_per_condition = data.get("n_per_condition", 12)
+    # Validate input
+    error = validate_json(data, GENERATE_SCHEMA)
+    if error:
+        return jsonify({"error": f"Invalid input: {error}"}), 400
+
+    # Parse parameters with security limits
+    n_per_condition = min(data.get("n_per_condition", 12), MAX_N_PER_CONDITION)
     ambient_temps = data.get("ambient_temps", [10, 20, 25, 30])
     humidities = data.get("humidities", [0.35, 0.60, 0.85])
     conditions = data.get("conditions", ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"])
     activity = data.get("activity", "rest_walk_rest")
-    t_eval_points = data.get("t_eval_points", 200)
+    t_eval_points = min(data.get("t_eval_points", 200), MAX_T_EVAL_POINTS)
     seed = data.get("seed", 42)
+    export_parquet = data.get("export_parquet", False)
+
+    # Check total subjects limit
+    total_subjects = n_per_condition * len(conditions)
+    if total_subjects > MAX_TOTAL_SUBJECTS:
+        return jsonify({"error": f"Total subjects ({total_subjects}) exceeds limit ({MAX_TOTAL_SUBJECTS})"}), 400
 
     # Create job ID
     job_id = str(uuid.uuid4())
@@ -109,6 +202,19 @@ def generate_dataset():
             ts_df.to_csv(ts_path, index=False)
             feat_df.to_csv(feat_path, index=False)
 
+            # Optional Parquet export
+            if export_parquet:
+                try:
+                    ts_parquet = tmpdir / "timeseries.parquet"
+                    feat_parquet = tmpdir / "features.parquet"
+                    ts_df.to_parquet(ts_parquet, index=False)
+                    feat_df.to_parquet(feat_parquet, index=False)
+                    parquet_paths = {"timeseries": str(ts_parquet), "features": str(feat_parquet)}
+                except ImportError:
+                    parquet_paths = {}
+            else:
+                parquet_paths = {}
+
             jobs[job_id] = {
                 "status": "completed",
                 "progress": 100,
@@ -118,6 +224,7 @@ def generate_dataset():
                     "n_timeseries_rows": len(ts_df),
                     "timeseries_path": str(ts_path),
                     "features_path": str(feat_path),
+                    "parquet_paths": parquet_paths,
                 },
             }
         except Exception as e:
@@ -142,7 +249,11 @@ def simulate_subject():
     """Run single subject simulation."""
     data = request.get_json() or {}
 
-    # Parse subject specification
+    # Validate input
+    error = validate_json(data, SIMULATE_SCHEMA)
+    if error:
+        return jsonify({"error": f"Invalid input: {error}"}), 400
+
     try:
         geometry = Geometry(
             length=data.get("length", 0.14),
@@ -207,6 +318,11 @@ def predict():
     """Make prediction using trained model."""
     data = request.get_json() or {}
 
+    # Validate input
+    error = validate_json(data, PREDICT_SCHEMA)
+    if error:
+        return jsonify({"error": f"Invalid input: {error}"}), 400
+
     model_path = data.get("model_path", "./models")
     features = data.get("features")
 
@@ -257,10 +373,19 @@ def download_file(job_id: str, file_type: str):
         return jsonify({"error": "Job not found or not completed"}), 404
 
     result = jobs[job_id]["result"]
+    
     if file_type == "timeseries":
         path = result["timeseries_path"]
     elif file_type == "features":
         path = result["features_path"]
+    elif file_type == "timeseries.parquet":
+        path = result.get("parquet_paths", {}).get("timeseries")
+        if not path:
+            return jsonify({"error": "Parquet not available for this job"}), 404
+    elif file_type == "features.parquet":
+        path = result.get("parquet_paths", {}).get("features")
+        if not path:
+            return jsonify({"error": "Parquet not available for this job"}), 404
     else:
         return jsonify({"error": "Unknown file type"}), 400
 
@@ -273,8 +398,8 @@ def download_file(job_id: str, file_type: str):
 def main():
     """Entry point for web server."""
     import click
-    click.echo("Starting Amputee Thermal Model Web API...")
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    click.echo("Starting Amputee Thermal Model Web API on 127.0.0.1:5000...")
+    app.run(host="127.0.0.1", port=5000, debug=False)
 
 
 if __name__ == "__main__":

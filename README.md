@@ -138,10 +138,10 @@ The dataset generator extracts 30+ run-level features per simulation. Features a
 ```python
 from amputee_thermal_model import get_feature_set
 
-get_feature_set("sensor_only")     # 9 features — production deployable
-get_feature_set("basic_sensor")    # 11 features — quick profiling
-get_feature_set("extended_sensor") # 21 features — full temporal detail
-get_feature_set("all")             # 30 features — research/analysis
+get_feature_set("sensor_only")     # 9 model features + 3 metadata cols (subject_id, condition, liner_type) = 12 cols in CSV
+get_feature_set("basic_sensor")    # 11 model features + metadata
+get_feature_set("extended_sensor") # 21 model features + metadata
+get_feature_set("all")             # 30 model features + metadata
 ```
 
 ## Installation

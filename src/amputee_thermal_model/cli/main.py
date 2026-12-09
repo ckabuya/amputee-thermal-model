@@ -241,7 +241,7 @@ def validate(output: str):
 
 
 @cli.command()
-@click.option("--host", default="0.0.0.0", help="Host to bind")
+@click.option("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1 for security)")
 @click.option("--port", default=5000, help="Port to bind")
 @click.option("--debug", is_flag=True, help="Debug mode")
 def serve(host: str, port: int, debug: bool):
