@@ -1,0 +1,307 @@
+"""
+Virtual subject generator for creating synthetic amputee cohorts.
+
+Generates subjects with realistic variability in geometry, liner materials,
+perfusion, and pathology conditions.
+"""
+
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass, field
+from typing import List, Dict, Optional, Tuple, Any
+from numpy.random import Generator, default_rng
+
+from ..core.parameters import (
+    ThermalParameters,
+    Geometry,
+    LinerSpec,
+    LINER_LIBRARY,
+    ActivityProfile,
+    DEFAULT_ACTIVITY,
+)
+from ..core.model import SubjectSpec
+
+
+@dataclass
+class SubjectGenerationConfig:
+    """Configuration for subject generation."""
+    # Geometry distributions
+    length_mean: float = 0.14
+    length_std: float = 0.015
+    length_min: float = 0.10
+    length_max: float = 0.20
+
+    r_muscle_out_mean: float = 0.040
+    r_muscle_out_std: float = 0.003
+    r_muscle_out_min: float = 0.030
+    r_muscle_out_max: float = 0.055
+
+    skin_thickness_mean: float = 0.005
+    skin_thickness_std: float = 0.001
+    skin_thickness_min: float = 0.003
+    skin_thickness_max: float = 0.008
+
+    socket_thickness_mean: float = 0.004
+    socket_thickness_std: float = 0.001
+    socket_thickness_min: float = 0.002
+    socket_thickness_max: float = 0.007
+
+    # Liner distribution
+    liner_weights: Dict[str, float] = field(default_factory=lambda: {
+        "silicone_standard": 0.4,
+        "polyurethane_gel": 0.25,
+        "tpe_cushion": 0.2,
+        "pelite_foam_fabric": 0.15,
+    })
+
+    # Base thermal parameters
+    q_basal_muscle_vol_mean: float = 700.0
+    q_basal_muscle_vol_std: float = 100.0
+    q_walk_muscle_vol_mean: float = 2800.0
+    q_walk_muscle_vol_std: float = 400.0
+    q_basal_skin_vol_mean: float = 360.0
+    q_basal_skin_vol_std: float = 50.0
+
+    # Perfusion
+    perfusion_muscle_mean: float = 0.0005
+    perfusion_muscle_std: float = 0.0001
+    perfusion_skin_mean: float = 0.0004
+    perfusion_skin_std: float = 0.0001
+
+    # Ambient conditions (will be swept during simulation)
+    t_ambient_options: List[float] = field(default_factory=lambda: [10.0, 20.0, 25.0, 30.0])
+    rh_options: List[float] = field(default_factory=lambda: [0.35, 0.60, 0.85])
+
+    # Pathology parameters
+    localized_fraction_mean: float = 0.15
+    localized_fraction_std: float = 0.03
+    localized_fraction_min: float = 0.08
+    localized_fraction_max: float = 0.25
+
+
+# Condition-specific parameter overrides
+CONDITION_PARAMS = {
+    "healthy": {
+        "perfusion_scale": (1.0, 1.0),  # (mean, std)
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_conductance_s": (0.04, 0.01),
+    },
+    "diabetic_vascular": {
+        "perfusion_scale": (0.5, 0.1),   # Reduced perfusion
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_conductance_s": (0.04, 0.01),
+    },
+    "pre_ulcer_hotspot": {
+        "perfusion_scale": (1.0, 0.1),
+        "hotspot_heat_w": (1.0, 0.5),     # Extra inflammatory heat
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "k_skin_loc": (0.36, 0.02),       # Slightly altered conductivity
+        "lateral_conductance_s": (0.04, 0.01),
+    },
+    "ulcer_wound": {
+        "perfusion_scale": (0.8, 0.1),    # Mildly reduced
+        "hotspot_heat_w": (0.5, 0.3),     # Some metabolic heat
+        "loc_gap_resistance": (1.5, 0.5), # Air gap / dressing resistance
+        "loc_moisture_boost": (2.0, 0.5), # Exudate moisture
+        "k_skin_loc": (0.30, 0.03),       # Altered tissue
+        "lateral_conductance_s": (0.02, 0.005),  # Reduced lateral conduction
+    },
+}
+
+
+class VirtualSubjectGenerator:
+    """Generates virtual amputee subjects with realistic variability."""
+
+    def __init__(
+        self,
+        config: Optional[SubjectGenerationConfig] = None,
+        seed: Optional[int] = None,
+    ):
+        self.config = config or SubjectGenerationConfig()
+        self.rng = default_rng(seed)
+
+    def _sample_truncated_normal(
+        self,
+        mean: float,
+        std: float,
+        min_val: float,
+        max_val: float,
+    ) -> float:
+        """Sample from truncated normal distribution."""
+        # Simple rejection sampling (efficient for small truncation)
+        for _ in range(100):
+            val = self.rng.normal(mean, std)
+            if min_val <= val <= max_val:
+                return val
+        # Fallback: clamp
+        return np.clip(self.rng.normal(mean, std), min_val, max_val)
+
+    def _sample_liner(self) -> LinerSpec:
+        """Sample a liner type based on weights."""
+        liners = list(self.config.liner_weights.keys())
+        weights = list(self.config.liner_weights.values())
+        idx = self.rng.choice(len(liners), p=weights)
+        return LINER_LIBRARY[liners[idx]]
+
+    def generate_geometry(self) -> Geometry:
+        """Generate random limb geometry."""
+        return Geometry(
+            length=self._sample_truncated_normal(
+                self.config.length_mean, self.config.length_std,
+                self.config.length_min, self.config.length_max
+            ),
+            r_muscle_out=self._sample_truncated_normal(
+                self.config.r_muscle_out_mean, self.config.r_muscle_out_std,
+                self.config.r_muscle_out_min, self.config.r_muscle_out_max
+            ),
+            skin_thickness=self._sample_truncated_normal(
+                self.config.skin_thickness_mean, self.config.skin_thickness_std,
+                self.config.skin_thickness_min, self.config.skin_thickness_max
+            ),
+            socket_thickness=self._sample_truncated_normal(
+                self.config.socket_thickness_mean, self.config.socket_thickness_std,
+                self.config.socket_thickness_min, self.config.socket_thickness_max
+            ),
+        )
+
+    def generate_base_params(self) -> ThermalParameters:
+        """Generate base thermal parameters with variability."""
+        return ThermalParameters(
+            q_basal_muscle_vol=max(0, self.rng.normal(
+                self.config.q_basal_muscle_vol_mean,
+                self.config.q_basal_muscle_vol_std
+            )),
+            q_walk_muscle_vol=max(0, self.rng.normal(
+                self.config.q_walk_muscle_vol_mean,
+                self.config.q_walk_muscle_vol_std
+            )),
+            q_basal_skin_vol=max(0, self.rng.normal(
+                self.config.q_basal_skin_vol_mean,
+                self.config.q_basal_skin_vol_std
+            )),
+            perfusion_muscle=max(0, self.rng.normal(
+                self.config.perfusion_muscle_mean,
+                self.config.perfusion_muscle_std
+            )),
+            perfusion_skin=max(0, self.rng.normal(
+                self.config.perfusion_skin_mean,
+                self.config.perfusion_skin_std
+            )),
+            # These will be overridden by condition
+            perfusion_scale=1.0,
+            hotspot_heat_w=0.0,
+            loc_gap_resistance=0.0,
+            loc_moisture_boost=1.0,
+            localized_fraction=self._sample_truncated_normal(
+                self.config.localized_fraction_mean,
+                self.config.localized_fraction_std,
+                self.config.localized_fraction_min,
+                self.config.localized_fraction_max
+            ),
+        )
+
+    def apply_condition_params(
+        self,
+        params: ThermalParameters,
+        condition: str,
+    ) -> ThermalParameters:
+        """Apply condition-specific parameter modifications."""
+        if condition not in CONDITION_PARAMS:
+            raise ValueError(f"Unknown condition: {condition}")
+
+        cond = CONDITION_PARAMS[condition]
+        # Sample from condition distributions
+        params.perfusion_scale = max(0.1, self.rng.normal(*cond["perfusion_scale"]))
+        params.hotspot_heat_w = max(0, self.rng.normal(*cond["hotspot_heat_w"]))
+        params.loc_gap_resistance = max(0, self.rng.normal(*cond["loc_gap_resistance"]))
+        params.loc_moisture_boost = max(0.5, self.rng.normal(*cond["loc_moisture_boost"]))
+        params.k_skin_loc = max(0.1, self.rng.normal(*cond["k_skin_loc"]))
+        params.lateral_conductance_s = max(0, self.rng.normal(*cond["lateral_conductance_s"]))
+
+        return params
+
+    def generate_subject(
+        self,
+        subject_id: str,
+        condition: str,
+        t_ambient: Optional[float] = None,
+        rh: Optional[float] = None,
+    ) -> SubjectSpec:
+        """Generate a single virtual subject."""
+        geometry = self.generate_geometry()
+        liner = self._sample_liner()
+        # Set liner thickness in geometry
+        geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
+        params = self.generate_base_params()
+        params = self.apply_condition_params(params, condition)
+
+        # Set ambient conditions (will be overridden during simulation sweep)
+        if t_ambient is not None:
+            params.t_ambient = t_ambient
+        if rh is not None:
+            params.rh = rh
+
+        # Set liner-specific moisture escape factor
+        params.liner_seal_factor = liner.moisture_escape_factor
+
+        return SubjectSpec(
+            subject_id=subject_id,
+            condition=condition,
+            geometry=geometry,
+            liner=liner,
+            params=params,
+        )
+
+    def generate_cohort(
+        self,
+        n_per_condition: int = 12,
+        conditions: Optional[List[str]] = None,
+        t_ambient: Optional[float] = None,
+        rh: Optional[float] = None,
+    ) -> List[SubjectSpec]:
+        """Generate a cohort of virtual subjects."""
+        if conditions is None:
+            conditions = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+
+        subjects = []
+        for condition in conditions:
+            for i in range(n_per_condition):
+                subject_id = f"{condition[:3].upper()}_{i:03d}"
+                subject = self.generate_subject(subject_id, condition, t_ambient, rh)
+                subjects.append(subject)
+        return subjects
+
+    def generate_cohort_dataframe(self, subjects: List[SubjectSpec]) -> pd.DataFrame:
+        """Convert cohort to DataFrame for inspection."""
+        rows = []
+        for s in subjects:
+            row = {
+                "subject_id": s.subject_id,
+                "condition": s.condition,
+                "length_m": s.geometry.length,
+                "r_muscle_out_m": s.geometry.r_muscle_out,
+                "skin_thickness_m": s.geometry.skin_thickness,
+                "socket_thickness_m": s.geometry.socket_thickness,
+                "liner_type": s.liner.name,
+                "liner_k": s.liner.k,
+                "liner_thickness_m": s.liner.thickness_m,
+                "moisture_escape_factor": s.liner.moisture_escape_factor,
+                "perfusion_scale": s.params.perfusion_scale,
+                "hotspot_heat_w": s.params.hotspot_heat_w,
+                "loc_gap_resistance": s.params.loc_gap_resistance,
+                "loc_moisture_boost": s.params.loc_moisture_boost,
+                "localized_fraction": s.params.localized_fraction,
+                "q_basal_muscle_vol": s.params.q_basal_muscle_vol,
+                "q_walk_muscle_vol": s.params.q_walk_muscle_vol,
+                "perfusion_muscle": s.params.perfusion_muscle,
+                "perfusion_skin": s.params.perfusion_skin,
+            }
+            rows.append(row)
+        return pd.DataFrame(rows)

@@ -1,0 +1,3 @@
+[console_scripts]
+amputee-thermal = amputee_thermal_model.cli.main:cli
+amputee-thermal-web = amputee_thermal_model.web.app:main

@@ -1,0 +1,285 @@
+"""
+Command-line interface for the amputee thermal model.
+
+Provides commands for dataset generation, model training, validation,
+and inference.
+"""
+
+import click
+import numpy as np
+import pandas as pd
+from pathlib import Path
+import json
+import joblib
+
+from ..data.generator import DatasetGenerator, DatasetConfig, generate_standard_dataset
+from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES
+from ..ml.classifier import ThermalClassifier, ModelConfig, HierarchicalClassifier, compare_models
+from ..ml.evaluation import domain_shift_test, liner_generalization_test
+from ..subjects.generator import VirtualSubjectGenerator, SubjectGenerationConfig
+from ..core.model import ThermalSimulator, create_default_simulator
+from ..validation.tests import run_all_validations
+
+
+@click.group()
+@click.version_option(version="0.1.0")
+def cli():
+    """Amputee Thermal Model - Physics-based residual limb temperature simulation."""
+    pass
+
+
+@cli.command()
+@click.option("--n-per-condition", "-n", default=12, help="Number of subjects per condition")
+@click.option("--output-dir", "-o", default="./data", help="Output directory")
+@click.option("--ambient-temps", default="10,20,25,30", help="Comma-separated ambient temperatures (°C)")
+@click.option("--humidities", default="0.35,0.60,0.85", help="Comma-separated relative humidity values")
+@click.option("--conditions", default="healthy,diabetic_vascular,pre_ulcer_hotspot,ulcer_wound", help="Comma-separated conditions")
+@click.option("--activity", default="rest_walk_rest", type=click.Choice(["rest_walk_rest", "continuous_walk", "intermittent"]), help="Activity profile")
+@click.option("--t-eval-points", default=200, help="Number of time evaluation points")
+@click.option("--seed", default=42, help="Random seed")
+@click.option("--no-timeseries", is_flag=True, help="Don't save time-series CSV")
+@click.option("--no-features", is_flag=True, help="Don't save features CSV")
+def generate(
+    n_per_condition: int,
+    output_dir: str,
+    ambient_temps: str,
+    humidities: str,
+    conditions: str,
+    activity: str,
+    t_eval_points: int,
+    seed: int,
+    no_timeseries: bool,
+    no_features: bool,
+):
+    """Generate synthetic dataset."""
+    config = DatasetConfig(
+        n_per_condition=n_per_condition,
+        ambient_temps=[float(x) for x in ambient_temps.split(",")],
+        humidities=[float(x) for x in humidities.split(",")],
+        conditions=conditions.split(","),
+        activity_profile=activity,
+        t_eval_points=t_eval_points,
+        output_dir=output_dir,
+        save_timeseries=not no_timeseries,
+        save_features=not no_features,
+    )
+
+    gen = DatasetGenerator(config=config, seed=seed)
+    ts_df, feat_df = gen.generate()
+
+    # Also generate compact sensor features
+    compact_df = gen.generate_compact_sensor_features(ts_df, feat_df)
+    compact_path = Path(output_dir) / "compact_sensor_features.csv"
+    compact_df.to_csv(compact_path, index=False)
+    click.echo(f"Saved compact sensor features to {compact_path}")
+
+    # Generate all feature sets
+    all_sets = gen.generate_all_feature_sets(feat_df)
+    for name, df in all_sets.items():
+        path = Path(output_dir) / f"features_{name}.csv"
+        df.to_csv(path, index=False)
+        click.echo(f"Saved {name} features to {path}")
+
+    click.echo(f"\nDataset generation complete!")
+    click.echo(f"  Subjects: {len(feat_df['subject_id'].unique())}")
+    click.echo(f"  Runs: {len(feat_df)}")
+    click.echo(f"  Time-series rows: {len(ts_df)}")
+
+
+@cli.command()
+@click.option("--data-dir", "-d", default="./data", help="Data directory")
+@click.option("--feature-set", "-f", default="sensor_only", type=click.Choice(["sensor_only", "basic_sensor", "extended_sensor", "all"]), help="Feature set to use")
+@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+@click.option("--n-splits", default=6, help="GroupKFold splits")
+@click.option("--output", "-o", default="./models", help="Output model directory")
+@click.option("--compare", is_flag=True, help="Compare all model types")
+def train(
+    data_dir: str,
+    feature_set: str,
+    model: str,
+    n_splits: int,
+    output: str,
+    compare: bool,
+):
+    """Train classifier on generated dataset."""
+    # Load features
+    feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+    if not feat_path.exists():
+        # Try default features.csv
+        feat_path = Path(data_dir) / "features.csv"
+    if not feat_path.exists():
+        click.echo(f"Error: Features file not found at {feat_path}", err=True)
+        return
+
+    features_df = pd.read_csv(feat_path)
+    click.echo(f"Loaded {len(features_df)} runs from {feat_path}")
+
+    # Get feature columns
+    feature_cols = get_feature_set(feature_set)
+    feature_cols = [c for c in feature_cols if c in features_df.columns]
+    click.echo(f"Using {len(feature_cols)} features: {feature_cols}")
+
+    if compare:
+        click.echo("\nComparing models...")
+        results = compare_models(features_df, feature_cols)
+        click.echo(results.to_string(index=False))
+        return
+
+    # Train single model
+    config = ModelConfig(model_type=model, n_splits=n_splits)
+    clf = ThermalClassifier(config)
+    results = clf.cross_validate(features_df, feature_cols)
+    clf.print_results()
+
+    # Train on full data and save
+    clf.train_full(features_df, feature_cols)
+    clf.save(output)
+    click.echo(f"\nModel saved to {output}")
+
+
+@cli.command()
+@click.option("--model-dir", "-m", default="./models", help="Model directory")
+@click.option("--data-dir", "-d", default="./data", help="Data directory")
+@click.option("--feature-set", "-f", default="sensor_only", help="Feature set used for training")
+@click.option("--output", "-o", default="./predictions.csv", help="Output predictions file")
+def predict(
+    model_dir: str,
+    data_dir: str,
+    feature_set: str,
+    output: str,
+):
+    """Make predictions on dataset using trained model."""
+    clf = ThermalClassifier.load(model_dir)
+
+    feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+    if not feat_path.exists():
+        feat_path = Path(data_dir) / "features.csv"
+
+    features_df = pd.read_csv(feat_path)
+    feature_cols = clf.feature_cols
+
+    predictions = clf.predict(features_df, feature_cols)
+    features_df["prediction"] = predictions
+    features_df.to_csv(output, index=False)
+
+    click.echo(f"Predictions saved to {output}")
+    click.echo(f"Class distribution: {pd.Series(predictions).value_counts().to_dict()}")
+
+
+@cli.command()
+@click.option("--data-dir", "-d", default="./data", help="Data directory")
+@click.option("--feature-set", "-f", default="sensor_only", help="Feature set to use")
+@click.option("--shift-col", default="t_ambient_c", help="Column to test domain shift on")
+@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+def validate_shift(
+    data_dir: str,
+    feature_set: str,
+    shift_col: str,
+    model: str,
+):
+    """Test domain shift generalization (e.g., unseen ambient temperature)."""
+    feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+    if not feat_path.exists():
+        feat_path = Path(data_dir) / "features.csv"
+
+    features_df = pd.read_csv(feat_path)
+    feature_cols = get_feature_set(feature_set)
+    feature_cols = [c for c in feature_cols if c in features_df.columns]
+
+    config = ModelConfig(model_type=model)
+    results = domain_shift_test(features_df, feature_cols, shift_col=shift_col, model_config=config)
+
+    click.echo(f"\nDomain Shift Test (hold-out {shift_col}):")
+    click.echo(results.to_string(index=False))
+
+
+@cli.command()
+@click.option("--data-dir", "-d", default="./data", help="Data directory")
+@click.option("--feature-set", "-f", default="sensor_only", help="Feature set to use")
+@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+def validate_liner(
+    data_dir: str,
+    feature_set: str,
+    model: str,
+):
+    """Test liner generalization (hold-one-liner-out)."""
+    feat_path = Path(data_dir) / f"features_{feature_set}.csv"
+    if not feat_path.exists():
+        feat_path = Path(data_dir) / "features.csv"
+
+    features_df = pd.read_csv(feat_path)
+    feature_cols = get_feature_set(feature_set)
+    feature_cols = [c for c in feature_cols if c in features_df.columns]
+
+    config = ModelConfig(model_type=model)
+    results = liner_generalization_test(features_df, feature_cols, model_config=config)
+
+    click.echo(f"\nLiner Generalization Test (hold-one-liner-out):")
+    click.echo(results.to_string(index=False))
+
+
+@cli.command()
+@click.option("--output", "-o", default="./validation_results.json", help="Output file for results")
+def validate(output: str):
+    """Run all validation tests."""
+    click.echo("Running validation tests...")
+    results = run_all_validations()
+
+    # Save results
+    with open(output, "w") as f:
+        json.dump(results, f, indent=2, default=str)
+
+    click.echo(f"\nValidation complete. Results saved to {output}")
+
+    # Print summary
+    for test_name, result in results.items():
+        status = "PASS" if result.get("passed", False) else "FAIL"
+        click.echo(f"  {test_name}: {status}")
+        if "details" in result:
+            for k, v in result["details"].items():
+                click.echo(f"    {k}: {v}")
+
+
+@cli.command()
+@click.option("--host", default="0.0.0.0", help="Host to bind")
+@click.option("--port", default=5000, help="Port to bind")
+@click.option("--debug", is_flag=True, help="Debug mode")
+def serve(host: str, port: int, debug: bool):
+    """Start web API server."""
+    from ..web.app import create_app
+    app = create_app()
+    click.echo(f"Starting server on {host}:{port}")
+    app.run(host=host, port=port, debug=debug)
+
+
+@cli.command()
+@click.option("--n-per-condition", default=3, help="Subjects per condition (for quick test)")
+@click.option("--output-dir", default="./test_data", help="Output directory")
+def quick_test(n_per_condition: int, output_dir: str):
+    """Quick test run with minimal dataset."""
+    click.echo("Running quick test...")
+    generate.callback(
+        n_per_condition=n_per_condition,
+        output_dir=output_dir,
+        ambient_temps="10,25",
+        humidities="0.5",
+        conditions="healthy,pre_ulcer_hotspot",
+        activity="rest_walk_rest",
+        t_eval_points=50,
+        seed=42,
+        no_timeseries=False,
+        no_features=False,
+    )
+    train.callback(
+        data_dir=output_dir,
+        feature_set="sensor_only",
+        model="rf",
+        n_splits=3,
+        output=f"{output_dir}/model",
+        compare=False,
+    )
+    click.echo("Quick test complete!")
+
+
+if __name__ == "__main__":
+    cli()

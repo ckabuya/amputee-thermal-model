@@ -1,0 +1,292 @@
+"""
+Dataset generation and feature extraction.
+
+Converts simulation time-series into run-level features for ML,
+including basic summary features and trajectory/dynamic features.
+"""
+
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass
+from typing import List, Dict, Optional, Tuple, Any
+from scipy.signal import savgol_filter
+
+from ..core.model import SimulationResult
+from ..core.solver import ThermalConductances
+from ..subjects.generator import SubjectSpec
+
+
+@dataclass
+class RunFeatures:
+    """Feature set for a single simulation run."""
+    # Identifiers
+    subject_id: str
+    condition: str
+    t_ambient_c: float
+    rh: float
+    liner_type: str
+
+    # Basic summary features
+    skin_t0_c: float              # Initial skin temperature
+    skin_pre_walk_10m_c: float    # Skin temp at walk onset (10 min)
+    skin_max_c: float             # Peak skin temperature
+    skin_end_c: float             # Final skin temperature
+    delta_total_c: float          # Net change (end - start)
+    post_walk_recovery_c: float   # Change during post-walk rest (20-35 min)
+
+    # Hotspot features
+    max_hotspot_diff_c: float     # Max localized - intact difference
+    mean_hotspot_diff_c: float    # Mean localized - intact difference
+    hotspot_diff_10m_c: float     # Hotspot diff at walk onset
+    hotspot_diff_20m_c: float     # Hotspot diff at walk end
+    hotspot_diff_35m_c: float     # Hotspot diff at recovery end
+    hotspot_diff_walk_change: float  # Change during walk
+    hotspot_diff_rec_change: float   # Change during recovery
+
+    # Dynamic/trajectory features
+    walk_ramp_c_per_min: float    # Skin temp rise rate during walk (10-20 min)
+    rec_slope_c_per_min: float    # Skin temp slope during recovery (20-35 min)
+    liner_lag_c: float            # Liner temp lag behind skin at walk end
+
+    # Gradient features
+    mean_skin_liner_grad_c: float     # Mean skin-liner gradient (intact)
+    skin_liner_grad_10m_c: float      # Gradient at walk onset
+    skin_liner_grad_20m_c: float      # Gradient at walk end
+    skin_liner_grad_35m_c: float      # Gradient at recovery end
+    loc_skin_liner_diff_mean: float   # Localized skin-liner gradient
+
+    # Muscle/socket temps
+    muscle_mean_c: float
+    socket_mean_c: float
+    socket_end_c: float
+
+    # Geometry (for sensor-only models, these may not be available)
+    length_m: float
+    r_muscle_out_m: float
+    localized_fraction: float
+
+    # Hidden params (for oracle models)
+    perfusion_scale: float
+    hotspot_heat_w: float
+    loc_gap_resistance: float
+    loc_moisture_boost: float
+
+
+class FeatureExtractor:
+    """Extracts run-level features from simulation time-series."""
+
+    def __init__(
+        self,
+        walk_start_min: float = 10.0,
+        walk_end_min: float = 20.0,
+        recovery_end_min: float = 35.0,
+        smooth_window: int = 5,
+    ):
+        self.walk_start_min = walk_start_min
+        self.walk_end_min = walk_end_min
+        self.recovery_end_min = recovery_end_min
+        self.smooth_window = smooth_window
+
+    def _find_idx(self, time_min: np.ndarray, target_min: float) -> int:
+        """Find index closest to target time."""
+        return np.argmin(np.abs(time_min - target_min))
+
+    def _smooth(self, signal: np.ndarray) -> np.ndarray:
+        """Apply Savitzky-Golay smoothing."""
+        if len(signal) < self.smooth_window:
+            return signal
+        return savgol_filter(signal, self.smooth_window, 2, mode='nearest')
+
+    def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures:
+        """Extract all features from a simulation result."""
+        t = result.time_min
+        T_skin = result.T_skin_intact
+        T_skin_loc = result.T_skin_localized
+        T_liner = result.T_liner_intact
+        T_liner_loc = result.T_liner_localized
+        T_muscle = result.T_muscle
+        T_socket = result.T_socket
+        activity = result.activity
+
+        # Smooth signals for derivative estimation
+        T_skin_s = self._smooth(T_skin)
+        T_skin_loc_s = self._smooth(T_skin_loc)
+        T_liner_s = self._smooth(T_liner)
+
+        # Time indices
+        idx_0 = 0
+        idx_10 = self._find_idx(t, self.walk_start_min)
+        idx_20 = self._find_idx(t, self.walk_end_min)
+        idx_35 = self._find_idx(t, self.recovery_end_min)
+
+        # Basic skin temperatures
+        skin_t0 = T_skin[idx_0]
+        skin_10 = T_skin[idx_10]
+        skin_20 = T_skin[idx_20]
+        skin_max = np.max(T_skin)
+        skin_end = T_skin[idx_35]
+        delta_total = skin_end - skin_t0
+        post_walk_rec = skin_end - skin_20 if idx_20 < len(T_skin) else 0.0
+
+        # Hotspot differences
+        hotspot_diff = T_skin_loc - T_skin
+        max_hotspot_diff = np.max(hotspot_diff)
+        mean_hotspot_diff = np.mean(hotspot_diff)
+        hotspot_10 = hotspot_diff[idx_10]
+        hotspot_20 = hotspot_diff[idx_20]
+        hotspot_35 = hotspot_diff[idx_35]
+        hotspot_walk_change = hotspot_20 - hotspot_10
+        hotspot_rec_change = hotspot_35 - hotspot_20
+
+        # Walk ramp rate (linear fit to 10-20 min)
+        walk_mask = (t >= self.walk_start_min) & (t <= self.walk_end_min)
+        if np.sum(walk_mask) > 2:
+            walk_t = t[walk_mask]
+            walk_T = T_skin_s[walk_mask]
+            walk_ramp = np.polyfit(walk_t, walk_T, 1)[0]  # °C/min
+        else:
+            walk_ramp = 0.0
+
+        # Recovery slope (linear fit to 20-35 min)
+        rec_mask = (t >= self.walk_end_min) & (t <= self.recovery_end_min)
+        if np.sum(rec_mask) > 2:
+            rec_t = t[rec_mask]
+            rec_T = T_skin_s[rec_mask]
+            rec_slope = np.polyfit(rec_t, rec_T, 1)[0]
+        else:
+            rec_slope = 0.0
+
+        # Liner lag (skin - liner at walk end)
+        liner_lag = T_skin[idx_20] - T_liner[idx_20] if idx_20 < len(T_liner) else 0.0
+
+        # Gradients
+        skin_liner_grad = T_skin - T_liner
+        loc_skin_liner_grad = T_skin_loc - T_liner_loc
+        mean_grad = np.mean(skin_liner_grad)
+        grad_10 = skin_liner_grad[idx_10]
+        grad_20 = skin_liner_grad[idx_20]
+        grad_35 = skin_liner_grad[idx_35]
+        loc_grad_mean = np.mean(loc_skin_liner_grad)
+
+        return RunFeatures(
+            subject_id=spec.subject_id,
+            condition=spec.condition,
+            t_ambient_c=spec.params.t_ambient,
+            rh=spec.params.rh,
+            liner_type=spec.liner.name,
+            skin_t0_c=skin_t0,
+            skin_pre_walk_10m_c=skin_10,
+            skin_max_c=skin_max,
+            skin_end_c=skin_end,
+            delta_total_c=delta_total,
+            post_walk_recovery_c=post_walk_rec,
+            max_hotspot_diff_c=max_hotspot_diff,
+            mean_hotspot_diff_c=mean_hotspot_diff,
+            hotspot_diff_10m_c=hotspot_10,
+            hotspot_diff_20m_c=hotspot_20,
+            hotspot_diff_35m_c=hotspot_35,
+            hotspot_diff_walk_change=hotspot_walk_change,
+            hotspot_diff_rec_change=hotspot_rec_change,
+            walk_ramp_c_per_min=walk_ramp,
+            rec_slope_c_per_min=rec_slope,
+            liner_lag_c=liner_lag,
+            mean_skin_liner_grad_c=mean_grad,
+            skin_liner_grad_10m_c=grad_10,
+            skin_liner_grad_20m_c=grad_20,
+            skin_liner_grad_35m_c=grad_35,
+            loc_skin_liner_diff_mean=loc_grad_mean,
+            muscle_mean_c=np.mean(T_muscle),
+            socket_mean_c=np.mean(T_socket),
+            socket_end_c=T_socket[idx_35],
+            length_m=spec.geometry.length,
+            r_muscle_out_m=spec.geometry.r_muscle_out,
+            localized_fraction=spec.params.localized_fraction,
+            perfusion_scale=spec.params.perfusion_scale,
+            hotspot_heat_w=spec.params.hotspot_heat_w,
+            loc_gap_resistance=spec.params.loc_gap_resistance,
+            loc_moisture_boost=spec.params.loc_moisture_boost,
+        )
+
+    def extract_batch(
+        self,
+        results: List[SimulationResult],
+        specs: List[SubjectSpec],
+    ) -> pd.DataFrame:
+        """Extract features for a batch of simulations."""
+        features = []
+        for result, spec in zip(results, specs):
+            features.append(self.extract(result, spec))
+        return pd.DataFrame([f.__dict__ for f in features])
+
+
+# Feature column groups for different model types
+SENSOR_ONLY_FEATURES = [
+    "t_ambient_c",
+    "rh",
+    "delta_total_c",
+    "walk_ramp_c_per_min",
+    "rec_slope_c_per_min",
+    "mean_hotspot_diff_c",
+    "hotspot_diff_walk_change",
+    "mean_skin_liner_grad_c",
+    "loc_skin_liner_diff_mean",
+]
+
+BASIC_SENSOR_FEATURES = [
+    "t_ambient_c",
+    "rh",
+    "skin_t0_c",
+    "skin_pre_walk_10m_c",
+    "skin_max_c",
+    "skin_end_c",
+    "delta_total_c",
+    "post_walk_recovery_c",
+    "max_hotspot_diff_c",
+    "mean_skin_liner_grad_c",
+]
+
+EXTENDED_SENSOR_FEATURES = BASIC_SENSOR_FEATURES + [
+    "walk_ramp_c_per_min",
+    "rec_slope_c_per_min",
+    "mean_hotspot_diff_c",
+    "hotspot_diff_walk_change",
+    "hotspot_diff_rec_change",
+    "skin_liner_grad_10m_c",
+    "skin_liner_grad_20m_c",
+    "skin_liner_grad_35m_c",
+    "hotspot_diff_10m_c",
+    "hotspot_diff_20m_c",
+    "hotspot_diff_35m_c",
+    "loc_skin_liner_diff_mean",
+    "liner_lag_c",
+]
+
+ALL_FEATURES = EXTENDED_SENSOR_FEATURES + [
+    "length_m",
+    "r_muscle_out_m",
+    "localized_fraction",
+    "perfusion_scale",
+    "hotspot_heat_w",
+    "loc_gap_resistance",
+    "loc_moisture_boost",
+]
+
+HIDDEN_PARAMS = [
+    "perfusion_scale",
+    "hotspot_heat_w",
+    "loc_gap_resistance",
+    "loc_moisture_boost",
+]
+
+
+def get_feature_set(name: str) -> List[str]:
+    """Get predefined feature set by name."""
+    sets = {
+        "sensor_only": SENSOR_ONLY_FEATURES,
+        "basic_sensor": BASIC_SENSOR_FEATURES,
+        "extended_sensor": EXTENDED_SENSOR_FEATURES,
+        "all": ALL_FEATURES,
+    }
+    if name not in sets:
+        raise ValueError(f"Unknown feature set: {name}. Available: {list(sets.keys())}")
+    return sets[name]

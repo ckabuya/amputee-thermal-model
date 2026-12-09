@@ -1,0 +1,611 @@
+# API Reference
+
+## Core Module (`amputee_thermal_model.core`)
+
+### Data Classes
+
+#### `ThermalParameters`
+Thermal and physiological parameters for simulation.
+
+```python
+@dataclass
+class ThermalParameters:
+    # Heat generation (W/m³)
+    q_basal_muscle_vol: float = 700.0
+    q_walk_muscle_vol: float = 2800.0
+    q_basal_skin_vol: float = 360.0
+    
+    # Blood perfusion (1/s)
+    perfusion_muscle: float = 0.0005
+    perfusion_skin: float = 0.0004
+    perfusion_scale: float = 1.0
+    t_core: float = 37.0
+    
+    # Localized pathology
+    hotspot_heat_w: float = 0.0
+    localized_fraction: float = 0.15
+    loc_gap_resistance: float = 0.0
+    loc_moisture_boost: float = 1.0
+    k_skin_loc: float = 0.36
+    lateral_conductance_s: float = 0.04
+    
+    # Interface
+    interface_gap_resistance: float = 0.0
+    
+    # Ambient & moisture
+    t_ambient: float = 25.0
+    rh: float = 0.50
+    h_base: float = 6.0
+    h_walk_scale: float = 2.0
+    emissivity: float = 0.88
+    sweat_onset_skin_c: float = 35.0
+    max_sweat_flux_w_m2: float = 200.0
+    liner_seal_factor: float = 0.05
+    
+    # Numerical
+    rtol: float = 1e-6
+    atol: float = 1e-8
+    max_step: float = 30.0
+```
+
+#### `Geometry`
+Geometric parameters for the residual limb model.
+
+```python
+@dataclass
+class Geometry:
+    length: float = 0.14
+    r_muscle_out: float = 0.040
+    skin_thickness: float = 0.005
+    socket_thickness: float = 0.004
+    
+    @property
+    def r_skin_out(self) -> float: ...
+    @property
+    def r_liner_out(self) -> float: ...
+    @property
+    def r_socket_out(self) -> float: ...
+```
+
+#### `LinerSpec`
+Prosthetic liner material specification.
+
+```python
+@dataclass(frozen=True)
+class LinerSpec:
+    name: str
+    k: float
+    rho: float
+    cp: float
+    thickness_m: float
+    moisture_escape_factor: float
+```
+
+#### `ActivityProfile`
+Defines activity schedule for simulation.
+
+```python
+@dataclass
+class ActivityProfile:
+    times_min: np.ndarray
+    activities: np.ndarray
+    
+    def activity_at(self, t_sec: float) -> float: ...
+    
+    @classmethod
+    def rest_walk_rest(cls, rest1_min=10, walk_min=10, rest2_min=15) -> "ActivityProfile": ...
+    @classmethod
+    def continuous_walk(cls, duration_min=30) -> "ActivityProfile": ...
+    @classmethod
+    def intermittent(cls, n_bouts=3, walk_min=5, rest_min=5) -> "ActivityProfile": ...
+```
+
+#### `SimulationResult`
+Results from thermal simulation.
+
+```python
+@dataclass
+class SimulationResult:
+    time_sec: np.ndarray
+    time_min: np.ndarray
+    T_muscle: np.ndarray
+    T_skin_intact: np.ndarray
+    T_skin_localized: np.ndarray
+    T_liner_intact: np.ndarray
+    T_liner_localized: np.ndarray
+    T_socket: np.ndarray
+    activity: np.ndarray
+    has_localized: bool
+    
+    def mean_skin(self) -> np.ndarray: ...
+    def mean_liner(self) -> np.ndarray: ...
+    def hotspot_diff(self) -> np.ndarray: ...
+    def skin_liner_grad(self) -> np.ndarray: ...
+```
+
+### Functions
+
+#### `simulate_subject()`
+Run thermal simulation for a single subject.
+
+```python
+def simulate_subject(
+    subject_id: str,
+    condition: str,
+    geometry: Geometry,
+    liner: LinerSpec,
+    params: ThermalParameters,
+    activity: ActivityProfile = DEFAULT_ACTIVITY,
+    t_span: Tuple[float, float] = (0, 35*60),
+    t_eval: Optional[np.ndarray] = None,
+    initial_temp: float = 32.5,
+    has_localized: bool = True,
+) -> SimulationResult: ...
+```
+
+#### `compute_conductances()`
+Compute thermal conductances and capacitances.
+
+```python
+def compute_conductances(
+    geometry: Geometry,
+    liner: LinerSpec,
+    params: ThermalParameters,
+) -> ThermalConductances: ...
+```
+
+### Classes
+
+#### `ThermalSimulator`
+High-level interface for running simulations.
+
+```python
+class ThermalSimulator:
+    def __init__(
+        self,
+        activity: ActivityProfile = DEFAULT_ACTIVITY,
+        t_span: Tuple[float, float] = (0, 35*60),
+        t_eval: Optional[np.ndarray] = None,
+        initial_temp: float = 32.5,
+        has_localized: bool = True,
+        show_progress: bool = True,
+    ): ...
+    
+    def simulate(self, spec: SubjectSpec) -> SimulationResult: ...
+    def simulate_cohort(self, specs: List[SubjectSpec]) -> List[SimulationResult]: ...
+    def results_to_dataframe(self, results, specs) -> pd.DataFrame: ...
+```
+
+#### `SubjectSpec`
+Complete specification for a virtual subject.
+
+```python
+@dataclass
+class SubjectSpec:
+    subject_id: str
+    condition: str
+    geometry: Geometry
+    liner: LinerSpec
+    params: ThermalParameters
+```
+
+### Constants
+
+#### `LINER_LIBRARY`
+Dictionary of predefined liner materials.
+
+```python
+LINER_LIBRARY = {
+    "silicone_standard": LinerSpec(...),
+    "polyurethane_gel": LinerSpec(...),
+    "tpe_cushion": LinerSpec(...),
+    "pelite_foam_fabric": LinerSpec(...),
+}
+```
+
+#### `MATERIAL_PROPERTIES`
+Standard tissue/material thermal properties.
+
+```python
+MATERIAL_PROPERTIES = {
+    "muscle": MaterialProperties(k=0.50, rho=1060, cp=3600),
+    "skin": MaterialProperties(k=0.42, rho=1100, cp=3500),
+    "socket": MaterialProperties(k=0.15, rho=1500, cp=1200),
+    "blood": MaterialProperties(k=0.50, rho=1050, cp=3600),
+}
+```
+
+#### `DEFAULT_ACTIVITY`
+Standard rest-walk-rest protocol (0-10 rest, 10-20 walk, 20-35 rest).
+
+---
+
+## Subjects Module (`amputee_thermal_model.subjects`)
+
+### `VirtualSubjectGenerator`
+Generates virtual amputee subjects with realistic variability.
+
+```python
+class VirtualSubjectGenerator:
+    def __init__(self, config=None, seed=None): ...
+    
+    def generate_subject(self, subject_id, condition, t_ambient=None, rh=None) -> SubjectSpec: ...
+    def generate_cohort(self, n_per_condition=12, conditions=None, t_ambient=None, rh=None) -> List[SubjectSpec]: ...
+    def generate_cohort_dataframe(self, subjects) -> pd.DataFrame: ...
+```
+
+### `SubjectGenerationConfig`
+Configuration for subject generation.
+
+```python
+@dataclass
+class SubjectGenerationConfig:
+    length_mean: float = 0.14
+    length_std: float = 0.015
+    r_muscle_out_mean: float = 0.040
+    # ... other geometry distributions
+    liner_weights: Dict[str, float] = {...}
+    # ... thermal parameter distributions
+```
+
+### `CONDITION_PARAMS`
+Condition-specific parameter distributions.
+
+```python
+CONDITION_PARAMS = {
+    "healthy": {...},
+    "diabetic_vascular": {...},
+    "pre_ulcer_hotspot": {...},
+    "ulcer_wound": {...},
+}
+```
+
+### Benchmark Profiles
+
+```python
+def get_benchmark(name: str) -> BenchmarkProfile: ...
+def list_benchmarks() -> List[str]: ...
+```
+
+Available benchmarks:
+- `mathur_10c_subject1`
+- `mathur_25c_subject1`
+- `klute_2014_baseline`
+
+---
+
+## Data Module (`amputee_thermal_model.data`)
+
+### `DatasetGenerator`
+Generates synthetic datasets by simulating cohorts across conditions.
+
+```python
+class DatasetGenerator:
+    def __init__(self, config=None, seed=None): ...
+    
+    def generate(
+        self,
+        n_per_condition=None,
+        ambient_temps=None,
+        humidities=None,
+        conditions=None,
+        output_dir=None,
+    ) -> Tuple[pd.DataFrame, pd.DataFrame]: ...
+    
+    def generate_compact_sensor_features(self, ts_df, feat_df) -> pd.DataFrame: ...
+    def generate_all_feature_sets(self, feat_df) -> Dict[str, pd.DataFrame]: ...
+```
+
+### `DatasetConfig`
+Configuration for dataset generation.
+
+```python
+@dataclass
+class DatasetConfig:
+    n_per_condition: int = 12
+    conditions: List[str] = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+    ambient_temps: List[float] = [10, 20, 25, 30]
+    humidities: List[float] = [0.35, 0.60, 0.85]
+    t_eval_points: int = 200
+    activity_profile: str = "rest_walk_rest"
+    output_dir: str = "./data"
+    save_timeseries: bool = True
+    save_features: bool = True
+```
+
+### `FeatureExtractor`
+Extracts run-level features from simulation time-series.
+
+```python
+class FeatureExtractor:
+    def __init__(
+        self,
+        walk_start_min=10.0,
+        walk_end_min=20.0,
+        recovery_end_min=35.0,
+        smooth_window=5,
+    ): ...
+    
+    def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures: ...
+    def extract_batch(self, results, specs) -> pd.DataFrame: ...
+```
+
+### Feature Sets
+
+```python
+SENSOR_ONLY_FEATURES = [
+    "t_ambient_c", "rh", "delta_total_c", "walk_ramp_c_per_min",
+    "rec_slope_c_per_min", "mean_hotspot_diff_c", "hotspot_diff_walk_change",
+    "mean_skin_liner_grad_c", "loc_skin_liner_diff_mean"
+]
+
+BASIC_SENSOR_FEATURES = [...]
+EXTENDED_SENSOR_FEATURES = [...]
+ALL_FEATURES = [...]
+
+def get_feature_set(name: str) -> List[str]: ...
+```
+
+---
+
+## ML Module (`amputee_thermal_model.ml`)
+
+### `ModelConfig`
+Configuration for ML models.
+
+```python
+@dataclass
+class ModelConfig:
+    model_type: str = "rf"  # "rf", "gb", "histgb"
+    n_estimators: int = 300
+    max_depth: Optional[int] = None
+    min_samples_split: int = 5
+    min_samples_leaf: int = 2
+    max_features: str = "sqrt"
+    random_state: int = 42
+    n_splits: int = 6
+    scale_features: bool = False
+```
+
+### `ThermalClassifier`
+High-level interface for training and evaluating classifiers.
+
+```python
+class ThermalClassifier:
+    def __init__(self, model_config: ModelConfig = None): ...
+    
+    def cross_validate(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: List[str] = None,
+        target_col: str = "condition",
+        group_col: str = "subject_id",
+        compute_permutation: bool = True,
+    ) -> CVResults: ...
+    
+    def train_full(self, features_df, feature_cols=None): ...
+    def predict(self, features_df, feature_cols=None) -> np.ndarray: ...
+    def save(self, path: str): ...
+    @classmethod
+    def load(cls, path: str) -> "ThermalClassifier": ...
+    def print_results(self): ...
+```
+
+### `HierarchicalClassifier`
+Two-stage hierarchical classifier.
+
+```python
+class HierarchicalClassifier:
+    def __init__(
+        self,
+        stage1_config: ModelConfig,
+        stage2a_config: ModelConfig,
+        stage2b_config: ModelConfig,
+        feature_cols: List[str],
+    ): ...
+    
+    def fit(self, X, y, groups): ...
+    def predict(self, X) -> np.ndarray: ...
+    def cross_validate(self, X, y, groups) -> CVResults: ...
+    def save(self, path: str): ...
+    @classmethod
+    def load(cls, path, ...) -> "HierarchicalClassifier": ...
+```
+
+### Evaluation Functions
+
+```python
+def compare_models(
+    features_df,
+    feature_cols,
+    target_col="condition",
+    group_col="subject_id",
+    model_types=["rf", "gb", "histgb"],
+) -> pd.DataFrame: ...
+
+def domain_shift_test(
+    features_df,
+    feature_cols,
+    target_col="condition",
+    group_col="subject_id",
+    shift_col="t_ambient_c",
+    shift_values=None,
+    model_config=None,
+) -> pd.DataFrame: ...
+
+def liner_generalization_test(
+    features_df,
+    feature_cols,
+    target_col="condition",
+    group_col="subject_id",
+    model_config=None,
+) -> pd.DataFrame: ...
+
+def evaluate_predictions(y_true, y_pred, class_names=None) -> Dict: ...
+def print_confusion_matrix(cm, class_names): ...
+```
+
+### Plotting Functions
+
+```python
+def plot_feature_importances(feature_names, importances, top_n=15, save_path=None): ...
+def plot_confusion_matrix_heatmap(cm, class_names, save_path=None, normalize=True): ...
+def plot_roc_curves(y_true, y_score, class_names, save_path=None): ...
+```
+
+---
+
+## Validation Module (`amputee_thermal_model.validation`)
+
+### Test Functions
+
+```python
+def run_all_validations() -> Dict[str, Any]: ...
+
+def test_solver_convergence() -> ValidationResult: ...
+def test_isolated_energy_conservation() -> ValidationResult: ...
+def test_ambient_monotonicity() -> ValidationResult: ...
+def test_rh_effect_on_evaporation() -> ValidationResult: ...
+def test_thermal_resistance_slows_transients() -> ValidationResult: ...
+def test_feature_table_integrity() -> ValidationResult: ...
+def test_group_cv_beats_permutation() -> ValidationResult: ...
+def test_unseen_climate_shift() -> ValidationResult: ...
+def test_no_nan_inf_in_timeseries() -> ValidationResult: ...
+```
+
+### Benchmark Functions
+
+```python
+def run_benchmark_suite() -> pd.DataFrame: ...
+def compare_to_benchmark(benchmark_name, params_override=None) -> BenchmarkComparison: ...
+def fit_to_benchmark(
+    benchmark_name,
+    param_names,
+    initial_guess,
+    bounds,
+) -> Dict[str, Any]: ...
+```
+
+---
+
+## CLI Commands
+
+```bash
+# Generate dataset
+amputee-thermal generate [OPTIONS]
+
+# Train classifier
+amputee-thermal train [OPTIONS]
+
+# Make predictions
+amputee-thermal predict [OPTIONS]
+
+# Validate domain shift
+amputee-thermal validate-shift [OPTIONS]
+
+# Validate liner generalization
+amputee-thermal validate-liner [OPTIONS]
+
+# Run all validation tests
+amputee-thermal validate [OPTIONS]
+
+# Start web server
+amputee-thermal-web [OPTIONS]
+
+# Quick test
+amputee-thermal quick-test [OPTIONS]
+```
+
+---
+
+## Web API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check |
+| `/api/liners` | GET | List liner materials |
+| `/api/conditions` | GET | List pathology conditions |
+| `/api/generate` | POST | Generate dataset (async) |
+| `/api/jobs/<job_id>` | GET | Check job status |
+| `/api/simulate` | POST | Run single simulation |
+| `/api/predict` | POST | Make prediction |
+| `/api/feature_sets` | GET | List feature sets |
+| `/api/download/<job_id>/<file_type>` | GET | Download generated files |
+
+---
+
+## Example Usage
+
+### Basic Simulation
+```python
+from amputee_thermal_model import (
+    ThermalSimulator, SubjectSpec, Geometry, LINER_LIBRARY, ThermalParameters
+)
+
+# Create subject
+geometry = Geometry(length=0.14, r_muscle_out=0.040)
+liner = LINER_LIBRARY["silicone_standard"]
+params = ThermalParameters(t_ambient=25.0, rh=0.5)
+
+spec = SubjectSpec(
+    subject_id="TEST_001",
+    condition="healthy",
+    geometry=geometry,
+    liner=liner,
+    params=params,
+)
+
+# Simulate
+sim = ThermalSimulator()
+result = sim.simulate(spec)
+
+# Access results
+print(f"Skin temp: {result.T_skin_intact[-1]:.1f}°C")
+print(f"Hotspot diff: {result.hotspot_diff()[-1]:.2f}°C")
+```
+
+### Generate Dataset
+```python
+from amputee_thermal_model import generate_standard_dataset
+
+ts_df, feat_df = generate_standard_dataset(
+    n_per_condition=12,
+    output_dir="./data",
+    seed=42,
+)
+```
+
+### Train Classifier
+```python
+from amputee_thermal_model import ThermalClassifier, ModelConfig, get_feature_set
+
+features_df = pd.read_csv("./data/features_sensor_only.csv")
+feature_cols = get_feature_set("sensor_only")
+
+config = ModelConfig(model_type="rf", n_splits=6)
+clf = ThermalClassifier(config)
+results = clf.cross_validate(features_df, feature_cols)
+clf.print_results()
+
+clf.train_full(features_df, feature_cols)
+clf.save("./models/my_model")
+```
+
+### Web API Usage
+```bash
+# Start server
+amputee-thermal-web
+
+# Generate dataset
+curl -X POST http://localhost:5000/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"n_per_condition": 12, "ambient_temps": [10,20,25,30]}'
+
+# Check job
+curl http://localhost:5000/api/jobs/<job_id>
+
+# Simulate
+curl -X POST http://localhost:5000/api/simulate \
+  -H "Content-Type: application/json" \
+  -d '{"subject_id": "TEST", "condition": "healthy", "t_ambient": 25}'
+```
