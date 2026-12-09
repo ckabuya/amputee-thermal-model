@@ -60,7 +60,7 @@ The synthetic data is **not random noise** — it encodes causal physical relati
 | Liner type changes thermal lag | Conductivity/thickness (k, L) | Klute 2007 measured k values |
 
 **Validation against benchmarks** (see `benchmark_validation.py`):
-- Mathur 25°C Subject 1: RMSE ~1.2°C after fitting h_base, q_walk, perfusion
+- Mathur 25°C Subject 1: RMSE ~0.87°C after fitting h_base, q_walk, perfusion
 - Klute 2014 walk-rise: Model 3.2°C vs reported 3.1°C
 - Energy conservation: <1e-12 relative error in isolated system
 
@@ -138,10 +138,10 @@ The dataset generator extracts 30+ run-level features per simulation. Features a
 ```python
 from amputee_thermal_model import get_feature_set
 
-get_feature_set("sensor_only")     # 9 model features + 3 metadata cols (subject_id, condition, liner_type) = 12 cols in CSV
-get_feature_set("basic_sensor")    # 11 model features + metadata
-get_feature_set("extended_sensor") # 21 model features + metadata
-get_feature_set("all")             # 30 model features + metadata
+get_feature_set("sensor_only")     # 9 model features + 3 metadata cols = 12 cols in CSV
+get_feature_set("basic_sensor")    # 11 model features + 3 metadata cols = 14 cols in CSV
+get_feature_set("extended_sensor") # 21 model features + 3 metadata cols = 24 cols in CSV
+get_feature_set("all")             # 30 model features + 3 metadata cols = 33 cols in CSV
 ```
 
 ## Installation
@@ -281,7 +281,7 @@ amputee-thermal quick-test --n-per-condition 3
 **Expected outputs:**
 ```
 ./data/
-  ├── timeseries.csv      # 48 subjects × 12 conditions × 200 timepoints = ~115k rows
+  ├── timeseries.csv      # 48 subjects × 12 environmental runs (4 temps × 3 RH) × 200 timepoints = 115,200 rows
   ├── features.csv        # 576 run-level feature rows (48 × 4 temps × 3 RH)
   └── metadata.json       # Generation config
 
