@@ -201,7 +201,7 @@ amputee-thermal-web
 
 ```bash
 # Generate synthetic dataset (48 subjects, 4 ambient temps, 3 humidity levels)
-amputee-thermal generate --subjects 48 --output-dir ./data
+amputee-thermal generate -n 12 --output-dir ./data
 
 # Train baseline classifier
 amputee-thermal train --data-dir ./data --model rf --output ./models
@@ -270,7 +270,7 @@ Run the full workflow — data generation → training → evaluation → valida
 
 ```bash
 # Complete pipeline with defaults (48 subjects, 4 temps, 3 humidity levels)
-amputee-thermal generate --subjects 48 --output-dir ./data
+amputee-thermal generate -n 12 --output-dir ./data
 amputee-thermal train --data-dir ./data --model rf --output ./models
 amputee-thermal validate
 
