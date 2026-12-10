@@ -70,7 +70,7 @@ def main():
     examples = [
         (
             "01_physics_proof_mathur_klute.py",
-            "Physics Fidelity Proof - Mathur 2016 & Klute 2014 Benchmarks",
+            "Physics-Informed Benchmark Comparison - Mathur 2016 & Klute 2014",
         ),
         ("02_liner_and_fit_tradeoff.py", "Prosthetic Liner & Socket Fit Design Trade-Offs"),
         (

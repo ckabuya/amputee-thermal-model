@@ -1,12 +1,13 @@
 ---
 
-# Physics-Based Simulation vs. ML/DL for Dataset Generation
+# Physics-Informed Simulation vs. ML/DL for Synthetic Dataset Generation
 
 **Date**: 2026-12-10  
 **Context**: Comparison for JOSS paper / documentation
 
----
+This comparison positions the package as a **physics-informed synthetic benchmark and sensor-placement testbed**, not a clinically validated diagnostic tool. It does not require full 3-D finite-element modeling for a `v0.1.0` software release; such spatial validation is planned future work.
 
+---
 ## Comparison Table
 
 | Aspect | **Physics-Based (This Package)** | **ML/DL Generative (GAN/VAE/Diffusion)** |
@@ -74,7 +75,7 @@ This package is designed as the **physics backbone** for such a hybrid pipeline.
 ## Key Differentiators for JOSS Paper
 
 ### 1. **Zero-Data Start**
-Unlike ML generative models requiring 100s of real samples, this package generates physiologically plausible data from **literature values alone** (IT'IS tissue properties, Klute liner measurements, Pennes perfusion rates).
+Unlike ML generative models requiring hundreds of real samples, this package generates physiologically plausible synthetic data from **literature values alone** (IT'IS tissue properties, Klute liner measurements, Pennes perfusion rates). This is a synthetic benchmark capability, not clinical validation.
 
 ### 2. **Ground-Truth Parameters for ML**
 Every synthetic sample includes `hidden_params`:
@@ -99,8 +100,8 @@ The 9 automated validation tests verify **physical correctness**, not just stati
 - Ambient monotonicity (warmer → higher temps)
 - Thermal resistance transients (thicker liner → slower cooling)
 
-### 5. **Causal Interpretability**
-When the classifier flags a "pre_ulcer_hotspot", you know **why**: elevated `hotspot_heat_w` + `loc_skin_liner_diff_mean` + `hotspot_diff_walk_change`. This maps directly to clinical pathophysiology (inflammatory heat → localized temperature rise → skin-liner gradient).
+### 5. **Causal Interpretability (Synthetic)**
+When the classifier flags a "pre_ulcer_hotspot" in synthetic data, you know **why**: elevated `hotspot_heat_w` + `loc_skin_liner_diff_mean` + `hotspot_diff_walk_change`. This maps to the model's internal parameter regimes, not to clinical pathophysiology in real patients. Real-world diagnostic interpretation requires independent clinical validation.
 
 ---
 
@@ -108,4 +109,4 @@ When the classifier flags a "pre_ulcer_hotspot", you know **why**: elevated `hot
 
 If referencing in the JOSS paper:
 
-> **Physics-based synthetic data generation** (this work): Generates data by solving the Pennes bioheat equation with known parameters, enabling valid extrapolation, ground-truth labels, and causal interpretability. Contrasts with ML generative models (GAN/VAE/Diffusion) which require large real datasets, lack physical constraints, and provide only correlative patterns.
+> **Physics-informed synthetic data generation** (this work): Generates synthetic data by solving the Pennes bioheat equation with known parameters, enabling valid extrapolation within the model's assumptions, ground-truth labels for synthetic experiments, and causal interpretability of model-internal parameters. Contrasts with ML generative models (GAN/VAE/Diffusion) which require large real datasets, lack physical constraints, and provide only correlative patterns. Not a substitute for clinical validation.

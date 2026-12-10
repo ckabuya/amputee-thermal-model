@@ -110,13 +110,15 @@ The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropo
 
 ## 5. What This Model *Can* Reliably Do
 
-Despite the limitations above, the model is useful for:
+Despite the limitations above, the model is useful as a **physics-informed synthetic benchmark and sensor-placement testbed**:
 
 - **Relative design comparisons**: Liner A vs. Liner B, tight fit vs. 1 mm gap — because systematic errors cancel
-- **Sensor placement studies**: Which thermal features (spatial differential, ramp rate, recovery slope) carry discriminative signal
+- **Sensor placement studies**: Which thermal features (spatial differential, ramp rate, recovery slope) carry discriminative signal in synthetic data
 - **Protocol sensitivity analysis**: How much does 10 min vs. 20 min walk change peak temperature?
 - **Virtual cohort generation**: Rapidly explore parameter space for power analysis before clinical trials
 - **Physics-informed ML feature engineering**: The feature extractor codifies domain knowledge (gradients, differentials, ramp rates) that transfer to real data
+
+These uses are within the model's validated scope as a synthetic benchmark. They do not constitute clinical validation or diagnostic performance claims.
 
 ---
 

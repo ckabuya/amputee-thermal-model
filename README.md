@@ -304,10 +304,10 @@ python examples/run_all_demos.py
 
 ### Results Gallery
 
-| Physics Fidelity | Design Trade-Offs |
-|:---:|:---:|
-| ![Physics Fidelity](assets/demos/01_physics_fidelity.png) | ![Liner & Fit Trade-Off](assets/demos/02_liner_fit_tradeoff.png) |
-| **Model vs. Mathur 2016 / Klute 2014**<br>Pre-fit RMSE ~1.6°C → Post-fit RMSE ~0.87°C<br>Cool (10°C) stability vs warm (25°C) heat trapping<br>Humidity sweep: 35% vs 85% RH at 30°C | **Liner Material × Thickness × Socket Fit**<br>Peak skin temp & cooling time heatmaps<br>Orange contour = 35°C sweat onset<br>Red contour = 36°C discomfort threshold |
+| Physics-Informed Benchmark | Design Trade-Offs |
+|:---|:---|
+| ![Physics-Informed Benchmark](assets/demos/01_physics_fidelity.png) | ![Liner & Fit Trade-Off](assets/demos/02_liner_fit_tradeoff.png) |
+| **Model vs. Mathur 2016 / Klute 2014**<br>Pre-fit RMSE ~1.6°C → Post-fit RMSE ~1.18°C<br>Cool (10°C) stability vs warm (25°C) heat trapping<br>Humidity sweep: 35% vs 85% RH at 30°C<br>*Sparse targets; boundary-hitting fits indicate limited identifiability* | **Liner Material × Thickness × Socket Fit**<br>Peak skin temp & cooling time heatmaps<br>Orange contour = 35°C sweat onset<br>Red contour = 36°C discomfort threshold |
 
 | Early Detection & Sensor Placement | Streaming Edge Inference |
 |:---:|:---:|
@@ -672,6 +672,8 @@ The package includes comprehensive validation:
 1. Mathur et al. (2016). "Temperature Profile of the Residual Limb for two Trans-tibial Amputee Subjects." University of Strathclyde. DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
 2. Klute et al. (2007). "Thermal properties of prosthetic liner materials." J Rehabil Res Dev.
 3. Klute et al. (2014). "Residual limb skin temperature and heat flux..." J Rehabil Res Dev.
+
+*Note: Benchmark targets are sparse (three skin-temperature points per subject), so fitted parameters may hit bounds and RMSE improvements should not be interpreted as clinical validation.*
 4. Pennes (1948). "Analysis of tissue and arterial blood temperatures..." J Appl Physiol.
 5. IT'IS Foundation Thermal Tissue Properties Database.
 
