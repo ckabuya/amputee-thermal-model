@@ -244,8 +244,12 @@ def main():
     # ----------------------------------------------------------------------
     print("\n[9] Generating publication-ready figure...")
     
-    fig = plt.figure(figsize=(18, 14))
-    gs = fig.add_gridspec(4, 6, hspace=0.45, wspace=0.6)
+    fig = plt.figure(figsize=(19, 15))
+    # Column 3 is an empty gutter between the left and right panels so the
+    # twin 'Activity' axis on the left never collides with the right panel's y-label.
+    L, R = slice(0, 3), slice(4, 7)
+    gs = fig.add_gridspec(4, 7, width_ratios=[1, 1, 1, 0.45, 1, 1, 1],
+                          hspace=0.6, wspace=0.6)
 
     colors = {
         'skin': '#e74c3c',
@@ -256,7 +260,7 @@ def main():
     }
 
     # --- Subplot 1: ROC Curves ---
-    ax1 = fig.add_subplot(gs[0, :3])
+    ax1 = fig.add_subplot(gs[0, L])
     ax1.plot(fpr_skin, tpr_skin, color=colors['skin'], linewidth=2.5, 
              label=f'Skin-Interface Array (AUC={auc_skin:.3f})')
     ax1.plot(fpr_liner, tpr_liner, color=colors['liner'], linewidth=2.5, 
@@ -273,7 +277,7 @@ def main():
     ax1.set_ylim([0, 1])
 
     # --- Subplot 2: Precision-Recall Curves ---
-    ax2 = fig.add_subplot(gs[0, 3:])
+    ax2 = fig.add_subplot(gs[0, R])
     ax2.plot(rec_skin, prec_skin, color=colors['skin'], linewidth=2.5,
              label=f'Skin-Interface (PR-AUC={pr_auc_skin:.3f})')
     ax2.plot(rec_liner, prec_liner, color=colors['liner'], linewidth=2.5,
@@ -293,7 +297,7 @@ def main():
     titles = ['Skin-Interface', 'Outer-Liner', 'Single-Point']
     
     for i, (cm, title) in enumerate(zip(cms, titles)):
-        ax = fig.add_subplot(gs[1, 3+i])
+        ax = fig.add_subplot(gs[1, 4+i])
         im = ax.imshow(cm, cmap='Blues', vmin=0, vmax=np.max(cms))
         ax.set_xticks([0, 1])
         ax.set_yticks([0, 1])
@@ -308,7 +312,7 @@ def main():
                         color='white' if cm[r, c] > cm.max()/2 else 'black')
 
     # --- Subplot 6: Feature Importance ---
-    ax4 = fig.add_subplot(gs[1, :3])
+    ax4 = fig.add_subplot(gs[1, L])
     feat_names = [f[0] for f in top_features]
     feat_vals = [f[1] for f in top_features]
     y_pos = np.arange(len(feat_names))
@@ -321,7 +325,7 @@ def main():
     ax4.grid(True, alpha=0.3, axis='x')
 
     # --- Subplot 7: Time-series - Hotspot evolution ---
-    ax5 = fig.add_subplot(gs[2, :3])
+    ax5 = fig.add_subplot(gs[2, L])
     res = example_result
     ax5.plot(res.time_min, res.T_skin_intact, label='Skin (Intact Site)', 
              color=colors['skin'], linewidth=2)
@@ -361,7 +365,7 @@ def main():
                  fontsize=11, fontweight='bold', color='red')
 
     # --- Subplot 8: Spatial differential comparison ---
-    ax6 = fig.add_subplot(gs[2, 3:])
+    ax6 = fig.add_subplot(gs[2, R])
     # Compute spatial differentials for all subjects
     skin_diffs_pre = []
     skin_diffs_healthy = []
@@ -398,7 +402,7 @@ def main():
     ax6.legend(fontsize=9)
 
     # --- Subplot 9: Accuracy vs Sensor Noise ---
-    ax7 = fig.add_subplot(gs[3, :3])
+    ax7 = fig.add_subplot(gs[3, L])
     
     # Simulate sensor noise impact (simplified - skip for speed)
     noise_levels = np.array([0.0, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0])  # degC
@@ -418,7 +422,7 @@ def main():
     ax7.set_ylim([0.4, 1.05])
 
     # --- Subplot 10: Summary metrics table ---
-    ax8 = fig.add_subplot(gs[3, 3:])
+    ax8 = fig.add_subplot(gs[3, R])
     ax8.axis('off')
     
     summary_data = [
@@ -438,7 +442,7 @@ def main():
     ]
     
     table = ax8.table(cellText=summary_data, loc='center', cellLoc='center',
-                      colWidths=[0.2, 0.1, 0.1, 0.12, 0.12, 0.3])
+                      colWidths=[0.24, 0.1, 0.1, 0.13, 0.13, 0.3])
     table.auto_set_font_size(False)
     table.set_fontsize(9)
     table.scale(1.0, 2.8)
