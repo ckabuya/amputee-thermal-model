@@ -179,9 +179,10 @@ class DatasetGenerator:
         features_df: pd.DataFrame,
     ) -> pd.DataFrame:
         """Create compact sensor-only feature set."""
-        # Select sensor-only features
+        # Ambient temperature and RH already belong to SENSOR_ONLY_FEATURES;
+        # preserve one occurrence of each column in the exported schema.
         sensor_cols = [c for c in SENSOR_ONLY_FEATURES if c in features_df.columns]
-        id_cols = ["subject_id", "condition", "t_ambient_c", "rh", "liner_type"]
+        id_cols = ["subject_id", "condition", "liner_type"]
         return features_df[id_cols + sensor_cols].copy()
 
     def generate_all_feature_sets(
@@ -193,7 +194,7 @@ class DatasetGenerator:
         for name in ["sensor_only", "liner_only", "basic_sensor", "extended_sensor", "all"]:
             cols = get_feature_set(name)
             available = [c for c in cols if c in features_df.columns]
-            id_cols = ["subject_id", "condition", "t_ambient_c", "rh", "liner_type"]
+            id_cols = ["subject_id", "condition", "liner_type"]
             sets[name] = features_df[id_cols + available].copy()
         return sets
 

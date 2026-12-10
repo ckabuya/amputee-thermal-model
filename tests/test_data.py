@@ -279,9 +279,12 @@ class TestFeatureSets:
         assert "extended_sensor" in feature_sets
         assert "all" in feature_sets
 
-        assert len(feature_sets["sensor_only"].columns) == 14  # 9 + 5 metadata
-        assert len(feature_sets["liner_only"].columns) == 16  # 11 + 5 metadata
-        assert len(feature_sets["all"].columns) == 35  # 30 + 5 metadata
+        assert len(feature_sets["sensor_only"].columns) == 12  # 9 + 3 metadata
+        assert len(feature_sets["liner_only"].columns) == 14  # 11 + 3 metadata
+        assert len(feature_sets["all"].columns) == 33  # 30 + 3 metadata
+        for df in feature_sets.values():
+            assert not df.columns.duplicated().any()
+            assert df.columns[:3].tolist() == ["subject_id", "condition", "liner_type"]
 
     def test_generate_compact_sensor_features(self):
         config = DatasetConfig(n_per_condition=1, ambient_temps=[25], humidities=[0.5])
@@ -291,6 +294,8 @@ class TestFeatureSets:
         compact = gen.generate_compact_sensor_features(ts_df, feat_df)
 
         assert len(compact) == len(feat_df)
+        assert not compact.columns.duplicated().any()
+        assert len(compact.columns) == 12
         for col in SENSOR_ONLY_FEATURES + ["subject_id", "condition", "liner_type"]:
             assert col in compact.columns
 
