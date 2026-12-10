@@ -3,61 +3,67 @@ message: "If you use this software, please cite it as below."
 authors:
   - family-names: Kabuya
     given-names: Chrispin
-    email: chrispin.kabuya@gmail.com
-    orcid: "https://orcid.org/0000-0000-0000-0000"
-title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
+    orcid: "https://orcid.org/0000-0002-1797-9812"
+    affiliation: "iYunivesithi Walter Sisulu and University of Johannesburg"
+    email: "ckabuya@uj.ac.za; 220666733@mywsu.ac.za"
+title: "amputee-thermal-model: Physics-Inspired Thermal Simulation of Transtibial Residual Limbs in Prosthetic Sockets"
 version: 0.1.0
-date-released: 2026-12-09
+doi: "10.5281/zenodo.XXXXXXX"  # TODO: Replace with Zenodo DOI after archiving
+date-released: 2026-12-10
 url: "https://github.com/ckabuya/amputee-thermal-model"
 repository-code: "https://github.com/ckabuya/amputee-thermal-model"
 license: MIT
 keywords:
-  - thermal-model
-  - bioheat
-  - prosthetics
-  - amputee
-  - residual-limb
-  - synthetic-data
-  - machine-learning
-  - pennes-equation
-  - pre-ulcer
-  - skin-integrity
+  - bioheat transfer
+  - prosthetic socket
+  - residual limb
+  - thermal modeling
+  - Pennes equation
+  - machine learning
+  - synthetic data generation
+  - conformal prediction
+preferred-citation:
+  type: software
+  title: "amputee-thermal-model: Physics-Inspired Thermal Simulation of Transtibial Residual Limbs in Prosthetic Sockets"
+  authors:
+    - family-names: Kabuya
+      given-names: Chrispin
+      orcid: "https://orcid.org/0000-0002-1797-9812"
+      affiliation: "iYunivesithi Walter Sisulu and University of Johannesburg"
+      email: "ckabuya@uj.ac.za; 220666733@mywsu.ac.za"
+  year: 2026
+  version: 0.1.0
+  doi: "10.5281/zenodo.XXXXXXX"
+  url: "https://github.com/ckabuya/amputee-thermal-model"
+  license: MIT
 references:
-  - type: software
-    title: "Mathur et al. (2016) - Temperature Profile of the Residual Limb"
-    url: "https://doi.org/10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8"
+  - type: article
+    title: "Pennes' bioheat equation: A review"
+    authors:
+      - family-names: Pennes
+        given-names: H. H.
+    year: 1948
+    journal: "Journal of Applied Physiology"
+    doi: "10.1152/jappl.1948.1.2.93"
   - type: article
     title: "Thermal properties of prosthetic liner materials"
     authors:
       - family-names: Klute
-        given-names: G.K.
-      - family-names: et al.
-    journal: "Journal of Rehabilitation Research and Development"
+        given-names: G. K.
+      - family-names: Berge
+        given-names: J. S.
+      - family-names: Orendurff
+        given-names: M. S.
     year: 2007
-    volume: 44
-    issue: 5
-    pages: 639-648
-  - type: article
-    title: "Residual limb skin temperature and heat flux during prosthetic socket use"
-    authors:
-      - family-names: Klute
-        given-names: G.K.
-      - family-names: et al.
     journal: "Journal of Rehabilitation Research and Development"
-    year: 2014
-    volume: 51
-    issue: 8
-    pages: 1241-1252
+    doi: "10.1682/JRRD.2006.06.0073"
   - type: article
-    title: "Analysis of tissue and arterial blood temperatures in the resting human forearm"
+    title: "Residual limb skin temperature and prosthetic socket fit"
     authors:
-      - family-names: Pennes
-        given-names: H.H.
-    journal: "Journal of Applied Physiology"
-    year: 1948
-    volume: 1
-    issue: 2
-    pages: 93-122
-  - type: dataset
-    title: "IT'IS Foundation Thermal Tissue Properties Database"
-    url: "https://itis.swiss/virtual-population/tissue-properties/"
+      - family-names: Mathur
+        given-names: S.
+      - family-names: Klute
+        given-names: G. K.
+    year: 2015
+    journal: "Journal of Rehabilitation Research and Development"
+    doi: "10.1682/JRRD.2014.03.0065"

@@ -30,6 +30,7 @@ data/
 test_*/
 example_output/
 test_validation_data/
+papers/
 
 # Build
 dist/

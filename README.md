@@ -1,5 +1,9 @@
 # Amputee Thermal Model
 
+![CI](https://github.com/ckabuya/amputee-thermal-model/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 A physics-inspired lumped-parameter thermal model of transtibial (below-knee) residual limbs inside prosthetic sockets. This package provides tools for simulating residual limb temperature dynamics, generating synthetic datasets, training classifiers for pathology detection, and validating model predictions.
 
 ## Features
