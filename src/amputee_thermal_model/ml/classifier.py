@@ -190,6 +190,28 @@ def group_cross_validate(
     )
 
 
+def _permute_subject_labels(
+    y: np.ndarray,
+    groups: np.ndarray,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Shuffle labels between subjects while preserving within-subject consistency."""
+    unique_groups = np.unique(groups)
+    group_labels = []
+    for group in unique_groups:
+        labels = np.unique(y[groups == group])
+        if len(labels) != 1:
+            raise ValueError(
+                "Subject-aware permutation requires one condition label per subject; "
+                f"subject {group!r} has {len(labels)}."
+            )
+        group_labels.append(labels[0])
+
+    permuted = rng.permutation(np.asarray(group_labels, dtype=y.dtype))
+    label_by_group = dict(zip(unique_groups, permuted, strict=True))
+    return np.asarray([label_by_group[group] for group in groups], dtype=y.dtype)
+
+
 def permutation_baseline(
     X: np.ndarray,
     y: np.ndarray,
@@ -197,13 +219,15 @@ def permutation_baseline(
     model_config: ModelConfig,
     n_permutations: int = 100,
 ) -> tuple[float, float]:
-    """Compute permutation baseline accuracy."""
+    """Compute a subject-label permutation baseline with unchanged CV groups."""
+    y = np.asarray(y)
     cv = GroupKFold(n_splits=model_config.n_splits)
     model = create_model(model_config)
+    rng = np.random.default_rng(model_config.random_state)
 
     perm_accuracies = []
     for _ in range(n_permutations):
-        y_perm = np.random.permutation(y)
+        y_perm = _permute_subject_labels(y, groups, rng)
         y_pred = cross_val_predict(model, X, y_perm, groups=groups, cv=cv, n_jobs=-1)
         perm_accuracies.append(accuracy_score(y_perm, y_pred))
 
@@ -391,6 +415,7 @@ class ThermalClassifier:
         self.config = model_config or ModelConfig()
         self.model = None
         self.calibrated_model = None
+        self.conformal_model = None
         self.conformal_scores = None
         self.conformal_threshold = None
         self.results: CVResults | None = None
@@ -503,11 +528,17 @@ class ThermalClassifier:
 
         X, y, groups = prepare_data(features_df, feature_cols)
 
-        # Split by subject groups to avoid leakage
+        if not 0.0 < calibration_fraction < 1.0:
+            raise ValueError("calibration_fraction must be between 0 and 1")
+
+        # Split by subject groups to avoid leakage. The fitted split model is
+        # retained because its scores are valid only for that same model.
         unique_groups = np.unique(groups)
-        np.random.seed(random_state)
+        rng = np.random.default_rng(random_state)
         n_cal = int(len(unique_groups) * calibration_fraction)
-        cal_groups = np.random.choice(unique_groups, size=n_cal, replace=False)
+        if n_cal < 1 or n_cal >= len(unique_groups):
+            raise ValueError("calibration_fraction must leave train and calibration subjects")
+        cal_groups = rng.choice(unique_groups, size=n_cal, replace=False)
         cal_mask = np.isin(groups, cal_groups)
         train_mask = ~cal_mask
 
@@ -533,7 +564,9 @@ class ThermalClassifier:
         # Non-conformity score: 1 - probability of true class
         class_to_idx = {c: i for i, c in enumerate(model.classes_)}
         true_class_proba = np.array([proba[i, class_to_idx[y_cal[i]]] for i in range(len(y_cal))])
+        self.conformal_model = model
         self.conformal_scores = 1.0 - true_class_proba
+        self.conformal_threshold = None
 
         return self.conformal_scores
 
@@ -548,14 +581,17 @@ class ThermalClassifier:
         """
         if self.conformal_scores is None:
             raise ValueError("Call compute_conformal_scores() first")
+        if not 0.0 < alpha < 1.0:
+            raise ValueError("alpha must be between 0 and 1")
 
-        # Standard split conformal finite-sample correction:
-        # quantile_level = ceil((n+1)*(1-alpha)) / n
         n = len(self.conformal_scores)
         quantile_level = np.ceil((n + 1) * (1 - alpha)) / n
-        # Clamp to [0, 1] for safety
-        quantile_level = np.clip(quantile_level, 0.0, 1.0)
-        self.conformal_threshold = np.quantile(self.conformal_scores, quantile_level)
+        if quantile_level >= 1.0:
+            self.conformal_threshold = float("inf")
+        else:
+            self.conformal_threshold = float(
+                np.quantile(self.conformal_scores, quantile_level, method="higher")
+            )
         return self.conformal_threshold
 
     def predict(
@@ -599,21 +635,14 @@ class ThermalClassifier:
             result.append(proba)
 
         if conformal_alpha is not None:
+            if self.conformal_model is None:
+                raise ValueError("Conformal model not fitted. Call compute_conformal_scores first.")
             if self.conformal_threshold is None:
                 self.get_conformal_threshold(conformal_alpha)
 
-            # Get probabilities for conformal prediction
-            if self.calibrated_model is not None:
-                proba = self.calibrated_model.predict_proba(X)
-            elif hasattr(self.model, "predict_proba"):
-                proba = self.model.predict_proba(X)
-            else:
-                raise ValueError(
-                    "Model does not support probability predictions for conformal prediction"
-                )
-
-            # Conformal prediction set: all classes with 1 - p <= threshold
-            class_to_idx = {c: i for i, c in enumerate(self.model.classes_)}
+            # Use the conformal model for probability and set generation
+            proba = self.conformal_model.predict_proba(X)
+            class_to_idx = {c: i for i, c in enumerate(self.conformal_model.classes_)}
             conformal_sets = []
             for i in range(len(X)):
                 included = [
@@ -621,8 +650,10 @@ class ThermalClassifier:
                     for c, idx in class_to_idx.items()
                     if (1.0 - proba[i, idx]) <= self.conformal_threshold
                 ]
-                if not included:  # Always include at least the top prediction
-                    included = [predictions[i]]
+                if not included:
+                    # always include at least the top class
+                    top_idx = int(np.argmax(proba[i]))
+                    included = [self.conformal_model.classes_[top_idx]]
                 conformal_sets.append(included)
             result.append(conformal_sets)
 
@@ -647,6 +678,8 @@ class ThermalClassifier:
         if self.conformal_scores is not None:
             joblib.dump(self.conformal_scores, Path(path) / "conformal_scores.pkl")
             joblib.dump(self.conformal_threshold, Path(path) / "conformal_threshold.pkl")
+        if self.conformal_model is not None:
+            joblib.dump(self.conformal_model, Path(path) / "conformal_model.pkl")
 
     @classmethod
     def load(cls, path: str) -> "ThermalClassifier":
@@ -669,6 +702,9 @@ class ThermalClassifier:
             thresh_path = Path(path) / "conformal_threshold.pkl"
             if thresh_path.exists():
                 clf.conformal_threshold = joblib.load(thresh_path)
+            conformal_model_path = Path(path) / "conformal_model.pkl"
+            if conformal_model_path.exists():
+                clf.conformal_model = joblib.load(conformal_model_path)
 
         return clf
 

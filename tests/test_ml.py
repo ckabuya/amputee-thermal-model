@@ -164,8 +164,10 @@ class TestPermutationBaseline:
         n_features = 5
 
         X = np.random.randn(n_samples, n_features)
-        y = np.random.choice(["A", "B", "C", "D"], size=n_samples)
         groups = np.repeat(np.arange(12), 4)
+        # Each subject has one condition label (required for subject-aware permutation)
+        subject_conditions = np.array(["A", "B", "C", "D"] * 3)
+        y = subject_conditions[groups]
 
         config = ModelConfig(model_type="rf", n_estimators=10, n_splits=3)
         mean_acc, std_acc = permutation_baseline(X, y, groups, config, n_permutations=5)
