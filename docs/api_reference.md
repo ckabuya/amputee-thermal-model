@@ -19,7 +19,8 @@ class ThermalParameters:
     perfusion_muscle: float = 0.0005
     perfusion_skin: float = 0.0004
     perfusion_scale: float = 1.0
-    t_core: float = 37.0
+    t_core: float = 37.0              # Core arterial blood temperature (°C)
+    t_arterial: float = 35.0          # Peripheral arterial temp after counter-current cooling (°C)
     
     # Localized pathology
     hotspot_heat_w: float = 0.0
@@ -41,6 +42,11 @@ class ThermalParameters:
     sweat_onset_skin_c: float = 35.0
     max_sweat_flux_w_m2: float = 200.0
     liner_seal_factor: float = 0.05
+    
+    # Socket doffing
+    doffing_active: bool = False
+    doffing_start_min: float = 20.0
+    doffing_duration_min: float = 5.0
     
     # Numerical
     rtol: float = 1e-6
@@ -385,10 +391,39 @@ class ThermalClassifier:
     
     def train_full(self, features_df, feature_cols=None): ...
     def predict(self, features_df, feature_cols=None) -> np.ndarray: ...
+    def predict_proba(self, features_df, feature_cols=None) -> np.ndarray: ...
     def save(self, path: str): ...
     @classmethod
     def load(cls, path: str) -> "ThermalClassifier": ...
     def print_results(self): ...
+    
+    # Calibration
+    def calibrate(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        method: str = "isotonic",
+        cv: int = 3,
+    ) -> "ThermalClassifier": ...
+    
+    # Conformal Prediction
+    def compute_conformal_scores(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        calibration_fraction: float = 0.2,
+        random_state: int = 42,
+    ) -> np.ndarray: ...
+    
+    def get_conformal_threshold(self, alpha: float = 0.1) -> float: ...
+    
+    def predict(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        return_proba: bool = False,
+        conformal_alpha: float | None = None,
+    ) -> np.ndarray | tuple: ...
 ```
 
 ### `HierarchicalClassifier`
@@ -409,7 +444,14 @@ class HierarchicalClassifier:
     def cross_validate(self, X, y, groups) -> CVResults: ...
     def save(self, path: str): ...
     @classmethod
-    def load(cls, path, ...) -> "HierarchicalClassifier": ...
+    def load(
+        cls,
+        path: str,
+        stage1_config: ModelConfig,
+        stage2a_config: ModelConfig,
+        stage2b_config: ModelConfig,
+        feature_cols: List[str],
+    ) -> "HierarchicalClassifier": ...
 ```
 
 ### Evaluation Functions

@@ -549,9 +549,12 @@ class ThermalClassifier:
         if self.conformal_scores is None:
             raise ValueError("Call compute_conformal_scores() first")
 
-        # (1 - alpha) * (1 + 1/n) quantile for finite sample correction
+        # Standard split conformal finite-sample correction:
+        # quantile_level = ceil((n+1)*(1-alpha)) / n
         n = len(self.conformal_scores)
-        quantile_level = (1 - alpha) * (1 + 1 / n)
+        quantile_level = np.ceil((n + 1) * (1 - alpha)) / n
+        # Clamp to [0, 1] for safety
+        quantile_level = np.clip(quantile_level, 0.0, 1.0)
         self.conformal_threshold = np.quantile(self.conformal_scores, quantile_level)
         return self.conformal_threshold
 

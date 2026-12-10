@@ -8,10 +8,11 @@ This package implements a physics-inspired lumped-parameter thermal model of tra
 
 1. [Model Description](model_description.md)
 2. [Mathematical Formulation](mathematics.md)
-3. [Validation & Verification](verification.md)
-4. [Limitations & Known Simplifications](limitations.md)
-5. [References](references.md)
-6. [API Reference](api_reference.md)
+3. [Dataset Documentation](datasets.md)
+4. [Validation & Verification](verification.md)
+5. [Limitations & Known Simplifications](limitations.md)
+6. [References](references.md)
+7. [API Reference](api_reference.md)
 
 ## Quick Links
 

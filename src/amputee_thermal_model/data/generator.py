@@ -13,14 +13,18 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from ..core.model import (SimulationResult, SubjectSpec, ThermalSimulator,
-                          create_default_simulator)
-from ..subjects.generator import (SubjectGenerationConfig,
-                                  VirtualSubjectGenerator)
-from .features import (ALL_FEATURES, BASIC_SENSOR_FEATURES,
-                       EXTENDED_SENSOR_FEATURES, HIDDEN_PARAMS,
-                       SENSOR_ONLY_FEATURES, FeatureExtractor, RunFeatures,
-                       get_feature_set)
+from ..core.model import SimulationResult, SubjectSpec, ThermalSimulator, create_default_simulator
+from ..subjects.generator import SubjectGenerationConfig, VirtualSubjectGenerator
+from .features import (
+    ALL_FEATURES,
+    BASIC_SENSOR_FEATURES,
+    EXTENDED_SENSOR_FEATURES,
+    HIDDEN_PARAMS,
+    SENSOR_ONLY_FEATURES,
+    FeatureExtractor,
+    RunFeatures,
+    get_feature_set,
+)
 
 
 @dataclass
@@ -186,7 +190,7 @@ class DatasetGenerator:
     ) -> Dict[str, pd.DataFrame]:
         """Generate all predefined feature sets."""
         sets = {}
-        for name in ["sensor_only", "basic_sensor", "extended_sensor", "all"]:
+        for name in ["sensor_only", "liner_only", "basic_sensor", "extended_sensor", "all"]:
             cols = get_feature_set(name)
             available = [c for c in cols if c in features_df.columns]
             id_cols = ["subject_id", "condition", "t_ambient_c", "rh", "liner_type"]
