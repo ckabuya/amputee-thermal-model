@@ -2,11 +2,11 @@
   "solver_convergence": {
     "passed": "True",
     "details": {
-      "max_temp_diff_c": 8.436122381993982e-05,
-      "skin_max_diff_c": 1.5479783357363885e-06,
+      "max_temp_diff_c": 7.704440989897421e-05,
+      "skin_max_diff_c": 1.7041669551076666e-06,
       "threshold_c": 0.01
     },
-    "message": "Max temperature difference: 0.000084\u00b0C (PASS)"
+    "message": "Max temperature difference: 0.000077\u00b0C (PASS)"
   },
   "energy_conservation": {
     "passed": "True",
@@ -26,21 +26,21 @@
         30.0
       ],
       "skin_final_temps": [
-        31.320597387847506,
-        32.970519714464935,
-        33.814965524369946,
-        34.67290044456875
+        30.335152071140076,
+        31.986014545439836,
+        32.83094781945197,
+        33.68938358726044
       ],
       "socket_final_temps": [
-        24.02506152887969,
-        28.375589152881457,
-        30.60393304435392,
-        32.86896372351591
+        23.445153939903307,
+        27.799501187686996,
+        30.029824251235514,
+        32.29688290768998
       ],
       "skin_monotonic": true,
       "socket_monotonic": true
     },
-    "message": "Skin: [np.float64(31.320597387847506), np.float64(32.970519714464935), np.float64(33.814965524369946), np.float64(34.67290044456875)], Socket: [np.float64(24.02506152887969), np.float64(28.375589152881457), np.float64(30.60393304435392), np.float64(32.86896372351591)] (PASS)"
+    "message": "Skin: [np.float64(30.335152071140076), np.float64(31.986014545439836), np.float64(32.83094781945197), np.float64(33.68938358726044)], Socket: [np.float64(23.445153939903307), np.float64(27.799501187686996), np.float64(30.029824251235514), np.float64(32.29688290768998)] (PASS)"
   },
   "rh_evaporation_effect": {
     "passed": true,
@@ -51,22 +51,22 @@
         0.9
       ],
       "skin_max_temps": [
-        33.814965524369946,
-        33.814965524369946,
-        33.814965524369946
+        32.83094781945197,
+        32.83094781945197,
+        32.83094781945197
       ],
       "monotonic": true
     },
-    "message": "Skin max temps at RH [0.0, 0.5, 0.9]: [np.float64(33.814965524369946), np.float64(33.814965524369946), np.float64(33.814965524369946)] (PASS)"
+    "message": "Skin max temps at RH [0.0, 0.5, 0.9]: [np.float64(32.83094781945197), np.float64(32.83094781945197), np.float64(32.83094781945197)] (PASS)"
   },
   "thermal_resistance_transients": {
     "passed": "True",
     "details": {
-      "standard_liner_delta_c": 1.1794026121524936,
-      "thick_liner_delta_c": 0.6270350792814554,
+      "standard_liner_delta_c": 2.164847928859924,
+      "thick_liner_delta_c": 1.5963710214471796,
       "thick_cools_slower": "True"
     },
-    "message": "Temp drop: standard=1.18\u00b0C, thick=0.63\u00b0C (PASS)"
+    "message": "Temp drop: standard=2.16\u00b0C, thick=1.60\u00b0C (PASS)"
   },
   "feature_table_integrity": {
     "passed": true,
@@ -87,6 +87,26 @@
         "skin_end_c",
         "delta_total_c",
         "post_walk_recovery_c",
+        "liner_t0_c",
+        "liner_pre_walk_10m_c",
+        "liner_max_c",
+        "liner_end_c",
+        "liner_delta_total_c",
+        "liner_post_walk_recovery_c",
+        "liner_walk_ramp_c_per_min",
+        "liner_rec_slope_c_per_min",
+        "liner_loc_t0_c",
+        "liner_loc_pre_walk_10m_c",
+        "liner_loc_max_c",
+        "liner_loc_end_c",
+        "liner_loc_delta_total_c",
+        "mean_liner_loc_diff_c",
+        "max_liner_loc_diff_c",
+        "liner_loc_diff_10m_c",
+        "liner_loc_diff_20m_c",
+        "liner_loc_diff_35m_c",
+        "liner_loc_diff_walk_change",
+        "liner_loc_diff_rec_change",
         "max_hotspot_diff_c",
         "mean_hotspot_diff_c",
         "hotspot_diff_10m_c",
@@ -119,13 +139,13 @@
   "cv_beats_permutation": {
     "passed": "True",
     "details": {
-      "cv_accuracy": 0.8055555555555556,
+      "cv_accuracy": 0.7222222222222222,
       "cv_std": 0.039283710065919325,
-      "perm_mean": 0.23611111111111116,
-      "perm_std": 0.11368545516489513,
-      "margin": 0.5694444444444444
+      "perm_mean": 0.19861111111111113,
+      "perm_std": 0.1115529409830835,
+      "margin": 0.523611111111111
     },
-    "message": "CV: 0.806, Perm: 0.236, Margin: 0.569 (PASS)"
+    "message": "CV: 0.722, Perm: 0.199, Margin: 0.524 (PASS)"
   },
   "unseen_climate_shift": {
     "passed": "True",

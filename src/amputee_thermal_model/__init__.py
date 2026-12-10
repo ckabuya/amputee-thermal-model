@@ -54,6 +54,7 @@ from .data import (
     EXTENDED_SENSOR_FEATURES,
     ALL_FEATURES,
     HIDDEN_PARAMS,
+    LINER_ONLY_FEATURES,
 )
 
 from .ml import (
@@ -121,6 +122,7 @@ __all__ = [
     "EXTENDED_SENSOR_FEATURES",
     "ALL_FEATURES",
     "HIDDEN_PARAMS",
+    "LINER_ONLY_FEATURES",
     # ML
     "ThermalClassifier",
     "HierarchicalClassifier",

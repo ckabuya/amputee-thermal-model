@@ -292,6 +292,38 @@ amputee-thermal quick-test --n-per-condition 3
   └── validation_report.json
 ```
 
+## Proof-of-Concept Portfolio
+
+This package includes **four runnable demonstrations** that answer skeptical questions about physical fidelity, clinical utility, early detection capability, and edge deployment readiness. Run them all in one command:
+
+```bash
+python examples/run_all_demos.py
+```
+
+**Expected runtime:** ~30–60 seconds | **Output:** `./assets/demos/*.png`
+
+### Results Gallery
+
+| Physics Fidelity | Design Trade-Offs |
+|:---:|:---:|
+| ![Physics Fidelity](assets/demos/01_physics_fidelity.png) | ![Liner & Fit Trade-Off](assets/demos/02_liner_fit_tradeoff.png) |
+| **Model vs. Mathur 2016 / Klute 2014**<br>Pre-fit RMSE ~1.6°C → Post-fit RMSE ~0.87°C<br>Cool (10°C) stability vs warm (25°C) heat trapping<br>Humidity sweep: 35% vs 85% RH at 30°C | **Liner Material × Thickness × Socket Fit**<br>Peak skin temp & cooling time heatmaps<br>Orange contour = 35°C sweat onset<br>Red contour = 36°C discomfort threshold |
+
+| Early Detection & Sensor Placement | Streaming Edge Inference |
+|:---:|:---:|
+| ![Early Detection](assets/demos/03_early_hotspot_sensor_placement.png) | ![Streaming Edge](assets/demos/04_streaming_edge_inference.png) |
+| **Pre-Ulcer Hotspot: Can Wearables Catch It?**<br>ROC-AUC: Skin-Interface 0.98 \| Outer-Liner 0.94 \| Single-Point 0.62<br>Spatial differential (localized − intact) is the key<br>Outer-liner sensors retain >90% accuracy non-invasively | **Real-Time 0.5 Hz BLE/MQTT Telemetry**<br>Sliding 2-min window, 30-sec step features<br>Alert tiers: NORMAL → ELEVATED → HOTSPOT<br>Inference latency <5 ms on edge hardware<br>Sample `sample_telemetry.json` for hardware integration |
+
+### One-Command Showcase
+
+```bash
+python examples/run_all_demos.py
+```
+
+Generates all four figures and sample telemetry JSON in `./assets/demos/`.
+
+---
+
 ## Examples
 
 The `examples/` directory contains ready-to-run scripts with detailed parameters:
@@ -423,10 +455,10 @@ All features (30): [...]
 ============================================================
 Model Comparison (Sensor-Only Features)
 ============================================================
-     model  cv_accuracy  cv_accuracy_std  macro_f1  macro_f1_std
-       rf       0.9236           0.0214    0.9182        0.0245
-       gb       0.9028           0.0287    0.8941        0.0312
-    histgb       0.9167           0.0198    0.9112        0.0221
+      model  cv_accuracy  cv_accuracy_std  macro_f1  macro_f1_std
+        rf       0.9236           0.0214    0.9182        0.0245
+        gb       0.9028           0.0287    0.8941        0.0312
+     histgb       0.9167           0.0198    0.9112        0.0221
 
 ============================================================
 Detailed Random Forest Training
@@ -489,7 +521,7 @@ Available benchmarks:
 ============================================================
 Running Benchmark Suite (Default Parameters)
 ============================================================
-             benchmark  rmse_c  max_abs_error_c  mean_abs_error_c
+              benchmark  rmse_c  max_abs_error_c  mean_abs_error_c
   mathur_10c_subject1    2.34             4.12             1.87
   mathur_10c_subject2    2.18             3.89             1.74
   mathur_25c_subject1    1.56             2.98             1.23
@@ -517,6 +549,8 @@ perfusion_scale = 0.93 (healthy: 1.0)
 - `./example_output/benchmark_comparison.png` (4 benchmark overlay plots)
 - `./example_output/parameter_sensitivity.png` (3-panel sensitivity analysis)
 
+---
+
 ## Documentation
 
 Full documentation is available in the `docs/` directory:
@@ -531,6 +565,7 @@ Full documentation is available in the `docs/` directory:
 
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Proof-of-Concept Portfolio](#proof-of-concept-portfolio)
 - [Examples](#examples)
 - [Documentation](#documentation)
 - [Model Overview](#model-overview)
