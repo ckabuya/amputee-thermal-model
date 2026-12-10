@@ -13,14 +13,15 @@ This package implements a physics-inspired lumped-parameter thermal model of tra
 5. [Limitations & Known Simplifications](limitations.md)
 6. [References](references.md)
 7. [API Reference](api_reference.md)
+8. [Physics vs. ML Generation](physics_vs_ml_generation.md)
 
 ## Quick Links
-
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Command Line Interface](#command-line-interface)
 - [Web API](#web-api)
 - [Examples](../examples/)
+- [Physics vs. ML Generation](physics_vs_ml_generation.md)
 
 ## Key Features
 

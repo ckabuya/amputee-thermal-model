@@ -52,6 +52,13 @@ def main():
     result = sim.simulate(spec)
 
     # Print key results
+    print("=== Basic thermal simulation ===")
+    print(f"Subject: {spec.subject_id} ({spec.condition})")
+    print(f"Protocol: {result.time_min[-1]:.0f} min, {len(result.time_min)} output points")
+    print(f"Skin initial: {result.T_skin_intact[0]:.2f} degC")
+    print(f"Skin maximum: {result.T_skin_intact.max():.2f} degC")
+    print(f"Skin final: {result.T_skin_intact[-1]:.2f} degC")
+    print(f"Socket final: {result.T_socket[-1]:.2f} degC")
 
     # Plot results
     fig, axes = plt.subplots(2, 2, figsize=(12, 10))
@@ -121,15 +128,20 @@ def main():
     output_dir = Path("./example_output")
     output_dir.mkdir(exist_ok=True)
     plt.savefig(output_dir / "basic_simulation.png", dpi=150)
-
-    # Show key statistics
+    plt.close(fig)
 
     # Demonstrate different conditions
+    print("\nCondition comparison:")
+    print("condition                 final skin (degC)   max hotspot deltaT (degC)")
 
     conditions = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
     for cond in conditions:
         spec.condition = cond
-        # Update params for condition
+        # Reset condition-specific parameters before applying each case.
+        spec.params.perfusion_scale = 1.0
+        spec.params.hotspot_heat_w = 0.0
+        spec.params.loc_gap_resistance = 0.0
+        spec.params.loc_moisture_boost = 1.0
         if cond == "diabetic_vascular":
             spec.params.perfusion_scale = 0.5
         elif cond == "pre_ulcer_hotspot":
@@ -142,6 +154,12 @@ def main():
             spec.params.loc_moisture_boost = 2.0
 
         result = sim.simulate(spec)
+        print(
+            f"{cond:<25} {result.T_skin_intact[-1]:>14.2f}"
+            f" {result.hotspot_diff().max():>20.2f}"
+        )
+
+    print(f"\nSaved figure: {output_dir / 'basic_simulation.png'}")
 
 
 if __name__ == "__main__":

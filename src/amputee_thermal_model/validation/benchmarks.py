@@ -223,13 +223,14 @@ def run_benchmark_suite() -> pd.DataFrame:
 
 
 def print_benchmark_comparison(comp: BenchmarkComparison):
-    """Print formatted benchmark comparison."""
-    for key in sorted(set(comp.simulated_temps.keys()) | set(comp.target_temps.keys())):
-        sim = comp.simulated_temps.get(key, "N/A")
-        tgt = comp.target_temps.get(key, "N/A")
-        if sim != "N/A" and tgt != "N/A":
-            sim - tgt
-        elif sim != "N/A":
-            pass
-        else:
-            pass
+    """Print matched targets, errors, and benchmark summary metrics."""
+    print(f"\nBenchmark: {comp.benchmark_name}")
+    print(f"Initial temperature: {comp.initial_temp_c:.2f} °C")
+    print("target                    simulated (°C)   measured (°C)   error (°C)")
+    for key in sorted(set(comp.simulated_temps) & set(comp.target_temps)):
+        sim = comp.simulated_temps[key]
+        target = comp.target_temps[key]
+        print(f"{key:<25} {sim:>13.2f} {target:>15.2f} {sim-target:>13.2f}")
+    print(f"RMSE: {comp.rmse:.3f} °C; max absolute error: {comp.max_abs_error:.3f} °C")
+    print(f"RMSE excluding initial condition: {comp.rmse_excluding_initial_c:.3f} °C")
+    print(f"Initial-condition RMSE floor: {comp.initial_condition_rmse_floor_c:.3f} °C")
