@@ -558,6 +558,7 @@ Full documentation is available in the `docs/` directory:
 - [Model Description](docs/model_description.md) — Physics and assumptions
 - [Mathematical Formulation](docs/mathematics.md) — Governing equations and derivations
 - [Validation & Verification](docs/verification.md) — Test suite and results
+- [Limitations & Known Simplifications](docs/limitations.md) — Honest assessment of model boundaries
 - [References](docs/references.md) — Literature citations
 - [API Reference](docs/api_reference.md) — Complete public API documentation
 
