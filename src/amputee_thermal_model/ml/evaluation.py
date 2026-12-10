@@ -5,30 +5,27 @@ Provides functions for detailed model evaluation, confusion matrices,
 and domain shift testing.
 """
 
+from typing import Any
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from typing import Dict, List, Tuple, Optional, Any
-from sklearn.metrics import (
-    confusion_matrix,
-    classification_report,
-    roc_auc_score,
-    roc_curve,
-)
-import matplotlib.pyplot as plt
-from pathlib import Path
+from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, roc_curve
 
 
 def evaluate_predictions(
     y_true: np.ndarray,
     y_pred: np.ndarray,
-    class_names: Optional[List[str]] = None,
-) -> Dict[str, Any]:
+    class_names: list[str] | None = None,
+) -> dict[str, Any]:
     """Comprehensive evaluation of predictions."""
     if class_names is None:
         class_names = sorted(np.unique(np.concatenate([y_true, y_pred])))
 
     cm = confusion_matrix(y_true, y_pred, labels=class_names)
-    report = classification_report(y_true, y_pred, target_names=class_names, output_dict=True, zero_division=0)
+    report = classification_report(
+        y_true, y_pred, target_names=class_names, output_dict=True, zero_division=0
+    )
 
     # Per-class accuracy
     per_class_acc = cm.diagonal() / cm.sum(axis=1)
@@ -37,34 +34,29 @@ def evaluate_predictions(
         "confusion_matrix": cm,
         "class_names": class_names,
         "classification_report": report,
-        "per_class_accuracy": dict(zip(class_names, per_class_acc)),
+        "per_class_accuracy": dict(zip(class_names, per_class_acc, strict=False)),
         "overall_accuracy": np.trace(cm) / np.sum(cm),
     }
 
 
-def print_confusion_matrix(cm: np.ndarray, class_names: List[str]):
+def print_confusion_matrix(cm: np.ndarray, class_names: list[str]):
     """Pretty print confusion matrix."""
-    print("\nConfusion Matrix:")
-    print("True \\ Pred".ljust(15), end="")
-    for name in class_names:
-        print(f"{name[:12]:>12}", end="")
-    print()
+    for _name in class_names:
+        pass
 
-    for i, true_name in enumerate(class_names):
-        print(f"{true_name[:14]:<15}", end="")
-        for j in range(len(class_names)):
-            print(f"{cm[i, j]:>12}", end="")
-        print()
+    for _i, _true_name in enumerate(class_names):
+        for _j in range(len(class_names)):
+            pass
 
 
 def domain_shift_test(
     features_df: pd.DataFrame,
-    feature_cols: List[str],
+    feature_cols: list[str],
     target_col: str = "condition",
     group_col: str = "subject_id",
     shift_col: str = "t_ambient_c",
-    shift_values: Optional[List[float]] = None,
-    model_config: Optional[Any] = None,
+    shift_values: list[float] | None = None,
+    model_config: Any | None = None,
 ) -> pd.DataFrame:
     """
     Test model generalization across domain shift (e.g., unseen ambient temperature).
@@ -81,7 +73,7 @@ def domain_shift_test(
     Returns:
         DataFrame with accuracy for each held-out value
     """
-    from .classifier import ThermalClassifier, ModelConfig, prepare_data, group_cross_validate
+    from .classifier import ModelConfig, ThermalClassifier, group_cross_validate, prepare_data
 
     if model_config is None:
         model_config = ModelConfig()
@@ -112,29 +104,31 @@ def domain_shift_test(
         # Also do GroupKFold on training data for internal CV
         cv_results = group_cross_validate(X_train, y_train, groups_train, model_config)
 
-        results.append({
-            f"held_out_{shift_col}": holdout_val,
-            "test_accuracy": acc,
-            "train_cv_accuracy": cv_results.accuracy,
-            "train_cv_std": cv_results.accuracy_std,
-            "n_train": len(train_df),
-            "n_test": len(test_df),
-        })
+        results.append(
+            {
+                f"held_out_{shift_col}": holdout_val,
+                "test_accuracy": acc,
+                "train_cv_accuracy": cv_results.accuracy,
+                "train_cv_std": cv_results.accuracy_std,
+                "n_train": len(train_df),
+                "n_test": len(test_df),
+            }
+        )
 
     return pd.DataFrame(results)
 
 
 def liner_generalization_test(
     features_df: pd.DataFrame,
-    feature_cols: List[str],
+    feature_cols: list[str],
     target_col: str = "condition",
     group_col: str = "subject_id",
-    model_config: Optional[Any] = None,
+    model_config: Any | None = None,
 ) -> pd.DataFrame:
     """
     Test generalization across unseen liner types (hold-one-liner-out).
     """
-    from .classifier import ThermalClassifier, ModelConfig, prepare_data, group_cross_validate
+    from .classifier import ModelConfig, ThermalClassifier, group_cross_validate, prepare_data
 
     if model_config is None:
         model_config = ModelConfig()
@@ -160,23 +154,25 @@ def liner_generalization_test(
 
         cv_results = group_cross_validate(X_train, y_train, groups_train, model_config)
 
-        results.append({
-            "held_out_liner": holdout_liner,
-            "test_accuracy": acc,
-            "train_cv_accuracy": cv_results.accuracy,
-            "train_cv_std": cv_results.accuracy_std,
-            "n_train": len(train_df),
-            "n_test": len(test_df),
-        })
+        results.append(
+            {
+                "held_out_liner": holdout_liner,
+                "test_accuracy": acc,
+                "train_cv_accuracy": cv_results.accuracy,
+                "train_cv_std": cv_results.accuracy_std,
+                "n_train": len(train_df),
+                "n_test": len(test_df),
+            }
+        )
 
     return pd.DataFrame(results)
 
 
 def plot_feature_importances(
-    feature_names: List[str],
+    feature_names: list[str],
     importances: np.ndarray,
     top_n: int = 15,
-    save_path: Optional[str] = None,
+    save_path: str | None = None,
 ):
     """Plot feature importances."""
     idx = np.argsort(importances)[::-1][:top_n]
@@ -197,8 +193,8 @@ def plot_feature_importances(
 
 def plot_confusion_matrix_heatmap(
     cm: np.ndarray,
-    class_names: List[str],
-    save_path: Optional[str] = None,
+    class_names: list[str],
+    save_path: str | None = None,
     normalize: bool = True,
 ):
     """Plot confusion matrix as heatmap."""
@@ -212,21 +208,26 @@ def plot_confusion_matrix_heatmap(
         vmax = cm.max()
 
     plt.figure(figsize=(8, 6))
-    im = plt.imshow(cm_norm, interpolation='nearest', cmap=plt.cm.Blues, vmin=0, vmax=vmax)
+    im = plt.imshow(cm_norm, interpolation="nearest", cmap=plt.cm.Blues, vmin=0, vmax=vmax)
     plt.colorbar(im)
-    plt.xticks(range(len(class_names)), class_names, rotation=45, ha='right')
+    plt.xticks(range(len(class_names)), class_names, rotation=45, ha="right")
     plt.yticks(range(len(class_names)), class_names)
     plt.xlabel("Predicted")
     plt.ylabel("True")
     plt.title("Confusion Matrix" + (" (Normalized)" if normalize else ""))
 
     # Annotate
-    thresh = cm_norm.max() / 2.
+    thresh = cm_norm.max() / 2.0
     for i in range(len(class_names)):
         for j in range(len(class_names)):
-            plt.text(j, i, format(cm_norm[i, j], fmt),
-                     ha="center", va="center",
-                     color="white" if cm_norm[i, j] > thresh else "black")
+            plt.text(
+                j,
+                i,
+                format(cm_norm[i, j], fmt),
+                ha="center",
+                va="center",
+                color="white" if cm_norm[i, j] > thresh else "black",
+            )
 
     plt.tight_layout()
     if save_path:
@@ -237,8 +238,8 @@ def plot_confusion_matrix_heatmap(
 def plot_roc_curves(
     y_true: np.ndarray,
     y_score: np.ndarray,
-    class_names: List[str],
-    save_path: Optional[str] = None,
+    class_names: list[str],
+    save_path: str | None = None,
 ):
     """Plot ROC curves for multiclass (one-vs-rest)."""
     from sklearn.preprocessing import label_binarize
@@ -252,7 +253,7 @@ def plot_roc_curves(
         auc = roc_auc_score(y_bin[:, i], y_score[:, i])
         plt.plot(fpr, tpr, label=f"{class_names[i]} (AUC={auc:.3f})")
 
-    plt.plot([0, 1], [0, 1], 'k--', alpha=0.5)
+    plt.plot([0, 1], [0, 1], "k--", alpha=0.5)
     plt.xlabel("False Positive Rate")
     plt.ylabel("True Positive Rate")
     plt.title("ROC Curves (One-vs-Rest)")

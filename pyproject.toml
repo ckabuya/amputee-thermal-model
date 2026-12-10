@@ -84,7 +84,13 @@ target-version = ['py310']
 line-length = 100
 target-version = "py310"
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "T20"]
-ignore = ["E501"]
+ignore = [
+    "E501",
+    "N802",  # Function name should be lowercase (physics properties: C_muscle, C_skin_intact)
+    "N803",  # Argument name should be lowercase (scientific notation: T_skin, X, etc.)
+    "N806",  # Variable should be lowercase (scientific notation: Q_conv, T_m, etc.)
+    "N999",  # Invalid module name (example files start with numbers)
+]
 
 [tool.mypy]
 python_version = "3.10"

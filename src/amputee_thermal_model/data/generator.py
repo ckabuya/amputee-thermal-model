@@ -5,25 +5,22 @@ Orchestrates simulation of cohorts across environmental conditions
 and extracts features for ML.
 """
 
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass
-from typing import List, Dict, Optional, Tuple, Any
-from pathlib import Path
 from tqdm import tqdm
 
-from ..core.model import ThermalSimulator, SubjectSpec, SimulationResult, create_default_simulator
-from ..subjects.generator import VirtualSubjectGenerator, SubjectGenerationConfig
-from .features import (
-    FeatureExtractor,
-    RunFeatures,
-    get_feature_set,
-    SENSOR_ONLY_FEATURES,
-    BASIC_SENSOR_FEATURES,
-    EXTENDED_SENSOR_FEATURES,
-    ALL_FEATURES,
-    HIDDEN_PARAMS,
-)
+from ..core.model import (SimulationResult, SubjectSpec, ThermalSimulator,
+                          create_default_simulator)
+from ..subjects.generator import (SubjectGenerationConfig,
+                                  VirtualSubjectGenerator)
+from .features import (ALL_FEATURES, BASIC_SENSOR_FEATURES,
+                       EXTENDED_SENSOR_FEATURES, HIDDEN_PARAMS,
+                       SENSOR_ONLY_FEATURES, FeatureExtractor, RunFeatures,
+                       get_feature_set)
 
 
 @dataclass

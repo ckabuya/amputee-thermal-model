@@ -5,19 +5,16 @@ Provides commands for dataset generation, model training, validation,
 and inference.
 """
 
-import click
-import numpy as np
-import pandas as pd
-from pathlib import Path
 import json
-import joblib
+from pathlib import Path
 
-from ..data.generator import DatasetGenerator, DatasetConfig, generate_standard_dataset
-from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES
-from ..ml.classifier import ThermalClassifier, ModelConfig, HierarchicalClassifier, compare_models
+import click
+import pandas as pd
+
+from ..data.features import get_feature_set
+from ..data.generator import DatasetConfig, DatasetGenerator
+from ..ml.classifier import ModelConfig, ThermalClassifier, compare_models
 from ..ml.evaluation import domain_shift_test, liner_generalization_test
-from ..subjects.generator import VirtualSubjectGenerator, SubjectGenerationConfig
-from ..core.model import ThermalSimulator, create_default_simulator
 from ..validation.tests import run_all_validations
 
 
@@ -31,10 +28,23 @@ def cli():
 @cli.command()
 @click.option("--n-per-condition", "-n", default=12, help="Number of subjects per condition")
 @click.option("--output-dir", "-o", default="./data", help="Output directory")
-@click.option("--ambient-temps", default="10,20,25,30", help="Comma-separated ambient temperatures (°C)")
-@click.option("--humidities", default="0.35,0.60,0.85", help="Comma-separated relative humidity values")
-@click.option("--conditions", default="healthy,diabetic_vascular,pre_ulcer_hotspot,ulcer_wound", help="Comma-separated conditions")
-@click.option("--activity", default="rest_walk_rest", type=click.Choice(["rest_walk_rest", "continuous_walk", "intermittent"]), help="Activity profile")
+@click.option(
+    "--ambient-temps", default="10,20,25,30", help="Comma-separated ambient temperatures (°C)"
+)
+@click.option(
+    "--humidities", default="0.35,0.60,0.85", help="Comma-separated relative humidity values"
+)
+@click.option(
+    "--conditions",
+    default="healthy,diabetic_vascular,pre_ulcer_hotspot,ulcer_wound",
+    help="Comma-separated conditions",
+)
+@click.option(
+    "--activity",
+    default="rest_walk_rest",
+    type=click.Choice(["rest_walk_rest", "continuous_walk", "intermittent"]),
+    help="Activity profile",
+)
 @click.option("--t-eval-points", default=200, help="Number of time evaluation points")
 @click.option("--seed", default=42, help="Random seed")
 @click.option("--no-timeseries", is_flag=True, help="Don't save time-series CSV")
@@ -80,7 +90,7 @@ def generate(
         df.to_csv(path, index=False)
         click.echo(f"Saved {name} features to {path}")
 
-    click.echo(f"\nDataset generation complete!")
+    click.echo("\nDataset generation complete!")
     click.echo(f"  Subjects: {len(feat_df['subject_id'].unique())}")
     click.echo(f"  Runs: {len(feat_df)}")
     click.echo(f"  Time-series rows: {len(ts_df)}")
@@ -88,8 +98,16 @@ def generate(
 
 @cli.command()
 @click.option("--data-dir", "-d", default="./data", help="Data directory")
-@click.option("--feature-set", "-f", default="sensor_only", type=click.Choice(["sensor_only", "basic_sensor", "extended_sensor", "all"]), help="Feature set to use")
-@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+@click.option(
+    "--feature-set",
+    "-f",
+    default="sensor_only",
+    type=click.Choice(["sensor_only", "basic_sensor", "extended_sensor", "all"]),
+    help="Feature set to use",
+)
+@click.option(
+    "--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type"
+)
 @click.option("--n-splits", default=6, help="GroupKFold splits")
 @click.option("--output", "-o", default="./models", help="Output model directory")
 @click.option("--compare", is_flag=True, help="Compare all model types")
@@ -170,7 +188,9 @@ def predict(
 @click.option("--data-dir", "-d", default="./data", help="Data directory")
 @click.option("--feature-set", "-f", default="sensor_only", help="Feature set to use")
 @click.option("--shift-col", default="t_ambient_c", help="Column to test domain shift on")
-@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+@click.option(
+    "--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type"
+)
 def validate_shift(
     data_dir: str,
     feature_set: str,
@@ -196,7 +216,9 @@ def validate_shift(
 @cli.command()
 @click.option("--data-dir", "-d", default="./data", help="Data directory")
 @click.option("--feature-set", "-f", default="sensor_only", help="Feature set to use")
-@click.option("--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type")
+@click.option(
+    "--model", "-m", default="rf", type=click.Choice(["rf", "gb", "histgb"]), help="Model type"
+)
 def validate_liner(
     data_dir: str,
     feature_set: str,
@@ -214,7 +236,7 @@ def validate_liner(
     config = ModelConfig(model_type=model)
     results = liner_generalization_test(features_df, feature_cols, model_config=config)
 
-    click.echo(f"\nLiner Generalization Test (hold-one-liner-out):")
+    click.echo("\nLiner Generalization Test (hold-one-liner-out):")
     click.echo(results.to_string(index=False))
 
 
@@ -247,6 +269,7 @@ def validate(output: str):
 def serve(host: str, port: int, debug: bool):
     """Start web API server."""
     from ..web.app import create_app
+
     app = create_app()
     click.echo(f"Starting server on {host}:{port}")
     app.run(host=host, port=port, debug=debug)

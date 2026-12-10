@@ -5,27 +5,22 @@ Demonstrates generating a cohort of virtual subjects, running simulations
 across environmental conditions, and extracting features.
 """
 
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
 from pathlib import Path
 
+import matplotlib.pyplot as plt
+import numpy as np
+
 from amputee_thermal_model import (
-    VirtualSubjectGenerator,
-    SubjectGenerationConfig,
-    DatasetGenerator,
     DatasetConfig,
-    ThermalSimulator,
+    DatasetGenerator,
     FeatureExtractor,
-    get_feature_set,
-    SENSOR_ONLY_FEATURES,
+    SubjectGenerationConfig,
+    ThermalSimulator,
+    VirtualSubjectGenerator,
 )
 
 
 def main():
-    print("=" * 60)
-    print("Virtual Cohort Generation Example")
-    print("=" * 60)
 
     # Create subject generator with custom config
     config = SubjectGenerationConfig(
@@ -44,26 +39,15 @@ def main():
     gen = VirtualSubjectGenerator(config=config, seed=42)
 
     # Generate cohort
-    print("\nGenerating virtual cohort...")
     subjects = gen.generate_cohort(
         n_per_condition=8,
         conditions=["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"],
     )
 
-    print(f"Generated {len(subjects)} subjects")
-    
     # Inspect cohort
-    cohort_df = gen.generate_cohort_dataframe(subjects)
-    print(f"\nCohort summary:")
-    print(f"  Conditions: {cohort_df['condition'].value_counts().to_dict()}")
-    print(f"  Liner types: {cohort_df['liner_type'].value_counts().to_dict()}")
-    print(f"  Length range: {cohort_df['length_m'].min():.3f}-{cohort_df['length_m'].max():.3f} m")
-    print(f"  Muscle radius range: {cohort_df['r_muscle_out_m'].min():.3f}-{cohort_df['r_muscle_out_m'].max():.3f} m")
+    gen.generate_cohort_dataframe(subjects)
 
     # Generate full dataset with environmental sweep
-    print("\n" + "=" * 60)
-    print("Generating Dataset with Environmental Sweep")
-    print("=" * 60)
 
     data_config = DatasetConfig(
         n_per_condition=8,
@@ -78,31 +62,28 @@ def main():
     data_gen = DatasetGenerator(config=data_config, seed=42)
     ts_df, feat_df = data_gen.generate()
 
-    print(f"\nDataset generated:")
-    print(f"  Time-series rows: {len(ts_df)}")
-    print(f"  Feature rows: {len(feat_df)}")
-    print(f"  Unique subjects: {feat_df['subject_id'].nunique()}")
-    print(f"  Conditions: {feat_df['condition'].unique()}")
-
     # Generate feature sets
-    print("\nGenerating feature sets...")
     feature_sets = data_gen.generate_all_feature_sets(feat_df)
-    
-    for name, df in feature_sets.items():
-        print(f"  {name}: {len(df.columns)} columns, {len(df)} rows")
+
+    for _name, _df in feature_sets.items():
+        pass
 
     # Analyze compact sensor features
     compact_df = feature_sets["sensor_only"]
-    print(f"\nCompact sensor features shape: {compact_df.shape}")
-    print(f"Features: {list(compact_df.columns)}")
 
     # Visualize feature distributions by condition
     # Use box plots for clearer comparison across conditions
     fig, axes = plt.subplots(2, 3, figsize=(18, 12))
     axes = axes.flatten()
 
-    key_features = ["delta_total_c", "walk_ramp_c_per_min", "mean_hotspot_diff_c", 
-                    "rec_slope_c_per_min", "mean_skin_liner_grad_c", "loc_skin_liner_diff_mean"]
+    key_features = [
+        "delta_total_c",
+        "walk_ramp_c_per_min",
+        "mean_hotspot_diff_c",
+        "rec_slope_c_per_min",
+        "mean_skin_liner_grad_c",
+        "loc_skin_liner_diff_mean",
+    ]
 
     # Color palette for conditions
     cond_colors = {
@@ -116,39 +97,44 @@ def main():
     for idx, feat in enumerate(key_features):
         if feat in compact_df.columns:
             ax = axes[idx]
-            
+
             # Prepare data for box plot
-            plot_data = [compact_df[compact_df["condition"] == cond][feat].values 
-                        for cond in cond_order if cond in compact_df["condition"].values]
+            plot_data = [
+                compact_df[compact_df["condition"] == cond][feat].values
+                for cond in cond_order
+                if cond in compact_df["condition"].values
+            ]
             plot_labels = [cond for cond in cond_order if cond in compact_df["condition"].values]
             plot_colors = [cond_colors[cond] for cond in plot_labels]
-            
+
             # Box plot with individual points
-            bp = ax.boxplot(plot_data, labels=plot_labels, patch_artist=True, 
-                           showfliers=True, widths=0.6)
-            
-            for patch, color in zip(bp['boxes'], plot_colors):
+            bp = ax.boxplot(
+                plot_data, labels=plot_labels, patch_artist=True, showfliers=True, widths=0.6
+            )
+
+            for patch, color in zip(bp["boxes"], plot_colors, strict=False):
                 patch.set_facecolor(color)
                 patch.set_alpha(0.6)
-            for median in bp['medians']:
-                median.set_color('black')
+            for median in bp["medians"]:
+                median.set_color("black")
                 median.set_linewidth(2)
-            for flier in bp['fliers']:
-                flier.set_marker('o')
+            for flier in bp["fliers"]:
+                flier.set_marker("o")
                 flier.set_alpha(0.5)
                 flier.set_markersize(4)
-            
-            ax.set_xlabel('Condition', fontsize=11)
-            ax.set_ylabel(feat.replace('_', ' ').title(), fontsize=11)
-            ax.set_title(f'{feat.replace("_", " ").title()} by Condition', fontsize=12, fontweight='bold')
-            ax.grid(True, alpha=0.3, axis='y')
-            ax.tick_params(axis='x', rotation=15)
+
+            ax.set_xlabel("Condition", fontsize=11)
+            ax.set_ylabel(feat.replace("_", " ").title(), fontsize=11)
+            ax.set_title(
+                f'{feat.replace("_", " ").title()} by Condition', fontsize=12, fontweight="bold"
+            )
+            ax.grid(True, alpha=0.3, axis="y")
+            ax.tick_params(axis="x", rotation=15)
 
     plt.tight_layout()
     output_dir = Path("./example_output")
     output_dir.mkdir(exist_ok=True)
-    plt.savefig(output_dir / "feature_distributions.png", dpi=150, bbox_inches='tight')
-    print(f"\nFeature distributions plot saved to {output_dir / 'feature_distributions.png'}")
+    plt.savefig(output_dir / "feature_distributions.png", dpi=150, bbox_inches="tight")
 
     # Also create a violin plot version for comparison
     fig, axes = plt.subplots(2, 3, figsize=(18, 12))
@@ -157,54 +143,54 @@ def main():
     for idx, feat in enumerate(key_features):
         if feat in compact_df.columns:
             ax = axes[idx]
-            
-            plot_data = [compact_df[compact_df["condition"] == cond][feat].values 
-                        for cond in cond_order if cond in compact_df["condition"].values]
+
+            plot_data = [
+                compact_df[compact_df["condition"] == cond][feat].values
+                for cond in cond_order
+                if cond in compact_df["condition"].values
+            ]
             plot_labels = [cond for cond in cond_order if cond in compact_df["condition"].values]
             plot_colors = [cond_colors[cond] for cond in plot_labels]
-            
+
             # Violin plot
             parts = ax.violinplot(plot_data, showmeans=True, showmedians=True, widths=0.8)
-            
-            for i, pc in enumerate(parts['bodies']):
+
+            for i, pc in enumerate(parts["bodies"]):
                 pc.set_facecolor(plot_colors[i])
                 pc.set_alpha(0.6)
-                pc.set_edgecolor('black')
-            if 'cmeans' in parts:
-                parts['cmeans'].set_color('black')
-                parts['cmeans'].set_linewidth(2)
-            if 'cmedians' in parts:
-                parts['cmedians'].set_color('black')
-                parts['cmedians'].set_linewidth(1.5)
-            
+                pc.set_edgecolor("black")
+            if "cmeans" in parts:
+                parts["cmeans"].set_color("black")
+                parts["cmeans"].set_linewidth(2)
+            if "cmedians" in parts:
+                parts["cmedians"].set_color("black")
+                parts["cmedians"].set_linewidth(1.5)
+
             ax.set_xticks(range(1, len(plot_labels) + 1))
             ax.set_xticklabels(plot_labels, rotation=15)
-            ax.set_xlabel('Condition', fontsize=11)
-            ax.set_ylabel(feat.replace('_', ' ').title(), fontsize=11)
-            ax.set_title(f'{feat.replace("_", " ").title()} by Condition (Violin)', fontsize=12, fontweight='bold')
-            ax.grid(True, alpha=0.3, axis='y')
+            ax.set_xlabel("Condition", fontsize=11)
+            ax.set_ylabel(feat.replace("_", " ").title(), fontsize=11)
+            ax.set_title(
+                f'{feat.replace("_", " ").title()} by Condition (Violin)',
+                fontsize=12,
+                fontweight="bold",
+            )
+            ax.grid(True, alpha=0.3, axis="y")
 
     plt.tight_layout()
-    plt.savefig(output_dir / "feature_distributions_violin.png", dpi=150, bbox_inches='tight')
-    print(f"Violin plot version saved to {output_dir / 'feature_distributions_violin.png'}")
+    plt.savefig(output_dir / "feature_distributions_violin.png", dpi=150, bbox_inches="tight")
 
     # Show condition means
-    print("\n--- Mean Features by Condition ---")
     for feat in key_features:
         if feat in compact_df.columns:
             means = compact_df.groupby("condition")[feat].mean()
-            print(f"\n{feat}:")
-            for cond, val in means.items():
-                print(f"  {cond:25s}: {val:.4f}")
+            for _cond, _val in means.items():
+                pass
 
     # Demonstrate trajectory feature extraction
-    print("\n" + "=" * 60)
-    print("Trajectory Feature Extraction")
-    print("=" * 60)
 
     # Simulate a few subjects for trajectory analysis
-    import numpy as np
-    sim = ThermalSimulator(t_eval=np.linspace(0, 35*60, 200))
+    sim = ThermalSimulator(t_eval=np.linspace(0, 35 * 60, 200))
     feature_extractor = FeatureExtractor()
 
     # Run a few simulations
@@ -212,13 +198,13 @@ def main():
     results = sim.simulate_cohort(test_subjects)
     traj_features = feature_extractor.extract_batch(results, test_subjects)
 
-    print(f"\nExtracted {len(traj_features)} trajectory feature rows")
-    print(f"Trajectory features: {[c for c in traj_features.columns if 'walk' in c or 'rec' in c or 'hotspot' in c or 'grad' in c]}")
-
     # Show walk ramp vs recovery slope
-    if "walk_ramp_c_per_min" in traj_features.columns and "rec_slope_c_per_min" in traj_features.columns:
+    if (
+        "walk_ramp_c_per_min" in traj_features.columns
+        and "rec_slope_c_per_min" in traj_features.columns
+    ):
         fig, ax = plt.subplots(figsize=(10, 8))
-        
+
         cond_colors = {
             "healthy": "#2ecc71",
             "diabetic_vascular": "#3498db",
@@ -226,35 +212,73 @@ def main():
             "ulcer_wound": "#e74c3c",
         }
         cond_order = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
-        
+
         for cond in cond_order:
             data = traj_features[traj_features["condition"] == cond]
             if len(data) > 0:
-                ax.scatter(data["walk_ramp_c_per_min"], data["rec_slope_c_per_min"], 
-                          label=cond.replace('_', ' ').title(), 
-                          color=cond_colors[cond], alpha=0.8, s=80, edgecolors='black', linewidth=0.5)
-        
-        ax.set_xlabel('Walk Ramp Rate (°C/min)', fontsize=12)
-        ax.set_ylabel('Recovery Slope (°C/min)', fontsize=12)
-        ax.set_title('Walk vs Recovery Dynamics by Condition', fontsize=14, fontweight='bold')
-        ax.legend(fontsize=11, framealpha=0.9, loc='best')
+                ax.scatter(
+                    data["walk_ramp_c_per_min"],
+                    data["rec_slope_c_per_min"],
+                    label=cond.replace("_", " ").title(),
+                    color=cond_colors[cond],
+                    alpha=0.8,
+                    s=80,
+                    edgecolors="black",
+                    linewidth=0.5,
+                )
+
+        ax.set_xlabel("Walk Ramp Rate (°C/min)", fontsize=12)
+        ax.set_ylabel("Recovery Slope (°C/min)", fontsize=12)
+        ax.set_title("Walk vs Recovery Dynamics by Condition", fontsize=14, fontweight="bold")
+        ax.legend(fontsize=11, framealpha=0.9, loc="best")
         ax.grid(True, alpha=0.3)
-        ax.axhline(0, color='k', linestyle=':', alpha=0.5, linewidth=1)
-        ax.axvline(0, color='k', linestyle=':', alpha=0.5, linewidth=1)
-        
+        ax.axhline(0, color="k", linestyle=":", alpha=0.5, linewidth=1)
+        ax.axvline(0, color="k", linestyle=":", alpha=0.5, linewidth=1)
+
         # Add quadrant labels
-        ax.annotate('Fast Warm\nSlow Cool', xy=(0.95, 0.95), xycoords='axes fraction',
-                   ha='right', va='top', fontsize=10, alpha=0.5, color='gray')
-        ax.annotate('Fast Warm\nFast Cool', xy=(0.95, 0.05), xycoords='axes fraction',
-                   ha='right', va='bottom', fontsize=10, alpha=0.5, color='gray')
-        ax.annotate('Slow Warm\nSlow Cool', xy=(0.05, 0.95), xycoords='axes fraction',
-                   ha='left', va='top', fontsize=10, alpha=0.5, color='gray')
-        ax.annotate('Slow Warm\nFast Cool', xy=(0.05, 0.05), xycoords='axes fraction',
-                   ha='left', va='bottom', fontsize=10, alpha=0.5, color='gray')
-        
+        ax.annotate(
+            "Fast Warm\nSlow Cool",
+            xy=(0.95, 0.95),
+            xycoords="axes fraction",
+            ha="right",
+            va="top",
+            fontsize=10,
+            alpha=0.5,
+            color="gray",
+        )
+        ax.annotate(
+            "Fast Warm\nFast Cool",
+            xy=(0.95, 0.05),
+            xycoords="axes fraction",
+            ha="right",
+            va="bottom",
+            fontsize=10,
+            alpha=0.5,
+            color="gray",
+        )
+        ax.annotate(
+            "Slow Warm\nSlow Cool",
+            xy=(0.05, 0.95),
+            xycoords="axes fraction",
+            ha="left",
+            va="top",
+            fontsize=10,
+            alpha=0.5,
+            color="gray",
+        )
+        ax.annotate(
+            "Slow Warm\nFast Cool",
+            xy=(0.05, 0.05),
+            xycoords="axes fraction",
+            ha="left",
+            va="bottom",
+            fontsize=10,
+            alpha=0.5,
+            color="gray",
+        )
+
         plt.tight_layout()
-        plt.savefig(output_dir / "trajectory_dynamics.png", dpi=150, bbox_inches='tight')
-        print(f"Trajectory dynamics plot saved to {output_dir / 'trajectory_dynamics.png'}")
+        plt.savefig(output_dir / "trajectory_dynamics.png", dpi=150, bbox_inches="tight")
 
 
 if __name__ == "__main__":

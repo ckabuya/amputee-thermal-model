@@ -5,27 +5,23 @@ This package contains the physics-based ODE model for residual limb
 temperature dynamics in prosthetic sockets.
 """
 
+from .model import SubjectSpec, ThermalSimulator, create_default_simulator
 from .parameters import (
-    ThermalParameters,
-    Geometry,
-    LinerSpec,
-    LINER_LIBRARY,
-    MATERIAL_PROPERTIES,
-    ActivityProfile,
-    DEFAULT_ACTIVITY,
+                         DEFAULT_ACTIVITY,
+                         LINER_LIBRARY,
+                         MATERIAL_PROPERTIES,
+                         ActivityProfile,
+                         Geometry,
+                         LinerSpec,
+                         ThermalParameters,
 )
 from .solver import (
-    SimulationResult,
-    ThermalState,
-    ThermalConductances,
-    simulate_subject,
-    compute_conductances,
-    create_ode_system,
-)
-from .model import (
-    ThermalSimulator,
-    SubjectSpec,
-    create_default_simulator,
+                         SimulationResult,
+                         ThermalConductances,
+                         ThermalState,
+                         compute_conductances,
+                         create_ode_system,
+                         simulate_subject,
 )
 
 __all__ = [

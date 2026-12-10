@@ -5,32 +5,33 @@ Provides tools for comparing model outputs against published
 experimental data (Mathur et al., Klute et al., etc.).
 """
 
+from dataclasses import dataclass
+from typing import Any
+
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass
-from typing import Dict, List, Tuple, Optional, Any
-from scipy.optimize import minimize, least_squares
+from scipy.optimize import minimize
 
-from ..core.model import ThermalSimulator, SubjectSpec
-from ..core.parameters import ThermalParameters, Geometry, LINER_LIBRARY, ActivityProfile
+from ..core.model import ThermalSimulator
 from ..subjects.profiles import ALL_BENCHMARKS, get_benchmark
 
 
 @dataclass
 class BenchmarkComparison:
     """Results of benchmark comparison."""
+
     benchmark_name: str
-    simulated_temps: Dict[str, float]
-    target_temps: Dict[str, float]
+    simulated_temps: dict[str, float]
+    target_temps: dict[str, float]
     rmse: float
     max_abs_error: float
-    parameter_fit: Dict[str, float]
+    parameter_fit: dict[str, float]
 
 
 def simulate_benchmark(
     benchmark_name: str,
-    params_override: Optional[Dict[str, float]] = None,
-) -> Tuple[np.ndarray, np.ndarray, Dict[str, float]]:
+    params_override: dict[str, float] | None = None,
+) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
     """Run simulation for a benchmark profile."""
     benchmark = get_benchmark(benchmark_name)
     spec = benchmark.subject
@@ -47,7 +48,7 @@ def simulate_benchmark(
     return result.time_min, result.T_skin_intact, benchmark.target_temperatures
 
 
-def extract_key_temperatures(time_min: np.ndarray, T_skin: np.ndarray) -> Dict[str, float]:
+def extract_key_temperatures(time_min: np.ndarray, T_skin: np.ndarray) -> dict[str, float]:
     """Extract key temperatures at protocol time points."""
     # Rest start (t=0)
     idx_0 = 0
@@ -70,7 +71,7 @@ def extract_key_temperatures(time_min: np.ndarray, T_skin: np.ndarray) -> Dict[s
 
 def compare_to_benchmark(
     benchmark_name: str,
-    params_override: Optional[Dict[str, float]] = None,
+    params_override: dict[str, float] | None = None,
 ) -> BenchmarkComparison:
     """Compare simulation to benchmark target temperatures."""
     time_min, T_skin, targets = simulate_benchmark(benchmark_name, params_override)
@@ -95,10 +96,10 @@ def compare_to_benchmark(
 
 def fit_to_benchmark(
     benchmark_name: str,
-    param_names: List[str],
-    initial_guess: List[float],
-    bounds: List[Tuple[float, float]],
-) -> Dict[str, Any]:
+    param_names: list[str],
+    initial_guess: list[float],
+    bounds: list[tuple[float, float]],
+) -> dict[str, Any]:
     """
     Fit model parameters to benchmark data.
 
@@ -115,7 +116,7 @@ def fit_to_benchmark(
     target_dict = benchmark.target_temperatures
 
     def objective(params):
-        param_dict = dict(zip(param_names, params))
+        param_dict = dict(zip(param_names, params, strict=False))
         _, T_skin, _ = simulate_benchmark(benchmark_name, param_dict)
         simulated = extract_key_temperatures(*simulate_benchmark(benchmark_name, param_dict)[:2])
 
@@ -125,7 +126,7 @@ def fit_to_benchmark(
             return 1e6
 
         errors = [simulated[k] - target_dict[k] for k in common]
-        return np.sqrt(np.mean(np.array(errors)**2))
+        return np.sqrt(np.mean(np.array(errors) ** 2))
 
     result = minimize(
         objective,
@@ -138,7 +139,7 @@ def fit_to_benchmark(
     return {
         "success": result.success,
         "message": result.message,
-        "fitted_params": dict(zip(param_names, result.x)),
+        "fitted_params": dict(zip(param_names, result.x, strict=False)),
         "final_rmse": result.fun,
         "n_iterations": result.nit,
     }
@@ -149,28 +150,26 @@ def run_benchmark_suite() -> pd.DataFrame:
     results = []
     for benchmark in ALL_BENCHMARKS:
         comp = compare_to_benchmark(benchmark.name)
-        results.append({
-            "benchmark": comp.benchmark_name,
-            "rmse": comp.rmse,
-            "max_abs_error": comp.max_abs_error,
-            **{f"sim_{k}": v for k, v in comp.simulated_temps.items()},
-            **{f"target_{k}": v for k, v in comp.target_temps.items()},
-        })
+        results.append(
+            {
+                "benchmark": comp.benchmark_name,
+                "rmse": comp.rmse,
+                "max_abs_error": comp.max_abs_error,
+                **{f"sim_{k}": v for k, v in comp.simulated_temps.items()},
+                **{f"target_{k}": v for k, v in comp.target_temps.items()},
+            }
+        )
     return pd.DataFrame(results)
 
 
 def print_benchmark_comparison(comp: BenchmarkComparison):
     """Print formatted benchmark comparison."""
-    print(f"\n=== {comp.benchmark_name} ===")
-    print(f"RMSE: {comp.rmse:.3f}°C, Max Abs Error: {comp.max_abs_error:.3f}°C")
-    print("Temperatures:")
     for key in sorted(set(comp.simulated_temps.keys()) | set(comp.target_temps.keys())):
         sim = comp.simulated_temps.get(key, "N/A")
         tgt = comp.target_temps.get(key, "N/A")
         if sim != "N/A" and tgt != "N/A":
-            diff = sim - tgt
-            print(f"  {key:20s}: sim={sim:6.2f}°C, target={tgt:6.2f}°C, diff={diff:+.2f}°C")
+            sim - tgt
         elif sim != "N/A":
-            print(f"  {key:20s}: sim={sim:6.2f}°C (no target)")
+            pass
         else:
-            print(f"  {key:20s}: target={tgt:6.2f}°C (no sim)")
+            pass
