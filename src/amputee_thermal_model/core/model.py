@@ -98,6 +98,8 @@ class ThermalSimulator:
                     "T_skin_intact_c": result.T_skin_intact[i],
                     "T_liner_intact_c": result.T_liner_intact[i],
                     "T_socket_c": result.T_socket[i],
+                    "M_film_intact_kg_m2": result.M_film_intact[i],
+                    "M_film_loc_kg_m2": result.M_film_loc[i],
                     "T_skin_mean_c": (1 - alpha) * result.T_skin_intact[i]
                     + alpha * result.T_skin_localized[i],
                     "T_liner_mean_c": (1 - alpha) * result.T_liner_intact[i]

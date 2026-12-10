@@ -120,6 +120,8 @@ class SimulationResult:
     T_liner_intact: np.ndarray
     T_liner_localized: np.ndarray
     T_socket: np.ndarray
+    M_film_intact: np.ndarray  # kg/m² moisture film on intact skin
+    M_film_loc: np.ndarray     # kg/m² moisture film on localized skin
     activity: np.ndarray
     has_localized: bool
     
@@ -519,13 +521,20 @@ def test_no_nan_inf_in_timeseries() -> ValidationResult: ...
 
 ```python
 def run_benchmark_suite() -> pd.DataFrame: ...
-def compare_to_benchmark(benchmark_name, params_override=None) -> BenchmarkComparison: ...
+def compare_to_benchmark(benchmark_name, params_override=None, initial_temp=None) -> BenchmarkComparison: ...
 def fit_to_benchmark(
     benchmark_name,
     param_names,
     initial_guess,
     bounds,
+    initial_temp=None,
 ) -> Dict[str, Any]: ...
+
+# BenchmarkComparison now includes:
+#   initial_temp_c
+#   initial_condition_rmse_floor_c
+#   rmse_excluding_initial_c
+# BenchmarkProfile includes initial_temp_c (default 32.5).
 ```
 
 ---

@@ -5,7 +5,7 @@ Provides tools for comparing model outputs against published
 experimental data (Mathur et al., Klute et al., etc.).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -18,7 +18,13 @@ from ..subjects.profiles import ALL_BENCHMARKS, get_benchmark
 
 @dataclass
 class BenchmarkComparison:
-    """Results of benchmark comparison."""
+    """Results of benchmark comparison.
+
+    ``rmse`` includes all matched targets for continuity with earlier reports.
+    ``rmse_excluding_initial_c`` omits the measured initial point, which is an
+    input when it is used to initialize the simulation rather than an independent
+    prediction target.
+    """
 
     benchmark_name: str
     simulated_temps: dict[str, float]
@@ -26,23 +32,42 @@ class BenchmarkComparison:
     rmse: float
     max_abs_error: float
     parameter_fit: dict[str, float]
+    initial_temp_c: float
+    initial_condition_rmse_floor_c: float
+    rmse_excluding_initial_c: float
 
 
 def simulate_benchmark(
     benchmark_name: str,
     params_override: dict[str, float] | None = None,
+    initial_temp: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
-    """Run simulation for a benchmark profile."""
+    """Run a benchmark without mutating its reusable profile.
+
+    Args:
+        benchmark_name: Registered benchmark identifier.
+        params_override: ThermalParameters fields to override for this run.
+        initial_temp: Uniform initial nodal temperature in °C. If omitted, the
+            benchmark's measured rest-start temperature is used.
+    """
     benchmark = get_benchmark(benchmark_name)
-    spec = benchmark.subject
+    original = benchmark.subject
+    spec = replace(
+        original,
+        geometry=replace(original.geometry),
+        params=replace(original.params),
+    )
 
-    # Apply parameter overrides if provided
     if params_override:
+        unknown = set(params_override) - set(spec.params.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"Unknown thermal parameter(s): {sorted(unknown)}")
         for key, value in params_override.items():
-            if hasattr(spec.params, key):
-                setattr(spec.params, key, value)
+            setattr(spec.params, key, value)
 
-    sim = ThermalSimulator()
+    if initial_temp is None:
+        initial_temp = benchmark.initial_temp_c
+    sim = ThermalSimulator(initial_temp=initial_temp)
     result = sim.simulate(spec)
 
     return result.time_min, result.T_skin_intact, benchmark.target_temperatures
@@ -72,17 +97,40 @@ def extract_key_temperatures(time_min: np.ndarray, T_skin: np.ndarray) -> dict[s
 def compare_to_benchmark(
     benchmark_name: str,
     params_override: dict[str, float] | None = None,
+    initial_temp: float | None = None,
 ) -> BenchmarkComparison:
-    """Compare simulation to benchmark target temperatures."""
-    time_min, T_skin, targets = simulate_benchmark(benchmark_name, params_override)
+    """Compare simulation to benchmark targets and report initialization effects.
+
+    The initial-condition RMSE floor is the RMSE that would remain if every
+    non-initial target were matched exactly. It isolates bias caused by an
+    imposed initial temperature; it is not an additive error component.
+    """
+    benchmark = get_benchmark(benchmark_name)
+    if initial_temp is None:
+        initial_temp = benchmark.initial_temp_c
+    time_min, T_skin, targets = simulate_benchmark(
+        benchmark_name, params_override, initial_temp=initial_temp
+    )
     simulated = extract_key_temperatures(time_min, T_skin)
 
-    # Compute errors on matching keys
-    common_keys = set(simulated.keys()) & set(targets.keys())
+    common_keys = sorted(set(simulated) & set(targets))
+    if not common_keys:
+        raise ValueError(f"No comparable target temperatures for {benchmark_name}")
     errors = {k: simulated[k] - targets[k] for k in common_keys}
 
-    rmse = np.sqrt(np.mean([e**2 for e in errors.values()]))
+    rmse = float(np.sqrt(np.mean([errors[k] ** 2 for k in common_keys])))
     max_abs = max(abs(e) for e in errors.values())
+    independent_keys = [k for k in common_keys if k != "skin_rest_start"]
+    rmse_excluding_initial = (
+        float(np.sqrt(np.mean([errors[k] ** 2 for k in independent_keys])))
+        if independent_keys
+        else float("nan")
+    )
+    initial_floor = (
+        abs(errors["skin_rest_start"]) / np.sqrt(len(common_keys))
+        if "skin_rest_start" in errors
+        else 0.0
+    )
 
     return BenchmarkComparison(
         benchmark_name=benchmark_name,
@@ -91,6 +139,9 @@ def compare_to_benchmark(
         rmse=rmse,
         max_abs_error=max_abs,
         parameter_fit=params_override or {},
+        initial_temp_c=float(initial_temp),
+        initial_condition_rmse_floor_c=float(initial_floor),
+        rmse_excluding_initial_c=rmse_excluding_initial,
     )
 
 
@@ -99,29 +150,28 @@ def fit_to_benchmark(
     param_names: list[str],
     initial_guess: list[float],
     bounds: list[tuple[float, float]],
+    initial_temp: float | None = None,
 ) -> dict[str, Any]:
-    """
-    Fit model parameters to benchmark data.
+    """Fit thermal parameters with a fixed, explicit initial condition.
 
-    Args:
-        benchmark_name: Name of benchmark profile
-        param_names: List of parameter names to fit
-        initial_guess: Initial values for parameters
-        bounds: List of (min, max) bounds for each parameter
-
-    Returns:
-        Optimization result dictionary
+    ``initial_temp`` is a simulation input, not a fitted physiological parameter.
+    If omitted, the benchmark's measured rest-start temperature is used. The
+    measured initial point remains in ``final_rmse`` for continuity; an RMSE
+    excluding that non-independent point is also reported.
     """
     benchmark = get_benchmark(benchmark_name)
+    if initial_temp is None:
+        initial_temp = benchmark.initial_temp_c
     target_dict = benchmark.target_temperatures
 
     def objective(params):
         param_dict = dict(zip(param_names, params, strict=False))
-        _, T_skin, _ = simulate_benchmark(benchmark_name, param_dict)
-        simulated = extract_key_temperatures(*simulate_benchmark(benchmark_name, param_dict)[:2])
+        time_min, T_skin, _ = simulate_benchmark(
+            benchmark_name, param_dict, initial_temp=initial_temp
+        )
+        simulated = extract_key_temperatures(time_min, T_skin)
 
-        # Compute RMSE on common keys
-        common = set(simulated.keys()) & set(target_dict.keys())
+        common = set(simulated) & set(target_dict)
         if not common:
             return 1e6
 
@@ -136,11 +186,18 @@ def fit_to_benchmark(
         options={"maxiter": 100, "ftol": 1e-8},
     )
 
+    fitted_params = dict(zip(param_names, result.x, strict=False))
+    comparison = compare_to_benchmark(
+        benchmark_name, fitted_params, initial_temp=initial_temp
+    )
     return {
         "success": result.success,
         "message": result.message,
-        "fitted_params": dict(zip(param_names, result.x, strict=False)),
+        "fitted_params": fitted_params,
         "final_rmse": result.fun,
+        "rmse_excluding_initial_c": comparison.rmse_excluding_initial_c,
+        "initial_condition_rmse_floor_c": comparison.initial_condition_rmse_floor_c,
+        "initial_temp_c": float(initial_temp),
         "n_iterations": result.nit,
     }
 
@@ -154,6 +211,9 @@ def run_benchmark_suite() -> pd.DataFrame:
             {
                 "benchmark": comp.benchmark_name,
                 "rmse": comp.rmse,
+                "rmse_excluding_initial_c": comp.rmse_excluding_initial_c,
+                "initial_condition_rmse_floor_c": comp.initial_condition_rmse_floor_c,
+                "initial_temp_c": comp.initial_temp_c,
                 "max_abs_error": comp.max_abs_error,
                 **{f"sim_{k}": v for k, v in comp.simulated_temps.items()},
                 **{f"target_{k}": v for k, v in comp.target_temps.items()},

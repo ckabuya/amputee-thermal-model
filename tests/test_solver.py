@@ -15,6 +15,11 @@ from amputee_thermal_model import (
     compute_conductances,
     simulate_subject,
 )
+from amputee_thermal_model.core.solver import (
+    MAX_MOISTURE_FILM_KG_M2,
+    create_ode_system,
+    moisture_film_derivative,
+)
 
 
 class TestComputeConductances:
@@ -67,6 +72,58 @@ class TestComputeConductances:
         cond_no_gap = compute_conductances(geom, liner, params_no_gap)
         assert cond.G_lk_intact < cond_no_gap.G_lk_intact
         assert cond.G_lk_loc < cond_no_gap.G_lk_loc
+
+    def test_gap_resistance_units(self):
+        """Verify that loc_gap_resistance and interface_gap_resistance are
+        area-specific (m²·K/W) and that conductance changes are consistent with
+        the expected area division.
+
+        The conductance reduction from a given area-specific resistance should be
+        proportional to 1 / interface_area.  A larger resistance reduces conductance
+        more for smaller interface areas.
+        """
+        geom = Geometry()
+        liner = LINER_LIBRARY["silicone_standard"]
+        # Use a moderate area-specific resistance that produces a measurable
+        # change in conductance; larger values give larger changes.
+        # 0.5 m²·K/W is large enough to shift conductance noticeably.
+        params_loc = ThermalParameters(loc_gap_resistance=0.5)  # 0.5 m²·K/W
+        cond_loc = compute_conductances(geom, liner, params_loc)
+
+        params_loc_nogap = ThermalParameters(loc_gap_resistance=0.0)
+        cond_loc_nogap = compute_conductances(geom, liner, params_loc_nogap)
+
+        # The localized conductance should be lower when resistance > 0
+        assert cond_loc.G_sl_loc < cond_loc_nogap.G_sl_loc
+        localized_area = (
+            params_loc.localized_fraction
+            * 2
+            * np.pi
+            * geom.r_skin_out
+            * geom.length
+        )
+        added_resistance = 1 / cond_loc.G_sl_loc - 1 / cond_loc_nogap.G_sl_loc
+        assert added_resistance == pytest.approx(0.5 / localized_area)
+
+        # A larger resistance should further reduce conductance
+        params_loc_large = ThermalParameters(loc_gap_resistance=1.0)  # 1.0 m²·K/W
+        cond_loc_large = compute_conductances(geom, liner, params_loc_large)
+        assert cond_loc_large.G_sl_loc < cond_loc.G_sl_loc
+
+        # Also test interface_gap_resistance (intact) behaves similarly
+        params_int = ThermalParameters(interface_gap_resistance=0.5)  # 0.5 m²·K/W
+        cond_int = compute_conductances(geom, liner, params_int)
+
+        params_int_nogap = ThermalParameters(interface_gap_resistance=0.0)
+        cond_int_nogap = compute_conductances(geom, liner, params_int_nogap)
+
+        # The intact liner–socket conductance should be lower when resistance > 0
+        assert cond_int.G_lk_intact < cond_int_nogap.G_lk_intact
+
+        # A larger resistance should further reduce conductance
+        params_int_large = ThermalParameters(interface_gap_resistance=1.0)  # 1.0 m²·K/W
+        cond_int_large = compute_conductances(geom, liner, params_int_large)
+        assert cond_int_large.G_lk_intact < cond_int.G_lk_intact
 
 
 class TestThermalConductancesCapacitances:
@@ -250,6 +307,92 @@ class TestThermalSimulator:
         assert len(results) == 3
         for r in results:
             assert isinstance(r, SimulationResult)
+
+
+class TestMoistureFilmDynamics:
+    """Regression tests for moisture mass balance and numerical integration."""
+
+    @staticmethod
+    def _sweating_params(**kwargs):
+        values = {
+            "sweat_onset_skin_c": 30.0,
+            "max_sweat_flux_w_m2": 200.0,
+            "liner_seal_factor": 0.5,
+            "rh": 0.35,
+        }
+        values.update(kwargs)
+        return ThermalParameters(**values)
+
+    def test_rhs_does_not_mutate_moisture_state(self):
+        geometry = Geometry()
+        liner = LINER_LIBRARY["silicone_standard"]
+        params = self._sweating_params()
+        conductances = compute_conductances(geometry, liner, params)
+        ode = create_ode_system(
+            conductances, liner, params, lambda _t: 0.0, geometry=geometry
+        )
+        y = np.array([36.0] * 6 + [0.1, 0.1])
+        original = y.copy()
+
+        dy_first = ode(0.0, y)
+        dy_second = ode(0.0, y)
+
+        np.testing.assert_array_equal(y, original)
+        np.testing.assert_allclose(dy_first, dy_second, rtol=0.0, atol=0.0)
+
+    def test_existing_film_dries_below_sweat_onset(self):
+        params = self._sweating_params()
+        dM_dt, evaporation = moisture_film_derivative(
+            T_skin=29.0, activity=0.0, M_film=0.1, params=params
+        )
+        assert evaporation > 0.0
+        assert dM_dt < 0.0
+
+    def test_moisture_states_are_integrated_and_bounded(self):
+        params = self._sweating_params()
+        spec = SubjectSpec(
+            subject_id="MOISTURE",
+            condition="healthy",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=params,
+        )
+        result = ThermalSimulator(
+            t_span=(0, 600),
+            t_eval=np.linspace(0, 600, 100),
+            initial_temp=36.0,
+            show_progress=False,
+        ).simulate(spec)
+
+        assert np.max(result.M_film_intact) > 0.0
+        assert np.all(np.isfinite(result.M_film_intact))
+        assert np.all(np.isfinite(result.M_film_loc))
+        assert np.min(result.M_film_intact) >= -1e-10
+        assert np.max(result.M_film_intact) <= MAX_MOISTURE_FILM_KG_M2 + 1e-6
+
+    def test_temperature_and_film_converge_with_max_step(self):
+        results = []
+        for max_step in [5.0, 30.0]:
+            params = self._sweating_params(max_step=max_step)
+            spec = SubjectSpec(
+                subject_id=f"MOISTURE_{max_step}",
+                condition="healthy",
+                geometry=Geometry(),
+                liner=LINER_LIBRARY["silicone_standard"],
+                params=params,
+            )
+            results.append(
+                ThermalSimulator(
+                    t_span=(0, 600),
+                    t_eval=np.linspace(0, 600, 100),
+                    initial_temp=36.0,
+                    show_progress=False,
+                ).simulate(spec)
+            )
+
+        fine, standard = results
+        assert np.max(np.abs(fine.T_skin_intact - standard.T_skin_intact)) < 0.01
+        assert np.max(np.abs(fine.M_film_intact - standard.M_film_intact)) < 1e-5
 
 
 class TestSimulationResult:

@@ -114,9 +114,9 @@ dM_film/dt = S_gen(T_s, A) - S_evap(M_film, RH)
 
 Where:
 - S_gen = sweat generation rate (kg/m²/s), active when T_s > T_sweat_onset
-- S_evap = evaporation rate, limited by humidity and film saturation
+- S_evap = evaporation rate, limited by humidity and film saturation; the film can dry after sweating stops because evaporation no longer depends on concurrent sweat production
 - M_max ≈ 0.5 kg/m² (maximum film before complete saturation)
-- Evaporative cooling Q_evap = S_evap × h_fg (latent heat)
+- Evaporative cooling Q_evap = S_evap × h_fg × A_skin (latent heat times skin area)
 
 When M_film → M_max, evaporative cooling is fully suppressed (liner microclimate saturated).
 
