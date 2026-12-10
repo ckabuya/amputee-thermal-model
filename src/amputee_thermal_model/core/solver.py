@@ -322,12 +322,7 @@ def sweat_generation_rate(
         return 0.0
     temp_drive = (T_skin - params.sweat_onset_skin_c) / 5.0
     activity_drive = 0.5 + 0.5 * activity
-    return (
-        params.max_sweat_flux_w_m2
-        * temp_drive
-        * activity_drive
-        / LATENT_HEAT_VAPORIZATION_J_KG
-    )
+    return params.max_sweat_flux_w_m2 * temp_drive * activity_drive / LATENT_HEAT_VAPORIZATION_J_KG
 
 
 def moisture_film_derivative(
@@ -417,14 +412,8 @@ def create_ode_system(
         A_skin_total = 2 * np.pi * 0.045 * L
     else:
         L = geometry.length
-        slant_length = np.sqrt(
-            (geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2
-        )
-        A_skin_total = (
-            np.pi
-            * (geometry.r_skin_out + geometry.r_skin_out_distal)
-            * slant_length
-        )
+        slant_length = np.sqrt((geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2)
+        A_skin_total = np.pi * (geometry.r_skin_out + geometry.r_skin_out_distal) * slant_length
 
     # Socket doffing time window (in seconds)
     doffing_active = getattr(params, "doffing_active", False)
@@ -512,9 +501,7 @@ def create_ode_system(
                 params,
                 moisture_boost=params.loc_moisture_boost,
             )
-            Q_evap_si = (
-                sweat_evap_intact * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_intact
-            )
+            Q_evap_si = sweat_evap_intact * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_intact
             Q_evap_sl = sweat_evap_loc * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_loc
         else:
             dM_intact = 0.0
@@ -629,6 +616,77 @@ class SimulationResult:
         return self.mean_skin() - self.mean_liner()
 
 
+def _segment_boundaries(
+    activity: ActivityProfile, params: ThermalParameters, t_span: tuple[float, float]
+) -> list[float]:
+    """Times at which the right-hand side is discontinuous, plus the span ends."""
+    t0, t1 = float(t_span[0]), float(t_span[1])
+    points = set(activity.breakpoints_sec(t0, t1))
+    if getattr(params, "doffing_active", False):
+        start = params.doffing_start_min * 60.0
+        end = start + params.doffing_duration_min * 60.0
+        points.update(t for t in (start, end) if t0 < t < t1)
+    return [t0, *sorted(points), t1]
+
+
+def _integrate_piecewise(
+    make_ode: Callable[[Callable[[float], float]], Callable],
+    activity: ActivityProfile,
+    params: ThermalParameters,
+    t_span: tuple[float, float],
+    y0: np.ndarray,
+    t_eval: np.ndarray,
+    subject_id: str,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Integrate across right-hand-side discontinuities one segment at a time.
+
+    An adaptive Runge-Kutta step that straddles a jump in the heat source loses
+    its error-control guarantee. Splitting the span at every activity (and
+    doffing) breakpoint keeps each segment smooth. For step profiles the
+    activity is held at the segment's own level, so the solver's evaluations at
+    a segment's end point do not see the next segment's value.
+    """
+    bounds = _segment_boundaries(activity, params, t_span)
+    t_out: list[np.ndarray] = []
+    y_out: list[np.ndarray] = []
+    y = np.asarray(y0, dtype=float)
+    n_seg = len(bounds) - 1
+    for i in range(n_seg):
+        a, b = bounds[i], bounds[i + 1]
+        if b <= a:
+            continue
+        last = i == n_seg - 1
+        mask = (t_eval >= a) & ((t_eval <= b) if last else (t_eval < b))
+        seg_eval = t_eval[mask]
+        if activity.interpolation == "step":
+            level = activity.activity_at(a)
+
+            def activity_fn(_t: float, _level: float = level) -> float:
+                return _level
+
+        else:
+            activity_fn = activity.activity_at
+        # Always request the segment end so the state can be carried forward.
+        req = np.unique(np.append(seg_eval, b))
+        sol = solve_ivp(
+            make_ode(activity_fn),
+            (a, b),
+            y,
+            t_eval=req,
+            method="RK45",
+            rtol=params.rtol,
+            atol=params.atol,
+            max_step=params.max_step,
+        )
+        if not sol.success:
+            raise RuntimeError(f"Integration failed for {subject_id}: {sol.message}")
+        keep = np.isin(sol.t, seg_eval)
+        t_out.append(sol.t[keep])
+        y_out.append(sol.y[:, keep])
+        y = sol.y[:, -1]
+    return np.concatenate(t_out), np.concatenate(y_out, axis=1)
+
+
 def simulate_subject(
     subject_id: str,
     condition: str,
@@ -649,16 +707,6 @@ def simulate_subject(
     # Compute conductances
     conductances = compute_conductances(geometry, liner, params)
 
-    # Create ODE system
-    ode_fn = create_ode_system(
-        conductances,
-        liner,
-        params,
-        activity.activity_at,
-        has_localized,
-        geometry=geometry,
-    )
-
     # Initial conditions: temperatures plus two film states (kg/m²), initially dry
     if has_localized:
         y0 = np.array([initial_temp] * 6 + [0.0, 0.0])
@@ -668,39 +716,42 @@ def simulate_subject(
     # Time evaluation points
     if t_eval is None:
         t_eval = np.linspace(t_span[0], t_span[1], 200)
+    t_eval = np.asarray(t_eval, dtype=float)
 
-    # Solve
-    sol = solve_ivp(
-        ode_fn,
+    sol_t, sol_y = _integrate_piecewise(
+        lambda activity_fn: create_ode_system(
+            conductances,
+            liner,
+            params,
+            activity_fn,
+            has_localized,
+            geometry=geometry,
+        ),
+        activity,
+        params,
         t_span,
         y0,
-        t_eval=t_eval,
-        method="RK45",
-        rtol=params.rtol,
-        atol=params.atol,
-        max_step=params.max_step,
+        t_eval,
+        subject_id,
     )
-
-    if not sol.success:
-        raise RuntimeError(f"Integration failed for {subject_id}: {sol.message}")
 
     # Extract temperatures and area-specific moisture film states.
     n_temp = 6 if has_localized else 4
     if has_localized:
-        T_m, T_si, T_sl, T_li, T_ll, T_k = sol.y[:n_temp]
+        T_m, T_si, T_sl, T_li, T_ll, T_k = sol_y[:n_temp]
     else:
-        T_m, T_si, T_li, T_k = sol.y[:n_temp]
+        T_m, T_si, T_li, T_k = sol_y[:n_temp]
         T_sl = T_si
         T_ll = T_li
-    M_film_intact = sol.y[n_temp]
-    M_film_loc = sol.y[n_temp + 1]
+    M_film_intact = sol_y[n_temp]
+    M_film_loc = sol_y[n_temp + 1]
 
     # Activity at each time point
-    act = np.array([activity.activity_at(t) for t in sol.t])
+    act = np.array([activity.activity_at(t) for t in sol_t])
 
     return SimulationResult(
-        time_sec=sol.t,
-        time_min=sol.t / 60.0,
+        time_sec=sol_t,
+        time_min=sol_t / 60.0,
         T_muscle=T_m,
         T_skin_intact=T_si,
         T_skin_localized=T_sl,

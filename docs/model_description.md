@@ -133,6 +133,9 @@ Defines metabolic heat increase during walking:
 - Rest: A = 0
 - Walk: A = 1
 - Standard protocol: 0–10 min rest, 10–20 min walk, 20–35 min rest
+- A(t) is a step function (zero-order hold) since v0.2.0; the solver integrates
+  piecewise between breakpoints. The v0.1.x linear interpolation is available
+  as `interpolation="linear"` for reproducing old results only.
 
 ### Localized Pathology Extension (6-Node Model)
 

@@ -356,17 +356,30 @@ M_film_si = M_film_sl = 0.0
 
 ### Activity Function
 
-Piecewise linear interpolation of protocol:
+Since v0.2.0, A(t) is a **zero-order hold** (step function): `A[i]` applies on
+`[t_i, t_{i+1})` and the last level holds after the final breakpoint.
 ```
-t_min = [0, 10, 20, 35]     # Protocol time points [min]
-A = [0, 0, 1, 0]            # Activity levels
+t_min = [0, 10, 20, 35]     # Protocol breakpoints [min]
+A     = [0,  1,  0,  0]     # rest 0-10, walk 10-20, rest 20-35
 ```
-Linear interpolation gives A(t) for any t.
+A(t) = A[i] for t_i <= t < t_{i+1}. The time-averaged activity of this protocol
+is 10/35, which equals the walking fraction.
 
-Socket doffing protocol:
+Because the heat source jumps at each breakpoint, the solver integrates
+piecewise: each segment between breakpoints is a separate `solve_ivp` call with
+A held at that segment's level, and the end state seeds the next segment.
+This keeps adaptive step-size control valid (no step straddles a discontinuity).
+
+*v0.1.x (legacy, `interpolation="linear"`)*: the arrays were `A = [0, 0, 1, 0]`
+with linear interpolation. That turned the 10-min walking bout into a triangular
+ramp (A = 0.5 at 15 min, peak 1.0 at 20 min, 0.67 at 25 min), so heat was added
+during the nominal recovery period and only half the intended walking work was
+done during the bout.
+
+Socket doffing protocol (step semantics):
 ```
 t_min = [0, 10, 15, 25]     # walk → doff → walk
-A = [0, 1, 0, 1]            # rest → walk → doff (rest) → walk
+A     = [1,  0,  1,  1]     # walk 0-10, doffed rest 10-15, walk 15-25
 ```
 
 ## Dimensionless Groups

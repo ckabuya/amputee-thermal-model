@@ -93,18 +93,26 @@ Defines activity schedule for simulation.
 ```python
 @dataclass
 class ActivityProfile:
-    times_min: np.ndarray
-    activities: np.ndarray
-    
+    times_min: np.ndarray        # breakpoints [min]
+    activities: np.ndarray       # level on [times_min[i], times_min[i+1])
+    interpolation: str = "step"  # "step" (default) or "linear" (v0.1.x legacy)
+
     def activity_at(self, t_sec: float) -> float: ...
-    
+    def breakpoints_sec(self, t_start: float, t_end: float) -> list[float]: ...
+
     @classmethod
-    def rest_walk_rest(cls, rest1_min=10, walk_min=10, rest2_min=15) -> "ActivityProfile": ...
+    def rest_walk_rest(cls, rest1_min=10, walk_min=10, rest2_min=15, interpolation="step"): ...
     @classmethod
-    def continuous_walk(cls, duration_min=30) -> "ActivityProfile": ...
+    def continuous_walk(cls, duration_min=30, interpolation="step"): ...
     @classmethod
-    def intermittent(cls, n_bouts=3, walk_min=5, rest_min=5) -> "ActivityProfile": ...
+    def intermittent(cls, n_bouts=3, walk_min=5, rest_min=5, interpolation="step"): ...
+    @classmethod
+    def socket_doffing(cls, walk_min=10, doff_min=5, post_doff_min=10, interpolation="step"): ...
 ```
+
+With `"step"`, activity is held constant between breakpoints (a walking bout is
+a bout). `"linear"` reproduces v0.1.x results, where the rest-walk-rest arrays
+produced a triangular ramp; do not use it for new work.
 
 #### `SimulationResult`
 Results from thermal simulation.

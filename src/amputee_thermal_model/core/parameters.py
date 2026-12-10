@@ -169,68 +169,161 @@ class ThermalParameters:
     max_step: float = 30.0  # Max solver step (s)
 
 
+ACTIVITY_INTERPOLATIONS = ("step", "linear")
+
+
 @dataclass
 class ActivityProfile:
-    """Defines the activity schedule for simulation."""
+    """Activity schedule for a simulation.
 
-    # Time points (minutes) and activity levels [0, 1]
-    times_min: np.ndarray = field(default_factory=lambda: np.array([0, 10, 20, 35]))
-    activities: np.ndarray = field(default_factory=lambda: np.array([0.0, 0.0, 1.0, 0.0]))
+    Two interpretations of ``(times_min, activities)`` are supported:
+
+    ``interpolation="step"`` (default since v0.2.0)
+        Zero-order hold. ``activities[i]`` is the level on the interval
+        ``[times_min[i], times_min[i+1])``; the last level holds after the last
+        breakpoint. This represents protocols built from discrete bouts
+        (rest, walk, rest), which is how the benchmark experiments were run.
+
+    ``interpolation="linear"`` (legacy, v0.1.x behaviour)
+        ``activities[i]`` is the level *at* ``times_min[i]`` and the level is
+        linearly interpolated in between. With the v0.1.x rest-walk-rest arrays
+        this produced a triangular ramp that peaks at 20 min instead of a
+        10-min walking bout; it is kept only to reproduce v0.1.x results.
+    """
+
+    # Breakpoints (minutes) and activity levels [0, 1]. Default: rest 0-10 min,
+    # walk 10-20 min, rest 20-35 min (step semantics).
+    times_min: np.ndarray = field(default_factory=lambda: np.array([0.0, 10.0, 20.0, 35.0]))
+    activities: np.ndarray = field(default_factory=lambda: np.array([0.0, 1.0, 0.0, 0.0]))
+    interpolation: str = "step"
 
     def __post_init__(self):
+        self.times_min = np.asarray(self.times_min, dtype=float)
+        self.activities = np.asarray(self.activities, dtype=float)
+        if self.interpolation not in ACTIVITY_INTERPOLATIONS:
+            raise ValueError(
+                f"interpolation must be one of {ACTIVITY_INTERPOLATIONS}, got {self.interpolation!r}"
+            )
+        if self.times_min.shape != self.activities.shape or self.times_min.ndim != 1:
+            raise ValueError("times_min and activities must be 1-D arrays of equal length")
+        if len(self.times_min) == 0:
+            raise ValueError("ActivityProfile needs at least one breakpoint")
+        if np.any(np.diff(self.times_min) < 0):
+            raise ValueError("times_min must be non-decreasing")
         self.times_sec = self.times_min * 60.0
 
     def activity_at(self, t_sec: float) -> float:
-        """Get activity level at time t (seconds) via linear interpolation."""
-        return float(np.interp(t_sec, self.times_sec, self.activities))
+        """Activity level at time ``t_sec`` (seconds)."""
+        if self.interpolation == "linear":
+            return float(np.interp(t_sec, self.times_sec, self.activities))
+        idx = int(np.searchsorted(self.times_sec, t_sec, side="right")) - 1
+        idx = min(max(idx, 0), len(self.activities) - 1)
+        return float(self.activities[idx])
+
+    def breakpoints_sec(self, t_start: float, t_end: float) -> list[float]:
+        """Interior times (s) where activity is discontinuous, within (t_start, t_end).
+
+        The solver integrates piecewise between these points so that an
+        adaptive step never straddles a jump in the heat source. Linear
+        profiles are continuous and have no such points.
+        """
+        if self.interpolation != "step":
+            return []
+        points = []
+        for i in range(1, len(self.times_sec)):
+            if self.activities[i] != self.activities[i - 1]:
+                t = float(self.times_sec[i])
+                if t_start < t < t_end:
+                    points.append(t)
+        return sorted(set(points))
 
     @classmethod
     def rest_walk_rest(
-        cls, rest1_min: float = 10, walk_min: float = 10, rest2_min: float = 15
+        cls,
+        rest1_min: float = 10,
+        walk_min: float = 10,
+        rest2_min: float = 15,
+        interpolation: str = "step",
     ) -> "ActivityProfile":
-        """Create standard rest-walk-rest protocol."""
+        """Rest, walk, rest protocol (default 10 / 10 / 15 min)."""
         times = np.array([0, rest1_min, rest1_min + walk_min, rest1_min + walk_min + rest2_min])
-        activities = np.array([0.0, 0.0, 1.0, 0.0])
-        return cls(times_min=times, activities=activities)
+        if interpolation == "linear":
+            activities = np.array([0.0, 0.0, 1.0, 0.0])  # v0.1.x arrays (triangular ramp)
+        else:
+            activities = np.array([0.0, 1.0, 0.0, 0.0])
+        return cls(times_min=times, activities=activities, interpolation=interpolation)
 
     @classmethod
-    def continuous_walk(cls, duration_min: float = 30) -> "ActivityProfile":
+    def continuous_walk(
+        cls, duration_min: float = 30, interpolation: str = "step"
+    ) -> "ActivityProfile":
         """Continuous walking protocol."""
         times = np.array([0, duration_min])
         activities = np.array([1.0, 1.0])
-        return cls(times_min=times, activities=activities)
+        return cls(times_min=times, activities=activities, interpolation=interpolation)
 
     @classmethod
     def intermittent(
-        cls, n_bouts: int = 3, walk_min: float = 5, rest_min: float = 5
+        cls,
+        n_bouts: int = 3,
+        walk_min: float = 5,
+        rest_min: float = 5,
+        interpolation: str = "step",
     ) -> "ActivityProfile":
-        """Intermittent walk-rest protocol."""
+        """Intermittent protocol: ``n_bouts`` x (rest ``rest_min``, walk ``walk_min``).
+
+        Step semantics: rest [0, r), walk [r, r+w), rest [r+w, 2r+w), ...; the
+        profile ends with the last walking bout and activity returns to 0 after it.
+        """
         times = [0.0]
-        activities = [0.0]
         t = 0.0
-        for _i in range(n_bouts):
-            t += rest_min
-            times.append(t)
-            activities.append(0.0)
-            t += walk_min
-            times.append(t)
-            activities.append(1.0)
-        return cls(times_min=np.array(times), activities=np.array(activities))
+        if interpolation == "linear":
+            activities = [0.0]
+            for _i in range(n_bouts):
+                t += rest_min
+                times.append(t)
+                activities.append(0.0)
+                t += walk_min
+                times.append(t)
+                activities.append(1.0)
+        else:
+            activities = []
+            for _i in range(n_bouts):
+                activities.append(0.0)  # rest bout starting at times[-1]
+                t += rest_min
+                times.append(t)
+                activities.append(1.0)  # walk bout
+                t += walk_min
+                times.append(t)
+            activities.append(0.0)  # after the last bout
+        return cls(
+            times_min=np.array(times), activities=np.array(activities), interpolation=interpolation
+        )
 
     @classmethod
     def socket_doffing(
-        cls, walk_min: float = 10, doff_min: float = 5, post_doff_min: float = 10
+        cls,
+        walk_min: float = 10,
+        doff_min: float = 5,
+        post_doff_min: float = 10,
+        interpolation: str = "step",
     ) -> "ActivityProfile":
-        """Protocol with socket doffing: walk -> doff (rest) -> walk.
+        """Walk, doff (seated rest, socket off), walk again.
 
         Args:
             walk_min: Initial walking duration
-            doff_min: Duration of socket doffing (rest with enhanced cooling)
+            doff_min: Duration of socket doffing (rest)
             post_doff_min: Walking after re-donning
+
+        Pair with ``ThermalParameters(doffing_active=True,
+        doffing_start_min=walk_min, doffing_duration_min=doff_min)``.
         """
         times = np.array([0, walk_min, walk_min + doff_min, walk_min + doff_min + post_doff_min])
-        activities = np.array([0.0, 1.0, 0.0, 1.0])  # rest -> walk -> doff -> walk
-        return cls(times_min=times, activities=activities)
+        if interpolation == "linear":
+            activities = np.array([0.0, 1.0, 0.0, 1.0])  # v0.1.x arrays
+        else:
+            activities = np.array([1.0, 0.0, 1.0, 1.0])
+        return cls(times_min=times, activities=activities, interpolation=interpolation)
 
 
 DEFAULT_ACTIVITY = ActivityProfile.rest_walk_rest()

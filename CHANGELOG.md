@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/). Detailed reasoning and before/after
+evidence for each entry are in [docs/changes/](docs/changes/).
+
+## [Unreleased] (v0.2.0 physics revision)
+
+### Changed
+- **Activity profiles are step functions by default** (P0.1). A rest-walk-rest
+  protocol is now a 10-min walking bout instead of a triangular ramp peaking at
+  20 min. The solver integrates piecewise between activity breakpoints. Use
+  `interpolation="linear"` to reproduce v0.1.x results.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p01-step-activity-profile-and-piecewise-integration))
+
+### Added
+- `scripts/physics_baseline.py`: physics metrics used to document every change.
+- `docs/changes/`: approved plan, change record and metric snapshots.
+- `docs/testing.md`: catalogue of tests and what each one guards.
+
+## [0.1.0]
+- Initial release.

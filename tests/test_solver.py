@@ -457,3 +457,54 @@ class TestSimulationResult:
         # At t=0, both are at initial_temp, so grad = 0
         assert grad[0] == 0.0
         assert np.any(grad > 0)  # Positive gradient during/after walk
+
+
+class TestPiecewiseActivityIntegration:
+    """v0.2.0 P0.1: step activity and integration across breakpoints."""
+
+    def _run(self, activity, **kw):
+        return simulate_subject(
+            subject_id="PW",
+            condition="healthy",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=ThermalParameters(t_ambient=25.0, **kw),
+            activity=activity,
+            t_eval=np.linspace(0, 35 * 60, 211),
+        )
+
+    def test_activity_output_is_a_bout(self):
+        r = self._run(ActivityProfile.rest_walk_rest())
+        walking = (r.time_min >= 10) & (r.time_min < 20)
+        assert np.all(r.activity[walking] == 1.0)
+        assert np.all(r.activity[~walking] == 0.0)
+
+    def test_output_times_match_t_eval_exactly(self):
+        r = self._run(ActivityProfile.rest_walk_rest())
+        np.testing.assert_array_equal(r.time_sec, np.linspace(0, 35 * 60, 211))
+
+    def test_muscle_heats_during_bout_and_cools_after(self):
+        """With step activity, muscle warms only while walking and cools during recovery."""
+        r = self._run(ActivityProfile.rest_walk_rest())
+        t = r.time_min
+        i10, i20, i35 = (int(np.argmin(np.abs(t - m))) for m in (10, 20, 35))
+        assert r.T_muscle[i20] > r.T_muscle[i10]
+        assert r.T_muscle[i35] < r.T_muscle[i20]
+
+    def test_state_continuous_across_breakpoints(self):
+        """Temperatures are continuous at the 10 and 20 min breakpoints."""
+        r = self._run(ActivityProfile.rest_walk_rest())
+        steps = np.abs(np.diff(r.T_muscle))
+        # 10 s sampling: no jump should be larger than a few hundredths of a degree
+        assert steps.max() < 0.05
+
+    def test_piecewise_matches_tight_tolerance_reference(self):
+        """Segmented RK45 at default tolerance agrees with a very tight solve."""
+        act = ActivityProfile.rest_walk_rest()
+        r1 = self._run(act)
+        r2 = self._run(act, rtol=1e-10, atol=1e-12, max_step=5.0)
+        assert np.max(np.abs(r1.T_skin_intact - r2.T_skin_intact)) < 1e-3
+
+    def test_legacy_linear_still_runs(self):
+        r = self._run(ActivityProfile.rest_walk_rest(interpolation="linear"))
+        assert r.activity[np.argmin(np.abs(r.time_min - 15))] == pytest.approx(0.5, abs=0.02)
