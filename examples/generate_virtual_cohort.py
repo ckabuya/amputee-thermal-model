@@ -109,8 +109,10 @@ def main():
 
             # Box plot with individual points
             bp = ax.boxplot(
-                plot_data, labels=plot_labels, patch_artist=True, showfliers=True, widths=0.6
+                plot_data, patch_artist=True, showfliers=True, widths=0.6
             )
+            ax.set_xticks(range(1, len(plot_labels) + 1))
+            ax.set_xticklabels(plot_labels)
 
             for patch, color in zip(bp["boxes"], plot_colors, strict=False):
                 patch.set_facecolor(color)

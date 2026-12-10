@@ -45,7 +45,7 @@ def main():
 
     rf_config = ModelConfig(model_type="rf", n_estimators=300, n_splits=6)
     rf_clf = ThermalClassifier(rf_config)
-    rf_results = rf_clf.cross_validate(feat_df, sensor_cols)
+    rf_results = rf_clf.cross_validate(feat_df, sensor_cols, compute_permutation=False)
     rf_clf.print_results()
 
     # Train on full data and save

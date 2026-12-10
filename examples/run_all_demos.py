@@ -35,6 +35,7 @@ def run_example(script_name: str, description: str) -> bool:
         return False
 
     start = time.time()
+    print(f"\n=== Running: {description} ===", flush=True)
     try:
         result = subprocess.run(
             [sys.executable, str(script_path)],
@@ -42,21 +43,25 @@ def run_example(script_name: str, description: str) -> bool:
             text=True,
             timeout=180,  # 3 minute timeout per example
         )
-        time.time() - start
+        elapsed = time.time() - start
 
         if result.returncode == 0:
-            # Print last few lines of output
             lines = result.stdout.strip().split("\n")
             for line in lines[-5:]:
                 if line.strip():
-                    pass
+                    print(f"  {line}", flush=True)
+            print(f"PASS ({elapsed:.1f}s)", flush=True)
             return True
-        else:
-            return False
+        print(f"FAIL ({elapsed:.1f}s)", flush=True)
+        if result.stderr.strip():
+            print(result.stderr.strip(), flush=True)
+        return False
 
     except subprocess.TimeoutExpired:
+        print("FAIL (timeout after 180s)", flush=True)
         return False
-    except Exception:
+    except Exception as exc:
+        print(f"FAIL ({exc})", flush=True)
         return False
 
 
@@ -82,21 +87,25 @@ def main():
         success = run_example(script, desc)
         results.append((script, desc, success))
 
-    time.time() - total_start
+    total_elapsed = time.time() - total_start
 
     # Summary
-
     all_passed = True
+    print("\n=== Summary ===", flush=True)
     for _script, _desc, success in results:
+        status = "PASS" if success else "FAIL"
+        print(f"  {_script}: {status}", flush=True)
         if not success:
             all_passed = False
 
     if all_passed:
         output_dir = Path("./assets/demos")
+        print("\nGenerated artifacts:", flush=True)
         for _f in sorted(output_dir.glob("*.png")):
-            pass
+            print(f"  {_f.name} ({_f.stat().st_size} bytes)", flush=True)
         if (output_dir / "sample_telemetry.json").exists():
-            pass
+            print("  sample_telemetry.json", flush=True)
+        print(f"\nAll demos completed successfully in {total_elapsed:.1f}s", flush=True)
     else:
         sys.exit(1)
 

@@ -75,6 +75,7 @@ from .subjects import (
 from .validation import (
     compare_to_benchmark,
     fit_to_benchmark,
+    print_benchmark_comparison,
     run_all_validations,
     run_benchmark_suite,
 )
@@ -141,4 +142,5 @@ __all__ = [
     "run_benchmark_suite",
     "compare_to_benchmark",
     "fit_to_benchmark",
+    "print_benchmark_comparison",
 ]
