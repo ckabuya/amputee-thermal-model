@@ -4,10 +4,11 @@
 
 ### Geometry
 - L: Residual limb segment length [m]
-- r_m: Outer radius of muscle layer [m]
-- r_s: Outer radius of skin layer [m]
-- r_l: Outer radius of liner [m]
-- r_k: Outer radius of socket [m]
+- r_m_p: Outer radius of muscle layer at proximal end [m]
+- r_s_p: Outer radius of skin layer at proximal end [m]
+- r_l_p: Outer radius of liner at proximal end [m]
+- r_k_p: Outer radius of socket at proximal end [m]
+- taper: Distal-to-proximal radius ratio (0 < taper ≤ 1, 1.0 = cylinder)
 - α: Localized zone fraction (0 < α < 1)
 
 ### Thermal Properties
@@ -26,6 +27,8 @@
 - T_k: Socket temperature [°C]
 - T_∞: Ambient temperature [°C]
 - RH: Relative humidity [0, 1]
+- M_film_intact: Moisture film mass on intact skin [kg/m²]
+- M_film_loc: Moisture film mass on localized skin [kg/m²]
 
 ### Heat Transfer Coefficients
 - G_ij: Conductance between nodes i and j [W/K]
@@ -36,45 +39,87 @@
 ### Physiological
 - ω_i: Blood perfusion rate in layer i [1/s]
 - ρ_b, c_p,b: Blood density and specific heat
-- T_core: Core arterial blood temperature [°C]
+- T_core: Core arterial blood temperature [°C] (≈ 37°C)
+- T_arterial: Peripheral arterial temperature after counter-current cooling [°C] (≈ 35°C)
 - q_gen,i: Volumetric heat generation in layer i [W/m³]
 - Q_evap: Evaporative heat loss [W]
 
 ## Volume Calculations
 
-### Layer Volumes (Full Cylinder)
+### Frustum (Tapered) Geometry
+
+The residual limb is modeled as a frustum (truncated cone) tapering from proximal to distal:
+
 ```
-V_m = π r_m² L
-V_s = π (r_s² - r_m²) L
-V_l = π (r_l² - r_s²) L
-V_k = π (r_k² - r_l²) L
+r_proximal = r_p
+r_distal   = r_p × taper
 ```
 
-### Localized Zone Volumes (Fraction α)
+Volume of a frustum segment between radii r₁ and r₂ over length L:
+
 ```
-V_si = (1-α) V_s          # Intact skin
-V_sl = α V_s              # Localized skin
-V_li = (1-α) V_l          # Intact liner
-V_ll = α V_l              # Localized liner
+V = (πL/3) × (r₁² + r₁r₂ + r₂²)
+```
+
+#### Layer Volumes (Frustum)
+
+```
+V_muscle = (πL/3) × (r_mp² + r_mp·r_md + r_md²)
+
+V_skin_total = (πL/3) × ((r_sp² - r_mp²) + (r_sp·r_sd - r_mp·r_md) + (r_sd² - r_md²))
+
+V_liner_total = (πL/3) × ((r_lp² - r_sp²) + (r_lp·r_ld - r_sp·r_sd) + (r_ld² - r_sd²))
+
+V_socket = (πL/3) × ((r_kp² - r_lp²) + (r_kp·r_kd - r_lp·r_ld) + (r_kd² - r_ld²))
+```
+
+Where `r_md = r_mp × taper`, `r_sd = r_sp × taper`, etc.
+
+#### Localized Zone Volumes (Fraction α)
+
+```
+V_si = (1-α) V_skin_total      # Intact skin
+V_sl = α V_skin_total          # Localized skin
+V_li = (1-α) V_liner_total     # Intact liner
+V_ll = α V_liner_total         # Localized liner
+```
+
+### Cylinder Special Case (taper = 1.0)
+
+When `taper = 1.0`, all radii are constant along length and formulas reduce to cylindrical:
+
+```
+V_muscle = π r_m² L
+V_skin   = π (r_s² - r_m²) L
+V_liner  = π (r_l² - r_s²) L
+V_socket = π (r_k² - r_l²) L
 ```
 
 ## Conductance Calculations
 
-### Radial Conductances (Cylindrical Geometry)
+### Radial Conductances (Frustum Geometry)
 
-For conduction between layers at radii r_in and r_out with effective conductivity k_eff:
+For conduction between layers at average radii r_in and r_out with effective conductivity k_eff:
 
 ```
 G = 2π k_eff L / ln(r_out / r_in)
 ```
 
+Using mean radii for frustum:
+- r_m = (r_mp + r_md) / 2
+- r_s = (r_sp + r_sd) / 2
+- r_l = (r_lp + r_ld) / 2
+- r_k = (r_kp + r_kd) / 2
+
 #### Muscle → Skin (Shared muscle, split skin)
+
 ```
 G_ms_int = 2π k_m L / ln(r_s / r_m) × (1-α)
 G_ms_loc = 2π k_m L / ln(r_s / r_m) × α
 ```
 
 #### Skin → Liner
+
 ```
 R_sl_int = ln(r_l / r_s) / (2π k_s_int L (1-α))
 R_sl_loc = ln(r_l / r_s) / (2π k_s_loc L α) + R_gap / (α 2π r_s L)
@@ -85,9 +130,14 @@ G_sl_loc = 1/R_sl_loc
 Where R_gap is additional interface resistance for ulcer/wound.
 
 #### Liner → Socket
+
 ```
 R_lk_int = ln(r_k / r_l) / (2π k_l L (1-α))
 R_lk_loc = ln(r_k / r_l) / (2π k_l L α)
+
+# Socket fit gap resistance (area-specific, m²·K/W)
+R_lk_int += gap_r / ((1-α) 2π r_l L)
+R_lk_loc += gap_r / (α 2π r_l L)
 
 G_lk_int = 1/R_lk_int
 G_lk_loc = 1/R_lk_loc
@@ -98,19 +148,23 @@ G_lk_loc = 1/R_lk_loc
 Approximate lateral conduction across the interface between zones:
 
 ```
-A_lat = α(1-α) 2π r_s L    # Interface area at skin-liner boundary
-ℓ_lat = π r_s α           # Characteristic distance
+A_lat_s = α(1-α) 2π r_s L       # Interface area at skin-liner boundary
+ℓ_lat   = π r_s α               # Characteristic distance
 k_eff_lat = (k_s_int + k_s_loc) / 2
 
-G_lat_s = k_eff_lat A_lat / ℓ_lat × scale_factor
-G_lat_l = k_l A_lat / ℓ_lat × scale_factor
+G_lat_s = k_eff_lat A_lat_s / ℓ_lat × (lateral_conductance_s / 0.04)
+G_lat_l = k_l A_lat_l / ℓ_lat_l × (lateral_conductance_s / 0.04)
 ```
-Where scale_factor normalizes to default lateral_conductance_s = 0.04 W/K.
+Where `scale_factor = lateral_conductance_s / 0.04` normalizes to default 0.04 W/K.
 
-### Outer Surface Area
+### Outer Surface Area (Frustum)
+
+Lateral surface area of frustum:
 ```
-A_out = 2π r_k L
+A_out = π (r_kp + r_kd) √((r_kp - r_kd)² + L²)
 ```
+
+For cylinder (taper = 1.0): `A_out = 2π r_k L`
 
 ## Heat Source Terms
 
@@ -118,7 +172,7 @@ A_out = 2π r_k L
 
 Muscle (activity-dependent):
 ```
-Q_gen,m(t) = [q_basal_muscle + A(t) × q_walk_muscle] × V_m
+Q_gen,m(t) = [q_basal_muscle + A(t) × q_walk_muscle] × V_muscle
 ```
 
 Split for localized model:
@@ -132,13 +186,15 @@ Skin (basal only, plus localized pathology):
 Q_gen,si = q_basal_skin × V_si
 Q_gen,sl = q_basal_skin × V_sl + Q_hotspot
 ```
-Where Q_hotspot is extra inflammatory heat for pre-ulcer condition.
+Where Q_hotspot is extra inflammatory heat for pre-ulcer condition (hotspot_heat_w).
 
 ### Pennes Perfusion Heat Exchange
 
+Uses **T_arterial (≈ 35°C)** instead of T_core (37°C) to account for counter-current heat exchange in the leg's vascular system. Blood cools as it travels down the limb before reaching the residual tissues.
+
 For each perfused layer i:
 ```
-Q_perf,i = ω_i ρ_b c_p,b V_i (T_core - T_i)
+Q_perf,i = ω_i × perfusion_scale × ρ_b × c_p,b × V_i × (T_arterial - T_i)
 ```
 
 With pathology scaling:
@@ -149,29 +205,42 @@ With pathology scaling:
 - perfusion_scale ≈ 0.5 (diabetic/vascular)
 - perfusion_scale ≈ 0.8 (ulcer/wound)
 
-### Evaporative Cooling
+When T_tissue < T_arterial, perfusion WARMS the tissue.
+When T_tissue > T_arterial, perfusion COOLS the tissue.
 
-At skin surface (both intact and localized):
+### Evaporative Cooling with Moisture Accumulation
+
+The model includes a **stateful moisture film** (M_film) on the skin surface that accumulates sweat and limits evaporation.
+
+Sweat generation rate (kg/m²/s):
 ```
-Q_evap = S(T_skin, A(t)) × max(0, 1-RH) × η_seal × A_skin
+if T_skin ≥ T_sweat_onset:
+    sweat_gen = (max_sweat_flux / L_v) × ((T_skin - T_sweat_onset)/5) × (0.5 + 0.5A)
+else:
+    sweat_gen = 0
+```
+Where L_v = 2.43×10⁶ J/kg (latent heat of vaporization).
+
+Moisture film dynamics:
+```
+dM_film/dt = sweat_gen - sweat_evap
+M_film = clip(M_film, 0, M_max)  # M_max ≈ 0.5 kg/m²
 ```
 
-Sweat generation function:
+Evaporation drive (limited by humidity, seal, and film thickness):
 ```
-S(T, A) = S_max × max(0, (T - T_sweat_onset)/5) × (0.5 + 0.5A)
+evap_drive = max(0, (1 - RH) × liner_seal_factor × (1 - M_film / M_max))
+sweat_evap = min(M_film / τ, sweat_gen × evap_drive)  # τ = 60s max evaporation time
 ```
 
-Where:
-- S_max = max_sweat_flux_w_m2 [W/m²]
-- T_sweat_onset = sweat_onset_skin_c [°C]
-- A(t) = activity level [0, 1]
-- η_seal = liner_seal_factor (material-dependent moisture escape)
-- RH = relative humidity
-- A_skin = skin surface area for each zone
+Evaporative cooling power:
+```
+Q_evap = sweat_evap × L_v × A_skin
+```
 
 Localized moisture boost for ulcer/wound:
 ```
-η_seal_loc = η_seal × loc_moisture_boost
+sweat_gen_loc = sweat_gen × loc_moisture_boost
 ```
 
 ### Ambient Heat Loss (Socket Outer Surface)
@@ -181,31 +250,29 @@ Combined convection and radiation:
 Q_amb = Q_conv + Q_rad
 ```
 
-Convection:
+Convection (activity-dependent):
 ```
-Q_conv = h(t) A_out (T_k - T_∞)
 h(t) = h_base × [1 + A(t)(h_walk_scale - 1)]
+Q_conv = h(t) × A_out × (T_k - T_∞)
 ```
 
-Radiation (temperatures in Kelvin):
+Radiation (temperors in Kelvin):
 ```
 Q_rad = ε σ A_out [(T_k + 273.15)⁴ - (T_∞ + 273.15)⁴]
 ```
 
+### Socket Doffing Protocol
+
+When doffing is active (doffing_active=True), during the doffing window:
+- Liner and socket thermal resistances → 0 (G_sl, G_lk → 1e10 W/K)
+- Outer surface area doubled for cooling (A_out × 2)
+- Convective coefficient tripled (h × 3)
+
+This models enhanced cooling when the socket is removed and the limb is exposed to ambient air.
+
 ## Complete ODE System
 
-### 4-Node Model (Standard)
-
-State vector: y = [T_m, T_s, T_l, T_k]ᵀ
-
-```
-C_m dy₀/dt = Q_gen,m + Q_perf,m + G_ms(y₁ - y₀)
-C_s dy₁/dt = Q_gen,s + Q_perf,s + G_ms(y₀ - y₁) + G_sl(y₂ - y₁) - Q_evap
-C_l dy₂/dt = G_sl(y₁ - y₂) + G_lk(y₃ - y₂)
-C_k dy₃/dt = G_lk(y₂ - y₃) - Q_amb
-```
-
-### 6-Node Model (Localized)
+### 6-Node Model (Localized Pathology) — Primary Model
 
 State vector: y = [T_m, T_si, T_sl, T_li, T_ll, T_k]ᵀ
 
@@ -221,6 +288,23 @@ C_li dy₃/dt = G_sl_int(y₁ - y₃) + G_lk_int(y₅ - y₃) + G_lat_l(y₄ - y
 C_ll dy₄/dt = G_sl_loc(y₂ - y₄) + G_lk_loc(y₅ - y₄) + G_lat_l(y₃ - y₄)
 
 C_k dy₅/dt = G_lk_int(y₃ - y₅) + G_lk_loc(y₄ - y₅) - Q_amb
+```
+
+Plus moisture film state equations (two additional states):
+```
+dM_film_si/dt = sweat_gen_si - sweat_evap_si
+dM_film_sl/dt = sweat_gen_sl - sweat_evap_sl
+```
+
+### 4-Node Model (Standard, No Localized Pathology)
+
+State vector: y = [T_m, T_s, T_l, T_k]ᵀ
+
+```
+C_m dy₀/dt = Q_gen,m + Q_perf,m + G_ms(y₁ - y₀)
+C_s dy₁/dt = Q_gen,s + Q_perf,s + G_ms(y₀ - y₁) + G_sl(y₂ - y₁) - Q_evap
+C_l dy₂/dt = G_sl(y₁ - y₂) + G_lk(y₃ - y₂)
+C_k dy₃/dt = G_lk(y₂ - y₃) - Q_amb
 ```
 
 ## Numerical Implementation
@@ -248,6 +332,7 @@ sol = solve_ivp(
 def ode_system(t, y):
     activity = activity_function(t)
     # Compute all heat rates at current state
+    # Update moisture film states
     # Return dy/dt
     return dydt
 ```
@@ -260,6 +345,11 @@ y0 = [T_initial] × N_nodes
 ```
 Default: T_initial = 32.5°C (typical resting skin temperature)
 
+Moisture films initialized to zero:
+```
+M_film_si = M_film_sl = 0.0
+```
+
 ### Activity Function
 
 Piecewise linear interpolation of protocol:
@@ -268,6 +358,12 @@ t_min = [0, 10, 20, 35]     # Protocol time points [min]
 A = [0, 0, 1, 0]            # Activity levels
 ```
 Linear interpolation gives A(t) for any t.
+
+Socket doffing protocol:
+```
+t_min = [0, 10, 15, 25]     # walk → doff → walk
+A = [0, 1, 0, 1]            # rest → walk → doff (rest) → walk
+```
 
 ## Dimensionless Groups
 

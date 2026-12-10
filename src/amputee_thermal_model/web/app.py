@@ -4,24 +4,20 @@ Flask web API for the amputee thermal model.
 Provides REST endpoints for dataset generation, simulation, and inference.
 """
 
-from flask import Flask, request, jsonify, send_file
-import numpy as np
-import pandas as pd
-import tempfile
 import os
 import threading
 import uuid
 from pathlib import Path
-from dataclasses import asdict
-from jsonschema import validate, ValidationError
 
-from ..data.generator import DatasetGenerator, DatasetConfig
-from ..data.features import get_feature_set, SENSOR_ONLY_FEATURES, LINER_ONLY_FEATURES
-from ..ml.classifier import ThermalClassifier, ModelConfig, HierarchicalClassifier
-from ..subjects.generator import VirtualSubjectGenerator, SubjectGenerationConfig
-from ..core.model import ThermalSimulator, SubjectSpec, create_default_simulator
-from ..core.parameters import ThermalParameters, Geometry, LinerSpec, LINER_LIBRARY, ActivityProfile
+import pandas as pd
+from flask import Flask, jsonify, request, send_file
+from jsonschema import ValidationError, validate
 
+from ..core.model import SubjectSpec, create_default_simulator
+from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
+from ..data.features import LINER_ONLY_FEATURES, SENSOR_ONLY_FEATURES, get_feature_set
+from ..data.generator import DatasetConfig, DatasetGenerator
+from ..ml.classifier import ThermalClassifier
 
 app = Flask(__name__)
 
@@ -37,21 +33,27 @@ GENERATE_SCHEMA = {
             "type": "array",
             "items": {"type": "number", "minimum": -20, "maximum": 50},
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 10,
         },
         "humidities": {
             "type": "array",
             "items": {"type": "number", "minimum": 0, "maximum": 1},
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 10,
         },
         "conditions": {
             "type": "array",
-            "items": {"type": "string", "enum": ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]},
+            "items": {
+                "type": "string",
+                "enum": ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"],
+            },
             "minItems": 1,
-            "maxItems": 4
+            "maxItems": 4,
         },
-        "activity": {"type": "string", "enum": ["rest_walk_rest", "continuous_walk", "intermittent"]},
+        "activity": {
+            "type": "string",
+            "enum": ["rest_walk_rest", "continuous_walk", "intermittent"],
+        },
         "t_eval_points": {"type": "integer", "minimum": 50, "maximum": 500},
         "seed": {"type": "integer", "minimum": 0, "maximum": 2**32 - 1},
         "export_parquet": {"type": "boolean"},
@@ -84,12 +86,7 @@ PREDICT_SCHEMA = {
     "type": "object",
     "properties": {
         "model_path": {"type": "string"},
-        "features": {
-            "anyOf": [
-                {"type": "object"},
-                {"type": "array", "items": {"type": "object"}}
-            ]
-        },
+        "features": {"anyOf": [{"type": "object"}, {"type": "array", "items": {"type": "object"}}]},
         "return_proba": {"type": "boolean"},
         "conformal_alpha": {"type": "number", "minimum": 0.01, "maximum": 0.5},
     },
@@ -164,7 +161,9 @@ def generate_dataset():
     n_per_condition = min(data.get("n_per_condition", 12), MAX_N_PER_CONDITION)
     ambient_temps = data.get("ambient_temps", [10, 20, 25, 30])
     humidities = data.get("humidities", [0.35, 0.60, 0.85])
-    conditions = data.get("conditions", ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"])
+    conditions = data.get(
+        "conditions", ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+    )
     activity = data.get("activity", "rest_walk_rest")
     t_eval_points = min(data.get("t_eval_points", 200), MAX_T_EVAL_POINTS)
     seed = data.get("seed", 42)
@@ -173,7 +172,12 @@ def generate_dataset():
     # Check total subjects limit
     total_subjects = n_per_condition * len(conditions)
     if total_subjects > MAX_TOTAL_SUBJECTS:
-        return jsonify({"error": f"Total subjects ({total_subjects}) exceeds limit ({MAX_TOTAL_SUBJECTS})"}), 400
+        return (
+            jsonify(
+                {"error": f"Total subjects ({total_subjects}) exceeds limit ({MAX_TOTAL_SUBJECTS})"}
+            ),
+            400,
+        )
 
     # Create job ID
     job_id = str(uuid.uuid4())
@@ -294,22 +298,24 @@ def simulate_subject():
         result = sim.simulate(spec)
 
         # Return key time series
-        return jsonify({
-            "subject_id": spec.subject_id,
-            "condition": spec.condition,
-            "time_min": result.time_min.tolist(),
-            "activity": result.activity.tolist(),
-            "T_muscle_c": result.T_muscle.tolist(),
-            "T_skin_intact_c": result.T_skin_intact.tolist(),
-            "T_skin_localized_c": result.T_skin_localized.tolist(),
-            "T_liner_intact_c": result.T_liner_intact.tolist(),
-            "T_liner_localized_c": result.T_liner_localized.tolist(),
-            "T_socket_c": result.T_socket.tolist(),
-            "T_skin_mean_c": result.mean_skin().tolist(),
-            "T_liner_mean_c": result.mean_liner().tolist(),
-            "hotspot_diff_c": result.hotspot_diff().tolist(),
-            "skin_liner_grad_c": result.skin_liner_grad().tolist(),
-        })
+        return jsonify(
+            {
+                "subject_id": spec.subject_id,
+                "condition": spec.condition,
+                "time_min": result.time_min.tolist(),
+                "activity": result.activity.tolist(),
+                "T_muscle_c": result.T_muscle.tolist(),
+                "T_skin_intact_c": result.T_skin_intact.tolist(),
+                "T_skin_localized_c": result.T_skin_localized.tolist(),
+                "T_liner_intact_c": result.T_liner_intact.tolist(),
+                "T_liner_localized_c": result.T_liner_localized.tolist(),
+                "T_socket_c": result.T_socket.tolist(),
+                "T_skin_mean_c": result.mean_skin().tolist(),
+                "T_liner_mean_c": result.mean_liner().tolist(),
+                "hotspot_diff_c": result.hotspot_diff().tolist(),
+                "skin_liner_grad_c": result.skin_liner_grad().tolist(),
+            }
+        )
 
     except Exception as e:
         return jsonify({"error": str(e)}), 400
@@ -348,15 +354,19 @@ def predict():
             return jsonify({"error": f"Missing features: {missing}"}), 400
 
         # Make predictions with optional probabilities and conformal sets
-        result = clf.predict(feat_df, feature_cols, return_proba=return_proba, conformal_alpha=conformal_alpha)
-        
+        result = clf.predict(
+            feat_df, feature_cols, return_proba=return_proba, conformal_alpha=conformal_alpha
+        )
+
         response = {"predictions": result[0].tolist()}
-        
+
         if return_proba:
             proba = result[1]
             response["probabilities"] = proba.tolist()
-            response["classes"] = clf.model.classes_.tolist() if hasattr(clf.model, "classes_") else []
-        
+            response["classes"] = (
+                clf.model.classes_.tolist() if hasattr(clf.model, "classes_") else []
+            )
+
         if conformal_alpha is not None:
             conformal_sets = result[-1]  # Last element is conformal sets
             response["conformal_sets"] = conformal_sets
@@ -385,39 +395,41 @@ def list_feature_sets():
 def calibrate_model():
     """Calibrate model probabilities using held-out data."""
     data = request.get_json() or {}
-    
+
     model_path = data.get("model_path", "./models")
     data_dir = data.get("data_dir", "./data")
     feature_set = data.get("feature_set", "sensor_only")
     method = data.get("method", "isotonic")
     cv_folds = data.get("cv_folds", 3)
-    
+
     try:
         # Load features
         feat_path = Path(data_dir) / f"features_{feature_set}.csv"
         if not feat_path.exists():
             return jsonify({"error": f"Feature file not found: {feat_path}"}), 404
-        
+
         feat_df = pd.read_csv(feat_path)
-        
+
         # Load classifier
         clf = ThermalClassifier.load(model_path)
         feature_cols = clf.feature_cols
-        
+
         # Calibrate
         clf.calibrate(feat_df, feature_cols, method=method, cv=cv_folds)
-        
+
         # Save calibrated model
         cal_path = Path(model_path) / "calibrated"
         clf.save(str(cal_path))
-        
-        return jsonify({
-            "status": "calibrated",
-            "method": method,
-            "cv_folds": cv_folds,
-            "saved_to": str(cal_path),
-        })
-    
+
+        return jsonify(
+            {
+                "status": "calibrated",
+                "method": method,
+                "cv_folds": cv_folds,
+                "saved_to": str(cal_path),
+            }
+        )
+
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
@@ -426,40 +438,44 @@ def calibrate_model():
 def compute_conformal():
     """Compute conformal prediction thresholds."""
     data = request.get_json() or {}
-    
+
     model_path = data.get("model_path", "./models")
     data_dir = data.get("data_dir", "./data")
     feature_set = data.get("feature_set", "sensor_only")
     calibration_fraction = data.get("calibration_fraction", 0.2)
     alpha = data.get("alpha", 0.1)
-    
+
     try:
         # Load features
         feat_path = Path(data_dir) / f"features_{feature_set}.csv"
         if not feat_path.exists():
             return jsonify({"error": f"Feature file not found: {feat_path}"}), 404
-        
+
         feat_df = pd.read_csv(feat_path)
-        
+
         # Load classifier
         clf = ThermalClassifier.load(model_path)
         feature_cols = clf.feature_cols
-        
+
         # Compute conformal scores
-        clf.compute_conformal_scores(feat_df, feature_cols, calibration_fraction=calibration_fraction)
+        clf.compute_conformal_scores(
+            feat_df, feature_cols, calibration_fraction=calibration_fraction
+        )
         threshold = clf.get_conformal_threshold(alpha)
-        
+
         # Save
         clf.save(model_path)
-        
-        return jsonify({
-            "status": "conformal_computed",
-            "alpha": alpha,
-            "threshold": threshold,
-            "coverage": 1 - alpha,
-            "calibration_samples": len(clf.conformal_scores),
-        })
-    
+
+        return jsonify(
+            {
+                "status": "conformal_computed",
+                "alpha": alpha,
+                "threshold": threshold,
+                "coverage": 1 - alpha,
+                "calibration_samples": len(clf.conformal_scores),
+            }
+        )
+
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
@@ -471,7 +487,7 @@ def download_file(job_id: str, file_type: str):
         return jsonify({"error": "Job not found or not completed"}), 404
 
     result = jobs[job_id]["result"]
-    
+
     if file_type == "timeseries":
         path = result["timeseries_path"]
     elif file_type == "features":
@@ -496,6 +512,7 @@ def download_file(job_id: str, file_type: str):
 def main():
     """Entry point for web server."""
     import click
+
     click.echo("Starting Amputee Thermal Model Web API on 127.0.0.1:5000...")
     app.run(host="127.0.0.1", port=5000, debug=False)
 

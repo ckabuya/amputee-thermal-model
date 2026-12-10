@@ -5,10 +5,11 @@ Converts simulation time-series into run-level features for ML,
 including basic summary features and trajectory/dynamic features.
 """
 
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass
-from typing import List, Dict, Optional, Tuple, Any
 from scipy.signal import savgol_filter
 
 from ..core.model import SimulationResult

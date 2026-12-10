@@ -6,25 +6,20 @@ and validation against literature data.
 """
 
 from dataclasses import dataclass
-from typing import List, Dict
-from ..core.parameters import (
-    ThermalParameters,
-    Geometry,
-    LinerSpec,
-    LINER_LIBRARY,
-    ActivityProfile,
-)
+
 from ..core.model import SubjectSpec
+from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
 
 
 @dataclass
 class BenchmarkProfile:
     """A predefined profile matching a literature benchmark."""
+
     name: str
     description: str
     reference: str
     subject: SubjectSpec
-    target_temperatures: Dict[str, float]  # Expected temperatures at key time points
+    target_temperatures: dict[str, float]  # Expected temperatures at key time points
 
 
 # Mathur et al. (2016) - Strathclyde dataset profiles
@@ -132,6 +127,6 @@ def get_benchmark(name: str) -> BenchmarkProfile:
     return BENCHMARK_BY_NAME[name]
 
 
-def list_benchmarks() -> List[str]:
+def list_benchmarks() -> list[str]:
     """List all available benchmark profiles."""
     return list(BENCHMARK_BY_NAME.keys())

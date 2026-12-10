@@ -1,0 +1,129 @@
+# Limitations & Known Simplifications
+
+Being clear-eyed about limitations is one of the best things a model author can do—reviewers respect authors who state boundaries upfront, and knowing the weak spots tells you exactly where not to overclaim.
+
+---
+
+## 1. Physics & Physiological Simplifications
+
+### 1-D Concentric Cylinder Geometry (No Proximal–Distal Gradient or Bony Prominences)
+
+Real transtibial residual limbs are tapered (conical/frustum-shaped) and irregular, with thin soft tissue over the tibial crest, fibular head, and distal end—the exact spots where pressure and shear ulcers actually form.
+
+Because our cylinder has uniform radial thickness along its length, it cannot capture proximal-to-distal temperature gradients (which Klute et al., 2014 observed) or focal pressure-induced ischemia over bony landmarks.
+
+> **Note:** The model *does* include a `distal_taper_ratio` parameter for frustum geometry, but this applies only to the outer socket radius. The internal muscle/skin/liner layers remain concentric cylinders of uniform thickness.
+
+### Simplified Pennes Perfusion & Fixed Core Temperature (37 °C)
+
+Standard Pennes perfusion assumes blood enters tissue at systemic core temperature (37 °C), ignoring counter-current heat exchange between major arteries and veins in the lower leg (where arterial blood arrives cooler than 37 °C).
+
+As we noticed during calibration, simply multiplying $\omega$ down (`perfusion_scale = 0.4–0.6`) reduces heat inflow from 37 °C blood, making `diabetic_vascular` limbs look cooler rather than modeling impaired vasodilation/heat clearance during thermal stress.
+
+The model also omits:
+- **Thermoregulatory vasodilation** ($\omega(T)$ increasing dynamically as skin warms)
+- **Arteriovenous anastomoses (AVAs)** in peripheral skin
+- Dynamic blood flow redistribution during exercise
+
+> **Current workaround:** `t_arterial = 35 °C` (set in `ThermalParameters`) approximates counter-current cooling, but perfusion remains a static scalar.
+
+### No Mechanical Friction / Shear Heating
+
+Inside a prosthetic socket, walking generates heat not only from muscle metabolism, but also from **frictional shear and pistoning** between the skin, liner, and socket—especially when socket fit is poor. Right now, mechanical friction is lumped into `q_walk_muscle_vol` rather than applied at the skin–liner interface.
+
+### Stateless Humidity / Moisture Model (No Sweat Accumulation)
+
+Relative humidity (RH) acts as an instantaneous damping factor $(1 - \text{RH})$, without tracking trapped sweat volume inside a sealed liner over time. In reality, a sealed silicone liner quickly reaches ~100% microclimate humidity, and trapped liquid sweat changes contact thermal conductivity and skin maceration risk.
+
+> **Current workaround:** The solver includes a moisture film state variable (`M_film_intact`, `M_film_loc`) that accumulates sweat and limits evaporation, but the ambient RH boundary condition remains an instantaneous clamp.
+
+### Constant Initial Conditions
+
+Initializing every run near fixed starting temperatures (e.g., `32.5 °C` skin) ignores pre-donning acclimation—in real life, a limb after sitting in a `10 °C` room starts cooler than after sitting in a `30 °C` room.
+
+---
+
+## 2. Clinical & Pathological Realism Gaps
+
+### Single-Label Conditions (No Comorbidities)
+
+Real patients frequently have **overlapping conditions**—for example, a diabetic amputee with *both* reduced perfusion *and* a localized pre-ulcer hotspot or poor socket fit. Separating classes into mutually exclusive buckets (`diabetic_vascular` vs. `pre_ulcer_hotspot` vs. `ulcer_wound`) simplifies classification artificially.
+
+The `VirtualSubjectGenerator` produces one condition per subject; multi-label cohorts are not yet supported.
+
+### Heuristic Pathology Parameters
+
+While healthy tissue and liner conductivities ($k, \rho, c_p$) come from solid experimental literature (IT'IS Foundation, Klute et al.), the pathology multipliers (`q_loc_extra_w`, `loc_gap_resistance`, `loc_moisture_boost`) are physically motivated engineering estimates rather than values directly measured from ulcerated residual limbs.
+
+| Parameter | Source |
+|-----------|--------|
+| `q_loc_extra_w` | Engineering estimate: localized metabolic + inflammatory heat |
+| `loc_gap_resistance` | Air-gap model: gap_thickness / k_air |
+| `loc_moisture_boost` | Heuristic: increased local sweating at hotspot |
+
+### Short, Single-Bout Protocol (35 min)
+
+The default rest–walk–rest protocol matches Mathur et al. (2016), which is great for calibration, but real prosthesis users wear sockets for **8–14 hours** with irregular walking bursts, sitting, standing, and occasional socket doffing.
+
+> **Available extension:** `ActivityProfile` supports arbitrary piecewise-constant profiles, and `ThermalParameters.doff_min` / `doff_interval` model periodic socket removal, but long-duration validation data is not available.
+
+---
+
+## 3. Machine Learning & Validation Weaknesses
+
+### Circularity Risk in Synthetic-Only ML Evaluation
+
+Because the classifier is trained and tested on data generated by the same ODE equations, high accuracy (~92%) proves the ML model can invert our physics equations—it does **not** yet prove the classifier will achieve 92% on real patient thermistor data.
+
+> **Mitigation:** Domain-shift tests (`validate-shift`) and unseen liner generalization (`validate-liner`) probe robustness, but real-world validation requires clinical deployment data.
+
+### Thin Calibration Dataset
+
+Public calibration data (Mathur et al., 2016) covers only **2 subjects** at `10 °C` and `25 °C`. Fitting 3 parameters (`h_base`, `q_walk`, `perfusion_scale`) to 2 subjects carries a risk of overfitting individual physiology.
+
+| Benchmark | Subjects | Conditions |
+|-----------|----------|------------|
+| Mathur 2016 | 2 (Subject 1 & 2) | 10 °C, 25 °C ambient |
+| Klute 2014 | 1 (group average) | 20 °C ambient |
+
+### Noise Model Is Pure White Gaussian Noise
+
+Real wearable thermistors suffer from:
+- **Calibration offset/drift** (systematic bias over hours)
+- **Motion artifacts** during heel strike (transient spikes)
+- **Thermal contact loss** when the liner shifts (dropouts)
+- **Quantization/sampling jitter** (ADC resolution, BLE packet loss)
+
+The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropout and Gaussian noise, but does not model drift, motion artifacts, or contact loss.
+
+---
+
+## 4. Geometry & Boundary Condition Gaps
+
+| Gap | Impact | Planned Improvement |
+|-----|--------|---------------------|
+| No explicit bone geometry | Cannot model tibial crest hotspot | Add low-conductivity bone core + thin soft-tissue layer |
+| Uniform socket thickness | Ignores socket wall variation (e.g., thicker at brim) | Frustum socket with variable thickness |
+| No soft tissue compression | Contact resistance constant; ignores pressure-dependent $R_c$ | Pressure-dependent contact conductance |
+| No residual limb volume fluctuation | Daily volume change alters fit/gap | Time-varying `interface_gap_resistance` |
+
+---
+
+## 5. What This Model *Can* Reliably Do
+
+Despite the limitations above, the model is useful for:
+
+- **Relative design comparisons**: Liner A vs. Liner B, tight fit vs. 1 mm gap — because systematic errors cancel
+- **Sensor placement studies**: Which thermal features (spatial differential, ramp rate, recovery slope) carry discriminative signal
+- **Protocol sensitivity analysis**: How much does 10 min vs. 20 min walk change peak temperature?
+- **Virtual cohort generation**: Rapidly explore parameter space for power analysis before clinical trials
+- **Physics-informed ML feature engineering**: The feature extractor codifies domain knowledge (gradients, differentials, ramp rates) that transfer to real data
+
+---
+
+## References
+
+- Mathur, M. et al. (2016). *Residual limb skin temperature during prosthetic socket use*. J Rehabil Res Dev.
+- Klute, G. K. et al. (2014). *Thermal dynamics of prosthetic sockets*. J Biomech Eng.
+- IT'IS Foundation Database for Thermal and Electromagnetic Parameters of Biological Tissues.
+- Pennes, H. H. (1948). *Analysis of tissue and arterial blood temperatures in the resting human forearm*. J Appl Physiol.

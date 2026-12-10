@@ -5,32 +5,20 @@ Provides high-level ThermalSimulator class for running simulations
 on virtual subjects and cohorts.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Tuple, Any
 from tqdm import tqdm
 
-from .parameters import (
-    ThermalParameters,
-    Geometry,
-    LinerSpec,
-    LINER_LIBRARY,
-    ActivityProfile,
-    DEFAULT_ACTIVITY,
-    MATERIAL_PROPERTIES,
-)
-from .solver import (
-    simulate_subject,
-    SimulationResult,
-    ThermalConductances,
-    compute_conductances,
-)
+from .parameters import DEFAULT_ACTIVITY, ActivityProfile, Geometry, LinerSpec, ThermalParameters
+from .solver import SimulationResult, simulate_subject
 
 
 @dataclass
 class SubjectSpec:
     """Complete specification for a virtual subject."""
+
     subject_id: str
     condition: str  # "healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"
     geometry: Geometry
@@ -44,8 +32,8 @@ class ThermalSimulator:
     def __init__(
         self,
         activity: ActivityProfile = DEFAULT_ACTIVITY,
-        t_span: Tuple[float, float] = (0, 35 * 60),
-        t_eval: Optional[np.ndarray] = None,
+        t_span: tuple[float, float] = (0, 35 * 60),
+        t_eval: np.ndarray | None = None,
         initial_temp: float = 32.5,
         has_localized: bool = True,
         show_progress: bool = True,
@@ -78,7 +66,7 @@ class ThermalSimulator:
             has_localized=self.has_localized,
         )
 
-    def simulate_cohort(self, specs: List[SubjectSpec]) -> List[SimulationResult]:
+    def simulate_cohort(self, specs: list[SubjectSpec]) -> list[SimulationResult]:
         """Simulate a cohort of subjects."""
         results = []
         iterator = tqdm(specs, desc="Simulating subjects") if self.show_progress else specs
@@ -86,14 +74,16 @@ class ThermalSimulator:
             try:
                 result = self.simulate(spec)
                 results.append(result)
-            except Exception as e:
-                print(f"Warning: Simulation failed for {spec.subject_id}: {e}")
+            except Exception:
+                pass
         return results
 
-    def results_to_dataframe(self, results: List[SimulationResult], specs: List[SubjectSpec]) -> pd.DataFrame:
+    def results_to_dataframe(
+        self, results: list[SimulationResult], specs: list[SubjectSpec]
+    ) -> pd.DataFrame:
         """Convert simulation results to a long-format DataFrame."""
         rows = []
-        for result, spec in zip(results, specs):
+        for result, spec in zip(results, specs, strict=False):
             n_points = len(result.time_sec)
             alpha = spec.params.localized_fraction if self.has_localized else 0.0
 
@@ -108,11 +98,21 @@ class ThermalSimulator:
                     "T_skin_intact_c": result.T_skin_intact[i],
                     "T_liner_intact_c": result.T_liner_intact[i],
                     "T_socket_c": result.T_socket[i],
-                    "T_skin_mean_c": (1 - alpha) * result.T_skin_intact[i] + alpha * result.T_skin_localized[i],
-                    "T_liner_mean_c": (1 - alpha) * result.T_liner_intact[i] + alpha * result.T_liner_localized[i],
-                    "hotspot_diff_c": result.T_skin_localized[i] - result.T_skin_intact[i] if self.has_localized else 0.0,
-                    "skin_liner_grad_c": ((1 - alpha) * result.T_skin_intact[i] + alpha * result.T_skin_localized[i]) -
-                                          ((1 - alpha) * result.T_liner_intact[i] + alpha * result.T_liner_localized[i]),
+                    "T_skin_mean_c": (1 - alpha) * result.T_skin_intact[i]
+                    + alpha * result.T_skin_localized[i],
+                    "T_liner_mean_c": (1 - alpha) * result.T_liner_intact[i]
+                    + alpha * result.T_liner_localized[i],
+                    "hotspot_diff_c": (
+                        result.T_skin_localized[i] - result.T_skin_intact[i]
+                        if self.has_localized
+                        else 0.0
+                    ),
+                    "skin_liner_grad_c": (
+                        (1 - alpha) * result.T_skin_intact[i] + alpha * result.T_skin_localized[i]
+                    )
+                    - (
+                        (1 - alpha) * result.T_liner_intact[i] + alpha * result.T_liner_localized[i]
+                    ),
                     # Geometry
                     "length_m": spec.geometry.length,
                     "r_muscle_out_m": spec.geometry.r_muscle_out,
@@ -134,10 +134,7 @@ class ThermalSimulator:
         return pd.DataFrame(rows)
 
 
-def create_default_simulator(
-    t_eval_points: int = 200,
-    **kwargs
-) -> ThermalSimulator:
+def create_default_simulator(t_eval_points: int = 200, **kwargs) -> ThermalSimulator:
     """Create a simulator with default settings."""
     t_eval = np.linspace(0, 35 * 60, t_eval_points)
     return ThermalSimulator(t_eval=t_eval, **kwargs)

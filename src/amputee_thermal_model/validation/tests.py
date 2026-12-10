@@ -5,40 +5,32 @@ Includes numerical verification, physical boundary checks,
 and ML pipeline sanity tests.
 """
 
-import numpy as np
-import pandas as pd
 from dataclasses import dataclass
-from typing import Dict, Any, List, Tuple
-from scipy.integrate import solve_ivp
+from typing import Any
 
-from ..core.parameters import (
-    ThermalParameters,
-    Geometry,
-    LinerSpec,
-    LINER_LIBRARY,
-    ActivityProfile,
-    DEFAULT_ACTIVITY,
-    MATERIAL_PROPERTIES,
+import numpy as np
+
+from ..core.model import SubjectSpec, ThermalSimulator
+from ..core.parameters import LINER_LIBRARY, Geometry, LinerSpec, ThermalParameters
+from ..core.solver import compute_conductances
+from ..data.features import get_feature_set
+from ..data.generator import DatasetConfig, DatasetGenerator
+from ..ml.classifier import (
+    ModelConfig,
+    ThermalClassifier,
+    group_cross_validate,
+    permutation_baseline,
+    prepare_data,
 )
-from ..core.solver import (
-    simulate_subject,
-    compute_conductances,
-    create_ode_system,
-    ThermalConductances,
-)
-from ..core.model import SubjectSpec, ThermalSimulator, create_default_simulator
-from ..subjects.generator import VirtualSubjectGenerator
-from ..data.generator import DatasetGenerator, DatasetConfig
-from ..data.features import FeatureExtractor, get_feature_set
-from ..ml.classifier import ThermalClassifier, ModelConfig, prepare_data, group_cross_validate, permutation_baseline
 
 
 @dataclass
 class ValidationResult:
     """Result of a validation test."""
+
     name: str
     passed: bool
-    details: Dict[str, Any]
+    details: dict[str, Any]
     message: str = ""
 
 
@@ -134,9 +126,8 @@ def test_isolated_energy_conservation() -> ValidationResult:
 
     # Run simulation with DIFFERENT initial temperatures for each node
     # to verify conduction equalizes them
-    initial_temps = [37.0, 32.0, 32.0, 30.0, 30.0, 25.0]  # Muscle, skin_intact, skin_loc, liner_intact, liner_loc, socket
     sim = ThermalSimulator(t_eval=np.linspace(0, 600, 100), initial_temp=32.5)
-    
+
     # We need to manually set initial conditions - modify the solver call
     # For now, use the fact that the ODE should conserve energy even with uniform initial temps
     # The key test is energy conservation (rel_change ~ 0)
@@ -152,12 +143,14 @@ def test_isolated_energy_conservation() -> ValidationResult:
     C_ll = conductances.C_liner_loc
     C_k = conductances.C_socket
 
-    E_total = (C_m * result.T_muscle +
-               C_si * result.T_skin_intact +
-               C_sl * result.T_skin_localized +
-               C_li * result.T_liner_intact +
-               C_ll * result.T_liner_localized +
-               C_k * result.T_socket)
+    E_total = (
+        C_m * result.T_muscle
+        + C_si * result.T_skin_intact
+        + C_sl * result.T_skin_localized
+        + C_li * result.T_liner_intact
+        + C_ll * result.T_liner_localized
+        + C_k * result.T_socket
+    )
 
     # Relative change in total energy
     rel_change = (E_total[-1] - E_total[0]) / E_total[0]
@@ -205,8 +198,8 @@ def test_ambient_monotonicity() -> ValidationResult:
         socket_ends.append(result.T_socket[-1])
 
     # Check monotonicity
-    skin_mono = all(skin_ends[i] <= skin_ends[i+1] for i in range(len(skin_ends)-1))
-    socket_mono = all(socket_ends[i] <= socket_ends[i+1] for i in range(len(socket_ends)-1))
+    skin_mono = all(skin_ends[i] <= skin_ends[i + 1] for i in range(len(skin_ends) - 1))
+    socket_mono = all(socket_ends[i] <= socket_ends[i + 1] for i in range(len(socket_ends) - 1))
 
     passed = skin_mono and socket_mono
 
@@ -254,7 +247,7 @@ def test_rh_effect_on_evaporation() -> ValidationResult:
         skin_maxes.append(np.max(result.T_skin_intact))
 
     # Higher RH -> less evaporation -> higher skin temp
-    rh_mono = all(skin_maxes[i] <= skin_maxes[i+1] for i in range(len(skin_maxes)-1))
+    rh_mono = all(skin_maxes[i] <= skin_maxes[i + 1] for i in range(len(skin_maxes) - 1))
 
     passed = rh_mono
 
@@ -359,11 +352,13 @@ def test_feature_table_integrity() -> ValidationResult:
     # Expected: 2 conditions * 2 subjects * 2 temps * 1 humidity = 8 runs
     expected_runs = 8
 
-    passed = (n_subjects == 4 and
-              n_runs == expected_runs and
-              not has_nans and
-              "condition" in feat_df.columns and
-              "subject_id" in feat_df.columns)
+    passed = (
+        n_subjects == 4
+        and n_runs == expected_runs
+        and not has_nans
+        and "condition" in feat_df.columns
+        and "subject_id" in feat_df.columns
+    )
 
     return ValidationResult(
         name="feature_table_integrity",
@@ -500,7 +495,7 @@ def test_no_nan_inf_in_timeseries() -> ValidationResult:
     )
 
 
-def run_all_validations() -> Dict[str, Any]:
+def run_all_validations() -> dict[str, Any]:
     """Run all validation tests and return results."""
     tests = [
         test_solver_convergence,
@@ -523,21 +518,17 @@ def run_all_validations() -> Dict[str, Any]:
                 "details": result.details,
                 "message": result.message,
             }
-            print(f"  {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.message}")
         except Exception as e:
             results[test_fn.__name__] = {
                 "passed": False,
                 "details": {},
                 "message": f"Test failed with exception: {e}",
             }
-            print(f"  {test_fn.__name__}: FAIL - Exception: {e}")
 
     return results
 
 
 if __name__ == "__main__":
-    print("Running validation tests...")
     results = run_all_validations()
     passed = sum(1 for r in results.values() if r["passed"])
     total = len(results)
-    print(f"\nSummary: {passed}/{total} tests passed")

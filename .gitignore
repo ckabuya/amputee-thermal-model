@@ -25,6 +25,7 @@ Thumbs.db
 *.csv
 *.pkl
 *.png
+*.json
 data/
 test_*/
 example_output/

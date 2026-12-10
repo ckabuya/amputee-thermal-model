@@ -141,11 +141,11 @@
     "details": {
       "cv_accuracy": 0.7222222222222222,
       "cv_std": 0.039283710065919325,
-      "perm_mean": 0.19861111111111113,
-      "perm_std": 0.1115529409830835,
-      "margin": 0.523611111111111
+      "perm_mean": 0.22222222222222224,
+      "perm_std": 0.10053867261585477,
+      "margin": 0.5
     },
-    "message": "CV: 0.722, Perm: 0.199, Margin: 0.524 (PASS)"
+    "message": "CV: 0.722, Perm: 0.222, Margin: 0.500 (PASS)"
   },
   "unseen_climate_shift": {
     "passed": "True",

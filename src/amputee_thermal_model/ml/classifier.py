@@ -5,53 +5,51 @@ Implements Random Forest, Gradient Boosting, and HistGradientBoosting
 with GroupKFold cross-validation for subject-independent evaluation.
 """
 
+from dataclasses import dataclass
+from pathlib import Path
+
+import joblib
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Any, Union
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, HistGradientBoostingClassifier
-from sklearn.model_selection import GroupKFold, cross_val_predict
-from sklearn.metrics import (
-    accuracy_score,
-    f1_score,
-    precision_score,
-    recall_score,
-    classification_report,
-    confusion_matrix,
-    brier_score_loss,
-)
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import Pipeline
 from sklearn.calibration import CalibratedClassifierCV
-import joblib
-from pathlib import Path
+from sklearn.ensemble import (
+    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+)
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.model_selection import GroupKFold, cross_val_predict
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 @dataclass
 class CVResults:
     """Cross-validation results."""
+
     accuracy: float
     accuracy_std: float
     macro_f1: float
     weighted_f1: float
-    per_class_precision: Dict[str, float]
-    per_class_recall: Dict[str, float]
-    per_class_f1: Dict[str, float]
-    per_class_support: Dict[str, int]
-    fold_accuracies: List[float]
+    per_class_precision: dict[str, float]
+    per_class_recall: dict[str, float]
+    per_class_f1: dict[str, float]
+    per_class_support: dict[str, int]
+    fold_accuracies: list[float]
     y_true: np.ndarray
     y_pred: np.ndarray
     groups: np.ndarray
-    feature_importances: Optional[np.ndarray] = None
-    feature_names: Optional[List[str]] = None
+    feature_importances: np.ndarray | None = None
+    feature_names: list[str] | None = None
 
 
 @dataclass
 class ModelConfig:
     """Configuration for ML models."""
+
     model_type: str = "rf"  # "rf", "gb", "histgb"
     n_estimators: int = 300
-    max_depth: Optional[int] = None
+    max_depth: int | None = None
     min_samples_split: int = 5
     min_samples_leaf: int = 2
     max_features: str = "sqrt"
@@ -101,10 +99,10 @@ def create_model(config: ModelConfig):
 
 def prepare_data(
     features_df: pd.DataFrame,
-    feature_cols: List[str],
+    feature_cols: list[str],
     target_col: str = "condition",
     group_col: str = "subject_id",
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Prepare X, y, groups from features DataFrame."""
     # Remove rows with NaN in feature columns
     df_clean = features_df.dropna(subset=feature_cols + [target_col, group_col])
@@ -121,17 +119,19 @@ def group_cross_validate(
     y: np.ndarray,
     groups: np.ndarray,
     model_config: ModelConfig,
-    feature_names: Optional[List[str]] = None,
+    feature_names: list[str] | None = None,
 ) -> CVResults:
     """Perform GroupKFold cross-validation."""
     cv = GroupKFold(n_splits=model_config.n_splits)
 
     # Create pipeline with optional scaling
     if model_config.scale_features:
-        pipeline = Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", create_model(model_config)),
-        ])
+        pipeline = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                ("model", create_model(model_config)),
+            ]
+        )
     else:
         pipeline = create_model(model_config)
 
@@ -157,10 +157,10 @@ def group_cross_validate(
     f1 = f1_score(y, y_pred, average=None, zero_division=0)
     support = np.bincount([np.where(classes == c)[0][0] for c in y])
 
-    per_class_precision = dict(zip(classes, precision))
-    per_class_recall = dict(zip(classes, recall))
-    per_class_f1 = dict(zip(classes, f1))
-    per_class_support = dict(zip(classes, support))
+    per_class_precision = dict(zip(classes, precision, strict=False))
+    per_class_recall = dict(zip(classes, recall, strict=False))
+    per_class_f1 = dict(zip(classes, f1, strict=False))
+    per_class_support = dict(zip(classes, support, strict=False))
 
     # Feature importances (fit on full data)
     pipeline.fit(X, y)
@@ -196,7 +196,7 @@ def permutation_baseline(
     groups: np.ndarray,
     model_config: ModelConfig,
     n_permutations: int = 100,
-) -> Tuple[float, float]:
+) -> tuple[float, float]:
     """Compute permutation baseline accuracy."""
     cv = GroupKFold(n_splits=model_config.n_splits)
     model = create_model(model_config)
@@ -219,10 +219,11 @@ class HierarchicalClassifier:
     Stage 2a: Healthy vs Diabetic_vascular (within diffuse)
     Stage 2b: Pre_ulcer_hotspot vs Ulcer_wound (within localized)
     """
+
     stage1_config: ModelConfig
     stage2a_config: ModelConfig
     stage2b_config: ModelConfig
-    feature_cols: List[str]
+    feature_cols: list[str]
 
     def __post_init__(self):
         self.stage1_model = None
@@ -238,10 +239,9 @@ class HierarchicalClassifier:
     ):
         """Split data for hierarchical stages."""
         # Stage 1 labels
-        y_stage1 = np.array([
-            "diffuse" if c in ["healthy", "diabetic_vascular"] else "localized"
-            for c in y
-        ])
+        y_stage1 = np.array(
+            ["diffuse" if c in ["healthy", "diabetic_vascular"] else "localized" for c in y]
+        )
 
         # Stage 2a: diffuse only
         diffuse_mask = np.isin(y, ["healthy", "diabetic_vascular"])
@@ -336,10 +336,10 @@ class HierarchicalClassifier:
             accuracy_std=np.std(fold_accuracies),
             macro_f1=macro_f1,
             weighted_f1=weighted_f1,
-            per_class_precision=dict(zip(classes, precision)),
-            per_class_recall=dict(zip(classes, recall)),
-            per_class_f1=dict(zip(classes, f1)),
-            per_class_support=dict(zip(classes, support)),
+            per_class_precision=dict(zip(classes, precision, strict=False)),
+            per_class_recall=dict(zip(classes, recall, strict=False)),
+            per_class_f1=dict(zip(classes, f1, strict=False)),
+            per_class_support=dict(zip(classes, support, strict=False)),
             fold_accuracies=fold_accuracies,
             y_true=y,
             y_pred=y_pred_all,
@@ -356,11 +356,26 @@ class HierarchicalClassifier:
             joblib.dump(self.stage2b_model, Path(path) / "stage2b_model.pkl")
 
     @classmethod
-    def load(cls, path: str, stage1_config: ModelConfig, stage2a_config: ModelConfig, stage2b_config: ModelConfig, feature_cols: List[str]):
+    def load(
+        cls,
+        path: str,
+        stage1_config: ModelConfig,
+        stage2a_config: ModelConfig,
+        stage2b_config: ModelConfig,
+        feature_cols: list[str],
+    ):
         """Load model from disk."""
         stage1_model = joblib.load(Path(path) / "stage1_model.pkl")
-        stage2a_model = joblib.load(Path(path) / "stage2a_model.pkl") if (Path(path) / "stage2a_model.pkl").exists() else None
-        stage2b_model = joblib.load(Path(path) / "stage2b_model.pkl") if (Path(path) / "stage2b_model.pkl").exists() else None
+        stage2a_model = (
+            joblib.load(Path(path) / "stage2a_model.pkl")
+            if (Path(path) / "stage2a_model.pkl").exists()
+            else None
+        )
+        stage2b_model = (
+            joblib.load(Path(path) / "stage2b_model.pkl")
+            if (Path(path) / "stage2b_model.pkl").exists()
+            else None
+        )
 
         clf = cls(stage1_config, stage2a_config, stage2b_config, feature_cols)
         clf.stage1_model = stage1_model
@@ -372,28 +387,30 @@ class HierarchicalClassifier:
 class ThermalClassifier:
     """High-level interface for training and evaluating thermal classifiers."""
 
-    def __init__(self, model_config: Optional[ModelConfig] = None):
+    def __init__(self, model_config: ModelConfig | None = None):
         self.config = model_config or ModelConfig()
         self.model = None
         self.calibrated_model = None
         self.conformal_scores = None
         self.conformal_threshold = None
-        self.results: Optional[CVResults] = None
-        self.feature_cols: Optional[List[str]] = None
+        self.results: CVResults | None = None
+        self.feature_cols: list[str] | None = None
         self.target_col: str = "condition"
         self.group_col: str = "subject_id"
 
     def cross_validate(
         self,
         features_df: pd.DataFrame,
-        feature_cols: Optional[List[str]] = None,
+        feature_cols: list[str] | None = None,
         target_col: str = "condition",
         group_col: str = "subject_id",
         compute_permutation: bool = True,
     ) -> CVResults:
         """Run cross-validation on features."""
         if feature_cols is None:
-            feature_cols = [c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]]
+            feature_cols = [
+                c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]
+            ]
 
         self.feature_cols = feature_cols
         self.target_col = target_col
@@ -404,16 +421,15 @@ class ThermalClassifier:
 
         if compute_permutation:
             perm_mean, perm_std = permutation_baseline(X, y, groups, self.config)
-            print(f"Permutation baseline: {perm_mean:.4f} ± {perm_std:.4f}")
 
         return self.results
 
     def train_full(
         self,
         features_df: pd.DataFrame,
-        feature_cols: Optional[List[str]] = None,
-        target_col: Optional[str] = None,
-        group_col: Optional[str] = None,
+        feature_cols: list[str] | None = None,
+        target_col: str | None = None,
+        group_col: str | None = None,
     ):
         """Train on full dataset.
 
@@ -425,16 +441,24 @@ class ThermalClassifier:
         if feature_cols is None:
             feature_cols = self.feature_cols
         if feature_cols is None:
-            feature_cols = [c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]]
+            feature_cols = [
+                c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]
+            ]
         self.feature_cols = feature_cols
 
         X, y, _ = prepare_data(features_df, feature_cols, target_col, group_col)
         self.model = create_model(self.config)
         self.model.fit(X, y)
 
-    def calibrate(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, method: str = "isotonic", cv: int = 3):
+    def calibrate(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        method: str = "isotonic",
+        cv: int = 3,
+    ):
         """Calibrate classifier probabilities using CalibratedClassifierCV.
-        
+
         Args:
             features_df: DataFrame with features
             feature_cols: Feature column names
@@ -443,27 +467,31 @@ class ThermalClassifier:
         """
         if self.model is None:
             self.train_full(features_df, feature_cols)
-        
+
         if feature_cols is None:
             feature_cols = self.feature_cols
-        
+
         X, y, _ = prepare_data(features_df, feature_cols)
-        
+
         self.calibrated_model = CalibratedClassifierCV(
             self.model, method=method, cv=cv, ensemble=True
         )
         self.calibrated_model.fit(X, y)
-        
-        print(f"Calibration complete using {method} method with {cv}-fold CV")
+
         return self
 
-    def compute_conformal_scores(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, 
-                                 calibration_fraction: float = 0.2, random_state: int = 42):
+    def compute_conformal_scores(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        calibration_fraction: float = 0.2,
+        random_state: int = 42,
+    ):
         """Compute conformal prediction scores for rejection thresholds.
-        
-        Uses split conformal prediction: trains on (1-alpha) fraction, 
+
+        Uses split conformal prediction: trains on (1-alpha) fraction,
         computes non-conformity scores on calibration set.
-        
+
         Args:
             features_df: DataFrame with features
             feature_cols: Feature column names
@@ -472,9 +500,9 @@ class ThermalClassifier:
         """
         if feature_cols is None:
             feature_cols = self.feature_cols
-        
+
         X, y, groups = prepare_data(features_df, feature_cols)
-        
+
         # Split by subject groups to avoid leakage
         unique_groups = np.unique(groups)
         np.random.seed(random_state)
@@ -482,62 +510,69 @@ class ThermalClassifier:
         cal_groups = np.random.choice(unique_groups, size=n_cal, replace=False)
         cal_mask = np.isin(groups, cal_groups)
         train_mask = ~cal_mask
-        
+
         # Train on train split
         X_train, y_train = X[train_mask], y[train_mask]
         X_cal, y_cal = X[cal_mask], y[cal_mask]
-        
+
         # Train model
         model = create_model(self.config)
         model.fit(X_train, y_train)
-        
+
         # Get predicted probabilities on calibration set
         if hasattr(model, "predict_proba"):
             proba = model.predict_proba(X_cal)
         else:
             # For models without predict_proba, use decision function
-            from sklearn.preprocessing import label_binarize
             decision = model.decision_function(X_cal)
             # Convert to pseudo-probabilities
             from scipy.special import softmax
+
             proba = softmax(decision, axis=1)
-        
+
         # Non-conformity score: 1 - probability of true class
         class_to_idx = {c: i for i, c in enumerate(model.classes_)}
         true_class_proba = np.array([proba[i, class_to_idx[y_cal[i]]] for i in range(len(y_cal))])
         self.conformal_scores = 1.0 - true_class_proba
-        
-        print(f"Conformal scores computed on {len(y_cal)} calibration samples")
+
         return self.conformal_scores
 
     def get_conformal_threshold(self, alpha: float = 0.1) -> float:
         """Get conformal prediction threshold for desired miscoverage rate.
-        
+
         Args:
             alpha: Desired miscoverage rate (e.g., 0.1 for 90% coverage)
-            
+
         Returns:
             Threshold on non-conformity score (1 - p_true)
         """
         if self.conformal_scores is None:
             raise ValueError("Call compute_conformal_scores() first")
-        
-        # (1 - alpha) * (1 + 1/n) quantile for finite sample correction
+
+        # Standard split conformal finite-sample correction:
+        # quantile_level = ceil((n+1)*(1-alpha)) / n
         n = len(self.conformal_scores)
-        quantile_level = (1 - alpha) * (1 + 1 / n)
+        quantile_level = np.ceil((n + 1) * (1 - alpha)) / n
+        # Clamp to [0, 1] for safety
+        quantile_level = np.clip(quantile_level, 0.0, 1.0)
         self.conformal_threshold = np.quantile(self.conformal_scores, quantile_level)
         return self.conformal_threshold
 
-    def predict(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None, 
-                return_proba: bool = False, conformal_alpha: Optional[float] = None) -> Union[np.ndarray, Tuple]:
+    def predict(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: list[str] | None = None,
+        return_proba: bool = False,
+        conformal_alpha: float | None = None,
+    ) -> np.ndarray | tuple:
         """Make predictions on new data.
-        
+
         Args:
             features_df: DataFrame with features
             feature_cols: Feature column names
             return_proba: If True, return probabilities (requires calibrated model)
             conformal_alpha: If set, return conformal prediction sets with this miscoverage rate
-            
+
         Returns:
             Predictions (and optionally probabilities, conformal sets)
         """
@@ -549,43 +584,53 @@ class ThermalClassifier:
 
         X = features_df[feature_cols].values
         predictions = self.model.predict(X)
-        
+
         result = [predictions]
-        
+
         if return_proba:
             if self.calibrated_model is not None:
                 proba = self.calibrated_model.predict_proba(X)
             elif hasattr(self.model, "predict_proba"):
                 proba = self.model.predict_proba(X)
             else:
-                raise ValueError("Model does not support probability predictions. Call calibrate() first.")
+                raise ValueError(
+                    "Model does not support probability predictions. Call calibrate() first."
+                )
             result.append(proba)
-        
+
         if conformal_alpha is not None:
             if self.conformal_threshold is None:
                 self.get_conformal_threshold(conformal_alpha)
-            
+
             # Get probabilities for conformal prediction
             if self.calibrated_model is not None:
                 proba = self.calibrated_model.predict_proba(X)
             elif hasattr(self.model, "predict_proba"):
                 proba = self.model.predict_proba(X)
             else:
-                raise ValueError("Model does not support probability predictions for conformal prediction")
-            
+                raise ValueError(
+                    "Model does not support probability predictions for conformal prediction"
+                )
+
             # Conformal prediction set: all classes with 1 - p <= threshold
             class_to_idx = {c: i for i, c in enumerate(self.model.classes_)}
             conformal_sets = []
             for i in range(len(X)):
-                included = [c for c, idx in class_to_idx.items() if (1.0 - proba[i, idx]) <= self.conformal_threshold]
+                included = [
+                    c
+                    for c, idx in class_to_idx.items()
+                    if (1.0 - proba[i, idx]) <= self.conformal_threshold
+                ]
                 if not included:  # Always include at least the top prediction
                     included = [predictions[i]]
                 conformal_sets.append(included)
             result.append(conformal_sets)
-        
+
         return tuple(result) if len(result) > 1 else result[0]
 
-    def predict_proba(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None) -> np.ndarray:
+    def predict_proba(
+        self, features_df: pd.DataFrame, feature_cols: list[str] | None = None
+    ) -> np.ndarray:
         """Get calibrated class probabilities."""
         return self.predict(features_df, feature_cols, return_proba=True)[1]
 
@@ -613,49 +658,41 @@ class ThermalClassifier:
         clf = cls(config)
         clf.model = model
         clf.feature_cols = feature_cols
-        
+
         cal_path = Path(path) / "calibrated_model.pkl"
         if cal_path.exists():
             clf.calibrated_model = joblib.load(cal_path)
-        
+
         scores_path = Path(path) / "conformal_scores.pkl"
         if scores_path.exists():
             clf.conformal_scores = joblib.load(scores_path)
             thresh_path = Path(path) / "conformal_threshold.pkl"
             if thresh_path.exists():
                 clf.conformal_threshold = joblib.load(thresh_path)
-        
+
         return clf
 
     def print_results(self):
         """Print formatted CV results."""
         if self.results is None:
-            print("No results to print. Run cross_validate() first.")
             return
 
         r = self.results
-        print(f"\n=== Cross-Validation Results ({self.config.model_type.upper()}) ===")
-        print(f"Accuracy: {r.accuracy:.4f} ± {r.accuracy_std:.4f}")
-        print(f"Macro F1: {r.macro_f1:.4f}")
-        print(f"Weighted F1: {r.weighted_f1:.4f}")
-        print(f"Fold accuracies: {[f'{a:.4f}' for a in r.fold_accuracies]}")
-        print(f"\nPer-class metrics:")
-        for cls in sorted(r.per_class_precision.keys()):
-            print(f"  {cls:20s}  P={r.per_class_precision[cls]:.4f}  R={r.per_class_recall[cls]:.4f}  F1={r.per_class_f1[cls]:.4f}  (n={r.per_class_support[cls]})")
+        for _cls in sorted(r.per_class_precision.keys()):
+            pass
 
         if r.feature_importances is not None and r.feature_names is not None:
-            print("\nTop 10 feature importances:")
             idx = np.argsort(r.feature_importances)[::-1][:10]
-            for i in idx:
-                print(f"  {r.feature_names[i]:30s}  {r.feature_importances[i]:.4f}")
+            for _i in idx:
+                pass
 
 
 def compare_models(
     features_df: pd.DataFrame,
-    feature_cols: List[str],
+    feature_cols: list[str],
     target_col: str = "condition",
     group_col: str = "subject_id",
-    model_types: List[str] = None,
+    model_types: list[str] = None,
 ) -> pd.DataFrame:
     """Compare multiple model types."""
     if model_types is None:
@@ -665,14 +702,18 @@ def compare_models(
     for mt in model_types:
         config = ModelConfig(model_type=mt)
         clf = ThermalClassifier(config)
-        cv_results = clf.cross_validate(features_df, feature_cols, target_col, group_col, compute_permutation=False)
+        cv_results = clf.cross_validate(
+            features_df, feature_cols, target_col, group_col, compute_permutation=False
+        )
 
-        results.append({
-            "Model": mt.upper(),
-            "CV Acc Mean": cv_results.accuracy,
-            "CV Acc Std": cv_results.accuracy_std,
-            "Macro F1": cv_results.macro_f1,
-            "Weighted F1": cv_results.weighted_f1,
-        })
+        results.append(
+            {
+                "Model": mt.upper(),
+                "CV Acc Mean": cv_results.accuracy,
+                "CV Acc Std": cv_results.accuracy_std,
+                "Macro F1": cv_results.macro_f1,
+                "Weighted F1": cv_results.weighted_f1,
+            }
+        )
 
     return pd.DataFrame(results)
