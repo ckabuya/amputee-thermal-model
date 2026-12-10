@@ -230,7 +230,9 @@ M_film = clip(M_film, 0, M_max)  # M_max ≈ 0.5 kg/m²
 Evaporation drive (limited by humidity, seal, and film thickness):
 ```
 evap_drive = max(0, (1 - RH) × liner_seal_factor × (1 - M_film / M_max))
-sweat_evap = min(M_film / τ, sweat_gen × evap_drive)  # τ = 60s max evaporation time
+max_evap_rate = max_sweat_flux_w_m2 / L_v   # maximum evaporative mass flux (kg/m²/s)
+sweat_evap = min(M_film / τ, max_evap_rate × evap_drive)  # τ = 60s max evaporation time
+# Film dries after sweating stops because evaporation no longer depends on sweat_gen
 ```
 
 Evaporative cooling power:
@@ -344,6 +346,8 @@ All nodes initialized to uniform temperature:
 y0 = [T_initial] × N_nodes
 ```
 Default: T_initial = 32.5°C (typical resting skin temperature)
+
+For **benchmark comparisons**, the ``BenchmarkProfile.initial_temp_c`` field stores the measured rest‑start skin temperature for that protocol (e.g. 28 °C for Mathur 10 °C, 32.5 °C for Mathur 25 °C, 31.5 °C for Klute 2014). ``compare_to_benchmark`` and ``fit_to_benchmark`` accept an ``initial_temp`` override; when supplied, it replaces the profile value. The ``initial_condition_rmse_floor_c`` output quantifies the RMSE contribution that would remain if every other target were matched exactly, isolating any imposed initial‑condition bias. The ``rmse_excluding_initial_c`` field omits that non‑independent initial point.
 
 Moisture films initialized to zero:
 ```

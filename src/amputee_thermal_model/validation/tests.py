@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from scipy.integrate import solve_ivp
 
 from ..core.model import SubjectSpec, ThermalSimulator
 from ..core.parameters import LINER_LIBRARY, Geometry, LinerSpec, ThermalParameters
-from ..core.solver import compute_conductances
+from ..core.solver import compute_conductances, create_ode_system
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import (
@@ -231,7 +232,7 @@ def test_rh_effect_on_evaporation() -> ValidationResult:
         params = ThermalParameters(
             t_ambient=25.0,
             rh=rh,
-            sweat_onset_skin_c=34.0,  # Ensure sweating activates
+            sweat_onset_skin_c=32.0,  # Below initial temperature: sweating is active
             max_sweat_flux_w_m2=300.0,
             liner_seal_factor=0.5,  # Allow some evaporation
         )

@@ -136,7 +136,9 @@ class ThermalParameters:
     # Localized pathology
     hotspot_heat_w: float = 0.0  # Extra localized heat (W)
     localized_fraction: float = 0.15  # Fraction of circumference in localized zone
-    loc_gap_resistance: float = 0.0  # Extra interface resistance at localized zone (K/W)
+    # Area-specific extra skin–liner resistance (m²·K/W), divided by the
+    # localized interface area to obtain K/W. For an air gap: gap_m / k_air.
+    loc_gap_resistance: float = 0.0
     loc_moisture_boost: float = 1.0  # >1.0 for wound exudate / altered local moisture
     k_skin_loc: float = 0.36  # Localized skin conductivity (W/m·K)
     lateral_conductance_s: float = 0.04  # W/K lateral coupling between zones

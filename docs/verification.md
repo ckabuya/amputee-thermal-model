@@ -122,6 +122,8 @@ DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
 
 **Note**: The model with default parameters does not achieve the 0.3–0.6°C RMSE previously claimed. Calibration pushes parameters to physiological limits (perfusion_scale → 3–5×, h_base → 12–15 W/m²·K) to reach ~0.9°C RMSE, indicating structural model limitations (lumped 1D approximation, missing axial conduction, simplified perfusion). This is documented as a known limitation.
 
+**Initial conditions**: Each benchmark profile now stores a measured rest‑start skin temperature in ``BenchmarkProfile.initial_temp_c``. When that value is used as the simulation ``initial_temp`` the ``initial_condition_rmse_floor_c`` reported by ``compare_to_benchmark`` is zero, because the initial point is an input rather than an independent prediction. If a different ``initial_temp`` is supplied, the ``initial_condition_rmse_floor_c`` quantifies the unavoidable RMSE contribution from that imposed offset (e.g. ≈ 2.6 °C for a 4.5 °C difference across three target points). The ``rmse_excluding_initial_c`` field reports the RMSE after omitting that non‑independent point.
+
 ### 3.2 Klute et al. (2014)
 
 **Reference**: "Residual limb skin temperature and heat flux during prosthetic socket use"

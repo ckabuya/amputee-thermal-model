@@ -247,6 +247,13 @@ def compute_conductances(
     )
 
 
+# Gap-resistance units:
+# loc_gap_resistance is divided by the localized skin-liner area (α·2π·r_s·L).
+# interface_gap_resistance is divided by each liner-socket zone area
+# (α·2π·r_l·L or (1-α)·2π·r_l·L). Both inputs are therefore in m²·K/W;
+# the resulting resistances in the ODE network are in K/W.
+
+
 def perfusion_heat_rate(
     T_tissue: float,
     perfusion: float,
@@ -300,6 +307,56 @@ def evaporative_cooling(
     return sweat_rate * A_skin * humidity_attenuation
 
 
+LATENT_HEAT_VAPORIZATION_J_KG = 2.43e6
+MAX_MOISTURE_FILM_KG_M2 = 0.5
+MOISTURE_FILM_TIME_CONSTANT_S = 60.0
+
+
+def sweat_generation_rate(
+    T_skin: float,
+    activity: float,
+    params: ThermalParameters,
+) -> float:
+    """Sweat production per unit skin area (kg/m²/s)."""
+    if T_skin < params.sweat_onset_skin_c:
+        return 0.0
+    temp_drive = (T_skin - params.sweat_onset_skin_c) / 5.0
+    activity_drive = 0.5 + 0.5 * activity
+    return (
+        params.max_sweat_flux_w_m2
+        * temp_drive
+        * activity_drive
+        / LATENT_HEAT_VAPORIZATION_J_KG
+    )
+
+
+def moisture_film_derivative(
+    T_skin: float,
+    activity: float,
+    M_film: float,
+    params: ThermalParameters,
+    moisture_boost: float = 1.0,
+) -> tuple[float, float]:
+    """Return film mass derivative and evaporation, both in kg/m²/s.
+
+    Evaporation is limited by available film and by the humidity/seal-dependent
+    evaporative capacity, not by simultaneous sweat production. Consequently,
+    an existing film can dry after skin temperature falls below sweat onset.
+    Film above the capacity is removed by a first-order runoff term.
+    """
+    M_available = max(0.0, M_film)
+    sweat_gen = sweat_generation_rate(T_skin, activity, params) * moisture_boost
+    film_factor = max(0.0, 1.0 - M_available / MAX_MOISTURE_FILM_KG_M2)
+    evap_drive = max(0.0, (1.0 - params.rh) * params.liner_seal_factor * film_factor)
+    max_evap = params.max_sweat_flux_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG * evap_drive
+    sweat_evap = min(M_available / MOISTURE_FILM_TIME_CONSTANT_S, max_evap)
+    runoff = max(0.0, M_film - MAX_MOISTURE_FILM_KG_M2) / MOISTURE_FILM_TIME_CONSTANT_S
+    dM_dt = sweat_gen - sweat_evap - runoff
+    if M_film <= 0.0 and dM_dt < 0.0:
+        dM_dt = 0.0
+    return dM_dt, sweat_evap
+
+
 def ambient_heat_loss(
     T_socket: float,
     params: ThermalParameters,
@@ -327,8 +384,14 @@ def create_ode_system(
     params: ThermalParameters,
     activity_fn: Callable[[float], float],
     has_localized: bool = True,
+    geometry: Geometry | None = None,
 ):
-    """Create the ODE system function for solve_ivp."""
+    """Create the ODE system function for solve_ivp.
+
+    Supplying ``geometry`` ensures that evaporative area uses the same tapered
+    limb geometry as conduction and thermal capacitance. The fallback preserves
+    compatibility for direct callers using the legacy conductances-only API.
+    """
 
     # Update capacitances with actual liner properties
     C_liner_intact = conductances.V_liner_intact * liner.rho * liner.cp
@@ -348,14 +411,20 @@ def create_ode_system(
         conductances.V_skin_loc * MATERIAL_PROPERTIES["skin"].rho * MATERIAL_PROPERTIES["skin"].cp
     )
 
-    # Extract length from conductances (approximate from muscle volume and radius)
-    L = conductances.V_muscle / (np.pi * 0.04**2)  # Approximate using default r_muscle_out
-
-    # Skin surface areas for evaporation (cylindrical surface area at r_skin_out)
-    r_skin_out = 0.04 + 0.005  # Approximate default
-    A_skin_total = 2 * np.pi * r_skin_out * L
-    (1 - params.localized_fraction) * A_skin_total
-    params.localized_fraction * A_skin_total
+    if geometry is None:
+        # Legacy fallback for direct calls without geometry.
+        L = conductances.V_muscle / (np.pi * 0.04**2)
+        A_skin_total = 2 * np.pi * 0.045 * L
+    else:
+        L = geometry.length
+        slant_length = np.sqrt(
+            (geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2
+        )
+        A_skin_total = (
+            np.pi
+            * (geometry.r_skin_out + geometry.r_skin_out_distal)
+            * slant_length
+        )
 
     # Socket doffing time window (in seconds)
     doffing_active = getattr(params, "doffing_active", False)
@@ -363,9 +432,8 @@ def create_ode_system(
     doffing_duration_sec = getattr(params, "doffing_duration_min", 5.0) * 60.0
     doffing_end_sec = doffing_start_sec + doffing_duration_sec
 
-    # Moisture accumulation state
+    # Optional legacy instantaneous-evaporation mode; films are ODE states by default.
     moisture_accumulation = getattr(params, "moisture_accumulation", True)
-    max_moisture_film_kg_m2 = 0.5  # Max sweat film before saturation (~0.5 mm water)
 
     def is_doffing(t: float) -> bool:
         return doffing_active and (doffing_start_sec <= t <= doffing_end_sec)
@@ -389,12 +457,7 @@ def create_ode_system(
             h_mult = 1.0
         return G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult
 
-    # Moisture film state (kg/m²) - initialized to zero
-    M_film_intact = 0.0
-    M_film_loc = 0.0
-
     def ode_system(t: float, y: np.ndarray) -> np.ndarray:
-        nonlocal M_film_intact, M_film_loc
         activity = activity_fn(t)
 
         # Get doffing-modified conductances
@@ -402,10 +465,14 @@ def create_ode_system(
             t
         )
 
+        # State vector: temperatures followed by [M_film_intact, M_film_loc]
+        n_temp = 6 if has_localized else 4
+        M_film_intact, M_film_loc = y[n_temp], y[n_temp + 1]
+
         if has_localized:
-            T_m, T_si, T_sl, T_li, T_ll, T_k = y
+            T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_temp]
         else:
-            T_m, T_si, T_li, T_k = y
+            T_m, T_si, T_li, T_k = y[:n_temp]
             T_sl = T_si
             T_ll = T_li
 
@@ -431,62 +498,30 @@ def create_ode_system(
         )
 
         # Evaporative cooling with moisture accumulation
-        A_skin_total = 2 * np.pi * r_skin_out * L
         A_skin_intact = (1 - params.localized_fraction) * A_skin_total
         A_skin_loc = params.localized_fraction * A_skin_total
 
-        # Sweat generation rate (kg/m²/s)
-        if T_si >= params.sweat_onset_skin_c:
-            temp_drive = (T_si - params.sweat_onset_skin_c) / 5.0
-            activity_drive = 0.5 + 0.5 * activity
-            sweat_gen_rate = (
-                params.max_sweat_flux_w_m2 * temp_drive * activity_drive / 2430000.0
-            )  # Convert W to kg/s (latent heat ~2430 kJ/kg)
-        else:
-            sweat_gen_rate = 0.0
-
-        # Moisture accumulation for intact zone
         if moisture_accumulation:
-            # Sweat accumulates in liner microclimate
-            sweat_gen_intact = sweat_gen_rate * A_skin_intact
-            # Evaporation limited by humidity and film thickness
-            evap_drive = max(
-                0.0,
-                (1.0 - params.rh)
-                * params.liner_seal_factor
-                * (1.0 - M_film_intact / max_moisture_film_kg_m2),
+            dM_intact, sweat_evap_intact = moisture_film_derivative(
+                T_si, activity, M_film_intact, params
             )
-            sweat_evap_intact = min(
-                M_film_intact / 60.0, sweat_gen_intact * evap_drive
-            )  # Max evap rate
-
-            # Update moisture film
-            M_film_intact += (sweat_gen_intact - sweat_evap_intact) * params.max_step
-            M_film_intact = np.clip(M_film_intact, 0.0, max_moisture_film_kg_m2)
-
-            # Evaporative cooling based on actual evaporation
-            Q_evap_si = sweat_evap_intact * 2430000.0  # Convert kg/s to W
+            dM_loc, sweat_evap_loc = moisture_film_derivative(
+                T_sl,
+                activity,
+                M_film_loc,
+                params,
+                moisture_boost=params.loc_moisture_boost,
+            )
+            Q_evap_si = (
+                sweat_evap_intact * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_intact
+            )
+            Q_evap_sl = sweat_evap_loc * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_loc
         else:
+            dM_intact = 0.0
+            dM_loc = 0.0
             Q_evap_si = evaporative_cooling(
                 T_si, activity, params, A_skin_intact, moisture_factor=1.0
             )
-
-        # Moisture accumulation for localized zone
-        if moisture_accumulation:
-            sweat_gen_loc = sweat_gen_rate * A_skin_loc * params.loc_moisture_boost
-            evap_drive_loc = max(
-                0.0,
-                (1.0 - params.rh)
-                * params.liner_seal_factor
-                * (1.0 - M_film_loc / max_moisture_film_kg_m2),
-            )
-            sweat_evap_loc = min(M_film_loc / 60.0, sweat_gen_loc * evap_drive_loc)
-
-            M_film_loc += (sweat_gen_loc - sweat_evap_loc) * params.max_step
-            M_film_loc = np.clip(M_film_loc, 0.0, max_moisture_film_kg_m2)
-
-            Q_evap_sl = sweat_evap_loc * 2430000.0
-        else:
             Q_evap_sl = evaporative_cooling(
                 T_sl, activity, params, A_skin_loc, moisture_factor=params.loc_moisture_boost
             )
@@ -543,10 +578,11 @@ def create_ode_system(
 
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
+        # Return temperature derivatives followed by film derivatives
         if has_localized:
-            return np.array([dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k])
+            return np.array([dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k, dM_intact, dM_loc])
         else:
-            return np.array([dT_m, dT_si, dT_li, dT_k])
+            return np.array([dT_m, dT_si, dT_li, dT_k, dM_intact, dM_loc])
 
     return ode_system
 
@@ -563,6 +599,8 @@ class SimulationResult:
     T_liner_intact: np.ndarray
     T_liner_localized: np.ndarray
     T_socket: np.ndarray
+    M_film_intact: np.ndarray
+    M_film_loc: np.ndarray
     activity: np.ndarray
     has_localized: bool
 
@@ -612,13 +650,20 @@ def simulate_subject(
     conductances = compute_conductances(geometry, liner, params)
 
     # Create ODE system
-    ode_fn = create_ode_system(conductances, liner, params, activity.activity_at, has_localized)
+    ode_fn = create_ode_system(
+        conductances,
+        liner,
+        params,
+        activity.activity_at,
+        has_localized,
+        geometry=geometry,
+    )
 
-    # Initial conditions
+    # Initial conditions: temperatures plus two film states (kg/m²), initially dry
     if has_localized:
-        y0 = np.array([initial_temp] * 6)
+        y0 = np.array([initial_temp] * 6 + [0.0, 0.0])
     else:
-        y0 = np.array([initial_temp] * 4)
+        y0 = np.array([initial_temp] * 4 + [0.0, 0.0])
 
     # Time evaluation points
     if t_eval is None:
@@ -639,13 +684,16 @@ def simulate_subject(
     if not sol.success:
         raise RuntimeError(f"Integration failed for {subject_id}: {sol.message}")
 
-    # Extract results
+    # Extract temperatures and area-specific moisture film states.
+    n_temp = 6 if has_localized else 4
     if has_localized:
-        T_m, T_si, T_sl, T_li, T_ll, T_k = sol.y
+        T_m, T_si, T_sl, T_li, T_ll, T_k = sol.y[:n_temp]
     else:
-        T_m, T_si, T_li, T_k = sol.y
+        T_m, T_si, T_li, T_k = sol.y[:n_temp]
         T_sl = T_si
         T_ll = T_li
+    M_film_intact = sol.y[n_temp]
+    M_film_loc = sol.y[n_temp + 1]
 
     # Activity at each time point
     act = np.array([activity.activity_at(t) for t in sol.t])
@@ -659,6 +707,8 @@ def simulate_subject(
         T_liner_intact=T_li,
         T_liner_localized=T_ll,
         T_socket=T_k,
+        M_film_intact=M_film_intact,
+        M_film_loc=M_film_loc,
         activity=act,
         has_localized=has_localized,
     )

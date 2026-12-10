@@ -20,6 +20,9 @@ class BenchmarkProfile:
     reference: str
     subject: SubjectSpec
     target_temperatures: dict[str, float]  # Expected temperatures at key time points
+    # Uniform nodal temperature used to initialize the benchmark simulation (°C).
+    # Set from the measured rest-start skin temperature when available.
+    initial_temp_c: float = 32.5
 
 
 # Mathur et al. (2016) - Strathclyde dataset profiles
@@ -50,6 +53,7 @@ MATHUR_10C_SUBJECT1 = BenchmarkProfile(
         "skin_walk_end": 31.0,
         "skin_rest_end": 29.0,
     },
+    initial_temp_c=28.0,
 )
 
 MATHUR_25C_SUBJECT1 = BenchmarkProfile(
@@ -79,6 +83,7 @@ MATHUR_25C_SUBJECT1 = BenchmarkProfile(
         "skin_walk_end": 35.5,
         "skin_rest_end": 33.5,
     },
+    initial_temp_c=32.5,
 )
 
 # Klute et al. (2014) profiles
@@ -109,6 +114,7 @@ KLUTE_2014_BASELINE = BenchmarkProfile(
         "skin_walk_end": 34.6,
         "skin_rest_end": 33.0,
     },
+    initial_temp_c=31.5,
 )
 
 ALL_BENCHMARKS = [
