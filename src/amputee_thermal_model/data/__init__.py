@@ -16,6 +16,7 @@ from .features import (
     EXTENDED_SENSOR_FEATURES,
     ALL_FEATURES,
     HIDDEN_PARAMS,
+    LINER_ONLY_FEATURES,
 )
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "EXTENDED_SENSOR_FEATURES",
     "ALL_FEATURES",
     "HIDDEN_PARAMS",
+    "LINER_ONLY_FEATURES",
 ]

@@ -380,6 +380,8 @@ class ThermalClassifier:
         self.conformal_threshold = None
         self.results: Optional[CVResults] = None
         self.feature_cols: Optional[List[str]] = None
+        self.target_col: str = "condition"
+        self.group_col: str = "subject_id"
 
     def cross_validate(
         self,
@@ -394,6 +396,8 @@ class ThermalClassifier:
             feature_cols = [c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]]
 
         self.feature_cols = feature_cols
+        self.target_col = target_col
+        self.group_col = group_col
         X, y, groups = prepare_data(features_df, feature_cols, target_col, group_col)
 
         self.results = group_cross_validate(X, y, groups, self.config, feature_cols)
@@ -404,12 +408,27 @@ class ThermalClassifier:
 
         return self.results
 
-    def train_full(self, features_df: pd.DataFrame, feature_cols: Optional[List[str]] = None):
-        """Train on full dataset."""
+    def train_full(
+        self,
+        features_df: pd.DataFrame,
+        feature_cols: Optional[List[str]] = None,
+        target_col: Optional[str] = None,
+        group_col: Optional[str] = None,
+    ):
+        """Train on full dataset.
+
+        target_col / group_col default to the values used in the last
+        cross_validate() call (or "condition" / "subject_id").
+        """
+        target_col = target_col or self.target_col
+        group_col = group_col or self.group_col
         if feature_cols is None:
             feature_cols = self.feature_cols
+        if feature_cols is None:
+            feature_cols = [c for c in features_df.columns if c not in [target_col, group_col, "liner_type"]]
+        self.feature_cols = feature_cols
 
-        X, y, _ = prepare_data(features_df, feature_cols)
+        X, y, _ = prepare_data(features_df, feature_cols, target_col, group_col)
         self.model = create_model(self.config)
         self.model.fit(X, y)
 

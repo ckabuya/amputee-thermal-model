@@ -182,6 +182,12 @@ def compute_conductances(
     # Liner -> Socket
     R_lk_intact = np.log(r_k / r_l) / (2 * np.pi * k_liner * L * (1 - alpha))
     R_lk_loc = np.log(r_k / r_l) / (2 * np.pi * k_liner * L * alpha)
+    # Socket fit: an air gap between liner and socket adds an area-specific
+    # contact resistance (m^2*K/W), e.g. gap_thickness / k_air.
+    gap_r = getattr(params, "interface_gap_resistance", 0.0)
+    if gap_r > 0:
+        R_lk_intact += gap_r / ((1 - alpha) * 2 * np.pi * r_l * L)
+        R_lk_loc += gap_r / (alpha * 2 * np.pi * r_l * L)
     G_lk_intact = 1 / R_lk_intact if R_lk_intact > 0 else 1e10
     G_lk_loc = 1 / R_lk_loc if R_lk_loc > 0 else 1e10
 

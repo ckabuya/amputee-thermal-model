@@ -39,6 +39,8 @@ The model represents a transtibial (below-knee) residual limb inside a prostheti
 4. **Convection** at outer socket surface to ambient air
 5. **Radiation** at outer socket surface to surroundings
 6. **Evaporative cooling** at skin surface (humidity-attenuated)
+7. **Moisture accumulation** in liner microclimate (state-variable film model)
+8. **Socket doffing** (temporary removal of liner/socket resistance, enhanced convection)
 
 ### Concentric Cylinder Conduction
 
@@ -53,6 +55,18 @@ Where:
 - k = thermal conductivity (W/m·K)
 - L = cylinder length (m)
 - G = thermal conductance (W/K)
+
+### Frustum (Tapered) Geometry
+
+For a truncated cone (frustum) with proximal radius R_p and distal radius R_d over length L:
+
+```
+V = πL/3 × (R_p² + R_p·R_d + R_d²)
+A_out = π(R_p + R_d) × √((R_p - R_d)² + L²)
+G_cond = 2πkL / ln(R_d/R_p)  (approximate using mean radii)
+```
+
+Default geometry is cylindrical (distal_taper_ratio = 1.0). Set distal_taper_ratio < 1.0 for tapered limbs.
 
 ### Thermal Capacitance
 
@@ -86,9 +100,32 @@ C_k dT_k/dt = G_lk(T_l - T_k) - Q_amb
 Where:
 - Q_gen,m = (q_basal_muscle + A(t)·q_walk_muscle) × V_m
 - Q_gen,s = q_basal_skin × V_s
-- Q_perf,i = ω_i ρ_b c_p,b V_i (T_core - T_i)
+- Q_perf,i = ω_i ρ_b c_p,b V_i (T_arterial - T_i)  [Note: T_arterial ≈ 35°C, not T_core=37°C]
 - Q_amb = h A_out (T_k - T_∞) + εσA_out(T_k⁴ - T_∞⁴)
-- Q_evap = S(T_s, A) × (1-RH) × η_seal
+- Q_evap = S(T_s, A) × (1-RH) × η_seal × (1 - M_film/M_max)  [with moisture accumulation]
+
+### Moisture Accumulation Model
+
+Sweat film mass per unit area M_film (kg/m²) evolves as:
+
+```
+dM_film/dt = S_gen(T_s, A) - S_evap(M_film, RH)
+```
+
+Where:
+- S_gen = sweat generation rate (kg/m²/s), active when T_s > T_sweat_onset
+- S_evap = evaporation rate, limited by humidity and film saturation
+- M_max ≈ 0.5 kg/m² (maximum film before complete saturation)
+- Evaporative cooling Q_evap = S_evap × h_fg (latent heat)
+
+When M_film → M_max, evaporative cooling is fully suppressed (liner microclimate saturated).
+
+### Socket Doffing Model
+
+During socket doffing (t ∈ [t_doff_start, t_doff_start + t_doff_duration]):
+- Liner-socket conductances → ∞ (no thermal barrier)
+- Outer surface area doubled for convection
+- Convective coefficient multiplied by 3×
 
 ### Activity Function A(t)
 
@@ -119,6 +156,14 @@ Pathology-specific modifications:
 - **Pre-ulcer hotspot**: Extra Q_gen,sl (inflammatory heat), normal G_sl_loc
 - **Ulcer/wound**: Gap resistance at G_sl_loc, increased moisture, reduced lateral conduction
 - **Diabetic/vascular**: Reduced perfusion_scale globally
+- **Comorbid (diabetic + hotspot/ulcer)**: Combined reduced perfusion + localized heat/gap
+
+### Comorbid Conditions
+
+| Condition | Perfusion | Hotspot Heat | Gap Resistance | Moisture Boost | Notes |
+|-----------|-----------|--------------|----------------|----------------|-------|
+| diabetic_pre_ulcer | 0.5 | 1.0 W | 0 | 1.0 | Diabetic perfusion + inflammatory heat |
+| diabetic_ulcer | 0.45 | 0.5 W | 1.5 K/W | 2.0 | Combined severe impairment |
 
 ## Parameter Values
 
@@ -145,8 +190,10 @@ Pathology-specific modifications:
 | ω_muscle | 0.0005 1/s | 0.0003–0.001 | Perfusion rate |
 | ω_skin | 0.0004 1/s | 0.0002–0.0008 | Perfusion rate |
 | T_core | 37°C | — | Core blood temperature |
+| T_arterial | 35°C | 34–36 | Peripheral arterial temp (counter-current cooled) |
 | T_sweat_onset | 35°C | 34.5–35.5 | Sweating threshold |
 | Max sweat flux | 200 W/m² | 100–400 | Evaporative capacity |
+| M_max | 0.5 kg/m² | 0.3–0.8 | Max sweat film in liner |
 
 ### Environmental Parameters
 
@@ -157,7 +204,7 @@ Pathology-specific modifications:
 | ε (emissivity) | 0.88 | 0.85–0.92 |
 | η_seal (liner) | 0.05–0.30 | Material-dependent |
 
-## Geometry
+### Geometry
 
 Default residual limb segment:
 - Length: 140 mm (range 100–200 mm)
@@ -165,14 +212,15 @@ Default residual limb segment:
 - Skin thickness: 5 mm (range 3–8 mm)
 - Socket thickness: 4 mm (range 2–7 mm)
 - Liner thickness: 6–9 mm (material-dependent)
+- Distal taper ratio: 1.0 (range 0.6–1.0, 1.0 = cylinder)
 
-## Numerical Solution
+### Numerical Solution
 
 The coupled ODE system is solved using `scipy.integrate.solve_ivp` with:
 - Method: RK45 (explicit Runge-Kutta 4/5)
 - Default tolerances: rtol=1e-6, atol=1e-8
 - Max step: 30 seconds
-- Time span: 0–35 minutes (2100 seconds)
+- Time span: 0–35 minutes (2100 seconds) or extended for doffing protocols
 - Output points: 200 (default)
 
 Initial conditions: All nodes at 32.5°C (typical resting skin temperature)

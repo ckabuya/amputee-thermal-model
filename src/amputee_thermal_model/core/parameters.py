@@ -136,7 +136,7 @@ class ThermalParameters:
     lateral_conductance_s: float = 0.04  # W/K lateral coupling between zones
 
     # Interface
-    interface_gap_resistance: float = 0.0  # Extra thermal resistance (K/W) for poor fit
+    interface_gap_resistance: float = 0.0  # Liner-socket air-gap resistance for poor fit (m^2*K/W, = gap_m / k_air)
 
     # Ambient & moisture
     t_ambient: float = 25.0           # Ambient temperature (°C)
