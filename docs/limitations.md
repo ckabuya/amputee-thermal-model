@@ -1,6 +1,5 @@
 # Limitations & Known Simplifications
-
-Being clear-eyed about limitations is one of the best things a model author can do—reviewers respect authors who state boundaries upfront, and knowing the weak spots tells you exactly where not to overclaim.
+Explicitly documenting model boundaries prevents overclaiming and clarifies where this simulator fits in a research or engineering workflow. While the model captures core radial bioheat dynamics and pathology-driven thermal signatures, it relies on the following physical, clinical, and statistical simplifications:.
 
 ---
 
