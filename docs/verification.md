@@ -149,7 +149,7 @@ J Rehabil Res Dev, 2014
 - Spatial temperature distribution in liner/socket
 - Effect of localized heat source (hotspot)
 
-**Expected**: Lumped model captures average temperatures well; spatial gradients require FE.
+**Expected**: Lumped model captures average temperatures well; spatial gradients require FE. These comparisons are future work and are not required for a `v0.1.0` software release.
 
 ### 4.2 Multi-Ring Radial Discretization
 

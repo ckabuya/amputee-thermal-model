@@ -1,13 +1,13 @@
 """
-Example 1: Physics Fidelity Proof — Mathur 2016 & Klute 2014 Benchmark Validation
+Example 1: Physics-Informed Benchmark Comparison — Mathur 2016 & Klute 2014
 
-Answers: "Does this ODE model actually reproduce real-world amputee limb thermodynamics?"
+Compares simulated trajectories with sparse literature targets and explores
+parameter sensitivity. This is a synthetic-model benchmark, not clinical validation.
 
 Demonstrates:
-1. Cool (10°C) vs. Warm (25°C) chamber response — flat/stable in cool air vs.
-   progressive heat trapping in warm air
-2. Pre-fit vs. Post-fit (RMSE drop) with fitted parameters alongside literature ranges
-3. Humidity sweep (35% vs. 85% RH at 30°C) — evaporative cooling suppression
+1. Cool (10°C) vs. warm (25°C) ambient response
+2. Default vs. fitted trajectories, RMSE, and literature-range parameter checks
+3. Humidity response (35% vs. 85% RH at 30°C)
 
 Generates: ./assets/demos/01_physics_fidelity.png
 """
@@ -23,6 +23,7 @@ from amputee_thermal_model import (
     SubjectSpec,
     ThermalParameters,
     ThermalSimulator,
+    compare_to_benchmark,
     fit_to_benchmark,
     get_benchmark,
     run_benchmark_suite,
@@ -85,8 +86,7 @@ def main():
         bounds,
     )
 
-    for _name, _val in fit_result["fitted_params"].items():
-        pass
+    pre_fit_rmse = compare_to_benchmark("mathur_25c_subject1").rmse
 
     # ----------------------------------------------------------------------
     # 4. Run post-fit simulation
@@ -174,8 +174,8 @@ def main():
     # ----------------------------------------------------------------------
     # 8. Plot everything
     # ----------------------------------------------------------------------
-    fig = plt.figure(figsize=(16, 12))
-    gs = fig.add_gridspec(3, 3, hspace=0.35, wspace=0.3)
+    fig = plt.figure(figsize=(18, 13), layout="constrained")
+    gs = fig.add_gridspec(3, 3)
 
     # Color scheme
     colors = {
@@ -220,18 +220,19 @@ def main():
             )
     ax1.set_xlabel("Time (min)", fontsize=11)
     ax1.set_ylabel("Skin Temperature (°C)", fontsize=11)
-    ax1.set_title("Mathur 25°C Subject 1: Pre-fit vs Post-fit", fontsize=12, fontweight="bold")
+    ax1.set_title("Mathur 25°C: Default vs fitted", fontsize=11, fontweight="bold")
     ax1.legend(fontsize=9, loc="upper left")
     ax1.grid(True, alpha=0.3)
     ax1.set_ylim(28, 38)
     # RMSE annotation
     ax1.text(
-        0.02,
         0.98,
-        f'Pre-fit RMSE: ~1.6°C\nPost-fit RMSE: {fit_result["final_rmse"]:.2f}°C',
+        0.03,
+        f'Pre-fit RMSE: {pre_fit_rmse:.2f}°C\nPost-fit RMSE: {fit_result["final_rmse"]:.2f}°C',
         transform=ax1.transAxes,
         fontsize=10,
-        verticalalignment="top",
+        verticalalignment="bottom",
+        horizontalalignment="right",
         bbox={"boxstyle": "round", "facecolor": "wheat", "alpha": 0.8},
     )
 
@@ -270,11 +271,11 @@ def main():
     ax2_twin.plot(
         result_post.time_min, result_post.activity, "k:", label="Activity", alpha=0.5, linewidth=2
     )
-    ax2_twin.set_ylabel("Activity Level", color="k", fontsize=10)
+    ax2_twin.set_ylabel("Activity", color="k", fontsize=9, rotation=270, labelpad=14)
     ax2_twin.set_ylim(-0.1, 1.1)
     ax2.set_xlabel("Time (min)", fontsize=11)
     ax2.set_ylabel("Temperature (°C)", fontsize=11)
-    ax2.set_title("Full Thermal Profile (Post-fit, 25°C, 50% RH)", fontsize=12, fontweight="bold")
+    ax2.set_title("Post-fit thermal profile (25°C, 50% RH)", fontsize=11, fontweight="bold")
     ax2.legend(fontsize=9, loc="upper left")
     ax2.grid(True, alpha=0.3)
     ax2.set_ylim(28, 38)
@@ -283,8 +284,8 @@ def main():
     ax3 = fig.add_subplot(gs[0, 2])
     ax3.plot(result_post.time_min, result_post.hotspot_diff(), "r-", linewidth=2)
     ax3.set_xlabel("Time (min)", fontsize=11)
-    ax3.set_ylabel("ΔT Localized - Intact (°C)", fontsize=11)
-    ax3.set_title("Healthy: No Hotspot Differential", fontsize=12, fontweight="bold")
+    ax3.set_ylabel("Localized − intact ΔT (°C)", fontsize=10)
+    ax3.set_title("Healthy control: localized–intact ΔT", fontsize=11, fontweight="bold")
     ax3.grid(True, alpha=0.3)
     ax3.set_ylim(-0.5, 1.0)
 
@@ -297,7 +298,7 @@ def main():
         ax4.plot(res.time_min, res.T_liner_intact, "--", color=color, linewidth=1.5, alpha=0.7)
     ax4.set_xlabel("Time (min)", fontsize=11)
     ax4.set_ylabel("Temperature (°C)", fontsize=11)
-    ax4.set_title("Cool (10°C) vs Warm (25°C) Chamber Response", fontsize=12, fontweight="bold")
+    ax4.set_title("Ambient response: 10°C vs 25°C", fontsize=11, fontweight="bold")
     ax4.legend(fontsize=9)
     ax4.grid(True, alpha=0.3)
     ax4.set_ylim(22, 38)
@@ -312,9 +313,7 @@ def main():
         ax5.plot(res.time_min, res.T_liner_intact, "--", color=color, linewidth=1.5, alpha=0.7)
     ax5.set_xlabel("Time (min)", fontsize=11)
     ax5.set_ylabel("Temperature (°C)", fontsize=11)
-    ax5.set_title(
-        "Humidity Sweep at 30°C: Evaporative Cooling Suppression", fontsize=12, fontweight="bold"
-    )
+    ax5.set_title("Humidity response at 30°C", fontsize=11, fontweight="bold")
     ax5.legend(fontsize=9)
     ax5.grid(True, alpha=0.3)
     ax5.set_ylim(28, 40)
@@ -328,7 +327,7 @@ def main():
         ax6.plot(res.time_min, grad, label=label, color=color, linewidth=2)
     ax6.set_xlabel("Time (min)", fontsize=11)
     ax6.set_ylabel("Skin - Liner Gradient (°C)", fontsize=11)
-    ax6.set_title("Skin-Liner Gradient vs Humidity", fontsize=12, fontweight="bold")
+    ax6.set_title("Skin–liner gradient vs humidity", fontsize=11, fontweight="bold")
     ax6.legend(fontsize=9)
     ax6.grid(True, alpha=0.3)
 
@@ -336,61 +335,85 @@ def main():
     ax7 = fig.add_subplot(gs[2, :])
     ax7.axis("off")
 
-    # Create parameter table
-    param_data = [
-        ["Parameter", "Fitted Value", "Literature Range", "Units", "Plausible?"],
-        ["h_base (convective coeff.)", f'{fitted_params["h_base"]:.2f}', "5–15", "W/m²·K", "Yes"],
-        [
-            "q_walk_muscle_vol (walk metabolic)",
-            f'{fitted_params["q_walk_muscle_vol"]:.0f}',
-            "2000–4000",
-            "W/m³",
-            "Yes",
-        ],
-        [
-            "perfusion_scale (global)",
-            f'{fitted_params["perfusion_scale"]:.2f}',
-            "0.5–1.5 (healthy=1.0)",
-            "-",
-            "Yes",
-        ],
+    # Check fitted values against the displayed ranges rather than assuming plausibility.
+    parameter_specs = [
+        ("h_base (convective coeff.)", "h_base", 5.0, 15.0, ".2f", "W/m²·K"),
+        ("q_walk_muscle_vol (walk metabolic)", "q_walk_muscle_vol", 2000.0, 4000.0, ".0f", "W/m³"),
+        ("perfusion_scale (global)", "perfusion_scale", 0.5, 1.5, ".2f", "-"),
     ]
+    param_data = [["Parameter", "Fitted Value", "Literature Range", "Units", "Range Check"]]
+    range_status = {}
+    for i, (label, key, lower, upper, fmt, units) in enumerate(parameter_specs):
+        value = fitted_params[key]
+        if value < lower:
+            status = "Below range"
+        elif value > upper:
+            status = "Above range"
+        else:
+            status = "Within range"
+        if np.isclose(value, bounds[i][0]) or np.isclose(value, bounds[i][1]):
+            status += "; at bound"
+        range_status[key] = status
+        range_label = f"{lower:g}–{upper:g}" + (" (healthy=1.0)" if key == "perfusion_scale" else "")
+        param_data.append([label, format(value, fmt), range_label, units, status])
 
     table = ax7.table(
-        cellText=param_data, loc="center", cellLoc="center", colWidths=[0.25, 0.15, 0.2, 0.15, 0.15]
+        cellText=param_data,
+        cellLoc="center",
+        colWidths=[0.29, 0.13, 0.22, 0.13, 0.23],
+        bbox=[0.0, 0.22, 1.0, 0.62],
     )
     table.auto_set_font_size(False)
-    table.set_fontsize(12)
-    table.scale(1.2, 2)
+    table.set_fontsize(11)
 
-    # Style header
     for i in range(5):
         table[(0, i)].set_facecolor("#34495e")
         table[(0, i)].set_text_props(weight="bold", color="white")
+    for row in range(1, 4):
+        status = param_data[row][-1]
+        if status != "Within range":
+            table[(row, 4)].set_facecolor("#fdecea")
 
     ax7.set_title(
-        "Fitted Parameter Plausibility Check (Mathur 25°C Subject 1)",
-        fontsize=13,
+        "Fitted parameters and literature-range check (Mathur 25°C Subject 1)",
+        fontsize=12,
         fontweight="bold",
-        pad=20,
+        pad=12,
+    )
+    ax7.text(
+        0.0,
+        0.05,
+        "Fit uses three sparse target points. Boundary-hitting or out-of-range values indicate "
+        "limited identifiability; this is not independent clinical validation.",
+        transform=ax7.transAxes,
+        fontsize=10,
+        color="#555555",
     )
 
-    # Overall title
     fig.suptitle(
-        "Physics Fidelity Proof: Amputee Thermal Model vs. Experimental Benchmarks\n"
+        "Physics-Informed Thermal Model: Benchmark Comparison\n"
         "Mathur et al. (2016) & Klute et al. (2014)",
         fontsize=15,
         fontweight="bold",
-        y=0.98,
     )
 
-    # Save
-    fig.savefig(output_dir / "01_physics_fidelity.png", dpi=200, bbox_inches="tight")
+    output_path = output_dir / "01_physics_fidelity.png"
+    fig.savefig(output_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
 
     # ----------------------------------------------------------------------
-    # 9. Run full benchmark suite
+    # 9. Run full benchmark suite and print an explicit, non-promissory summary
     # ----------------------------------------------------------------------
-    run_benchmark_suite()
+    suite = run_benchmark_suite()
+    print("=== Physics-informed benchmark comparison ===")
+    print(suite[["benchmark", "rmse", "rmse_excluding_initial_c"]].to_string(index=False))
+    print(f"Default RMSE (Mathur 25°C): {pre_fit_rmse:.3f} °C")
+    print(f"Fitted RMSE (Mathur 25°C): {fit_result['final_rmse']:.3f} °C")
+    for key, status in range_status.items():
+        print(f"  {key}: {fitted_params[key]:.3g} ({status})")
+    print(f"Saved figure: {output_path}")
+    print("Note: Benchmark targets are sparse (three skin-temperature points per subject); "
+          "boundary-hitting fits indicate limited identifiability, not clinical validation.")
 
 
 if __name__ == "__main__":
