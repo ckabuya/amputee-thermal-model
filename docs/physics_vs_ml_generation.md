@@ -87,8 +87,8 @@ Every synthetic sample includes `hidden_params`:
 These enable **supervised learning with known labels** — impossible with pure ML generation.
 
 ### 3. **Valid Extrapolation**
-- **Unseen climate**: Simulate 30°C by changing `t_ambient` parameter (validated: 75% accuracy)
-- **Unseen liner**: Simulate foam_fabric by changing `k`, `ρ`, `c_p` (validated: 72% accuracy)
+- **Unseen climate**: simulate 30 °C by changing `t_ambient`. Whether a classifier transfers is a separate question. v0.2.0 measures it with a subject + climate holdout under realistic sensors: about 0.42 for 4 classes, chance 0.25 (`docs/changes/metrics/release_v0.2.0/ml_holdout.json`).
+- **Unseen liner**: simulate a new liner by changing `k`, `ρ`, `c_p`. With realistic sensors, the liner holdout is about 0.49 (same source).
 - **New pathology**: Combine diabetic perfusion + hotspot heat (comorbid conditions)
 
 ML generative models cannot reliably extrapolate beyond training distribution.

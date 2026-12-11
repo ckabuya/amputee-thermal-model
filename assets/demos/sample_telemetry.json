@@ -6,7 +6,7 @@
     {
       "timestamp": 0.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.39,
+      "temperature": 30.76,
       "sequence": 0,
       "rssi": -68,
       "battery": 95
@@ -14,7 +14,7 @@
     {
       "timestamp": 0.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.39,
+      "temperature": 30.9,
       "sequence": 0,
       "rssi": -54,
       "battery": 95
@@ -22,7 +22,7 @@
     {
       "timestamp": 0.0,
       "sensor_id": "socket_01",
-      "temperature": 32.4,
+      "temperature": 29.36,
       "sequence": 0,
       "rssi": -53,
       "battery": 95
@@ -30,7 +30,7 @@
     {
       "timestamp": 2.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.45,
+      "temperature": 30.82,
       "sequence": 1,
       "rssi": -58,
       "battery": 95
@@ -38,7 +38,7 @@
     {
       "timestamp": 2.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.47,
+      "temperature": 30.98,
       "sequence": 1,
       "rssi": -52,
       "battery": 95
@@ -46,7 +46,7 @@
     {
       "timestamp": 2.0,
       "sensor_id": "socket_01",
-      "temperature": 32.49,
+      "temperature": 29.47,
       "sequence": 1,
       "rssi": -68,
       "battery": 95
@@ -54,7 +54,7 @@
     {
       "timestamp": 4.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.58,
+      "temperature": 30.95,
       "sequence": 2,
       "rssi": -59,
       "battery": 95
@@ -62,7 +62,7 @@
     {
       "timestamp": 4.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.43,
+      "temperature": 30.94,
       "sequence": 2,
       "rssi": -62,
       "battery": 95
@@ -70,7 +70,7 @@
     {
       "timestamp": 4.0,
       "sensor_id": "socket_01",
-      "temperature": 32.5,
+      "temperature": 29.5,
       "sequence": 2,
       "rssi": -58,
       "battery": 95
@@ -78,7 +78,7 @@
     {
       "timestamp": 6.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.45,
+      "temperature": 30.83,
       "sequence": 3,
       "rssi": -52,
       "battery": 95
@@ -86,7 +86,7 @@
     {
       "timestamp": 6.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.42,
+      "temperature": 30.93,
       "sequence": 3,
       "rssi": -99,
       "battery": 95
@@ -94,7 +94,7 @@
     {
       "timestamp": 6.0,
       "sensor_id": "socket_01",
-      "temperature": 32.36,
+      "temperature": 29.4,
       "sequence": 3,
       "rssi": -50,
       "battery": 95
@@ -102,7 +102,7 @@
     {
       "timestamp": 8.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.39,
+      "temperature": 30.76,
       "sequence": 4,
       "rssi": -90,
       "battery": 95
@@ -110,7 +110,7 @@
     {
       "timestamp": 8.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.28,
+      "temperature": 30.79,
       "sequence": 4,
       "rssi": -96,
       "battery": 95
@@ -118,7 +118,7 @@
     {
       "timestamp": 8.0,
       "sensor_id": "socket_01",
-      "temperature": 32.39,
+      "temperature": 29.46,
       "sequence": 4,
       "rssi": -54,
       "battery": 95
@@ -126,7 +126,7 @@
     {
       "timestamp": 10.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.44,
+      "temperature": 30.82,
       "sequence": 5,
       "rssi": -62,
       "battery": 95
@@ -134,7 +134,7 @@
     {
       "timestamp": 10.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.66,
+      "temperature": 31.17,
       "sequence": 5,
       "rssi": -53,
       "battery": 95
@@ -142,7 +142,7 @@
     {
       "timestamp": 10.0,
       "sensor_id": "socket_01",
-      "temperature": 32.19,
+      "temperature": 29.29,
       "sequence": 5,
       "rssi": -59,
       "battery": 95
@@ -150,7 +150,7 @@
     {
       "timestamp": 12.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.56,
+      "temperature": 30.94,
       "sequence": 6,
       "rssi": -50,
       "battery": 95
@@ -158,7 +158,7 @@
     {
       "timestamp": 12.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.43,
+      "temperature": 30.94,
       "sequence": 6,
       "rssi": -62,
       "battery": 95
@@ -166,7 +166,7 @@
     {
       "timestamp": 12.0,
       "sensor_id": "socket_01",
-      "temperature": 32.39,
+      "temperature": 29.52,
       "sequence": 6,
       "rssi": -50,
       "battery": 95
@@ -174,7 +174,7 @@
     {
       "timestamp": 14.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.45,
+      "temperature": 30.83,
       "sequence": 7,
       "rssi": -51,
       "battery": 95
@@ -182,7 +182,7 @@
     {
       "timestamp": 14.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.58,
+      "temperature": 31.09,
       "sequence": 7,
       "rssi": -57,
       "battery": 95
@@ -190,7 +190,7 @@
     {
       "timestamp": 14.0,
       "sensor_id": "socket_01",
-      "temperature": 32.29,
+      "temperature": 29.44,
       "sequence": 7,
       "rssi": -51,
       "battery": 95
@@ -198,7 +198,7 @@
     {
       "timestamp": 16.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.44,
+      "temperature": 30.82,
       "sequence": 8,
       "rssi": -63,
       "battery": 95
@@ -206,7 +206,7 @@
     {
       "timestamp": 16.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.46,
+      "temperature": 30.98,
       "sequence": 8,
       "rssi": -77,
       "battery": 95
@@ -214,7 +214,7 @@
     {
       "timestamp": 16.0,
       "sensor_id": "socket_01",
-      "temperature": 32.23,
+      "temperature": 29.41,
       "sequence": 8,
       "rssi": -79,
       "battery": 95
@@ -222,7 +222,7 @@
     {
       "timestamp": 18.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.62,
+      "temperature": 31.0,
       "sequence": 9,
       "rssi": -53,
       "battery": 95
@@ -230,7 +230,7 @@
     {
       "timestamp": 18.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.61,
+      "temperature": 31.12,
       "sequence": 9,
       "rssi": -53,
       "battery": 95
@@ -238,7 +238,7 @@
     {
       "timestamp": 18.0,
       "sensor_id": "socket_01",
-      "temperature": 32.17,
+      "temperature": 29.38,
       "sequence": 9,
       "rssi": -50,
       "battery": 95
@@ -246,7 +246,7 @@
     {
       "timestamp": 20.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.5,
+      "temperature": 30.89,
       "sequence": 10,
       "rssi": -87,
       "battery": 95
@@ -254,7 +254,7 @@
     {
       "timestamp": 20.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.4,
+      "temperature": 30.92,
       "sequence": 10,
       "rssi": -51,
       "battery": 95
@@ -262,7 +262,7 @@
     {
       "timestamp": 20.0,
       "sensor_id": "socket_01",
-      "temperature": 32.21,
+      "temperature": 29.44,
       "sequence": 10,
       "rssi": -68,
       "battery": 95
@@ -270,7 +270,7 @@
     {
       "timestamp": 22.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.36,
+      "temperature": 30.75,
       "sequence": 11,
       "rssi": -60,
       "battery": 95
@@ -278,7 +278,7 @@
     {
       "timestamp": 22.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.48,
+      "temperature": 31.0,
       "sequence": 11,
       "rssi": -71,
       "battery": 95
@@ -286,7 +286,7 @@
     {
       "timestamp": 22.0,
       "sensor_id": "socket_01",
-      "temperature": 32.07,
+      "temperature": 29.34,
       "sequence": 11,
       "rssi": -68,
       "battery": 95
@@ -294,7 +294,7 @@
     {
       "timestamp": 24.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.62,
+      "temperature": 31.01,
       "sequence": 12,
       "rssi": -91,
       "battery": 95
@@ -302,7 +302,7 @@
     {
       "timestamp": 24.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.37,
+      "temperature": 30.89,
       "sequence": 12,
       "rssi": -50,
       "battery": 95
@@ -310,7 +310,7 @@
     {
       "timestamp": 24.0,
       "sensor_id": "socket_01",
-      "temperature": 32.22,
+      "temperature": 29.5,
       "sequence": 12,
       "rssi": -73,
       "battery": 95
@@ -318,7 +318,7 @@
     {
       "timestamp": 26.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.54,
+      "temperature": 30.94,
       "sequence": 13,
       "rssi": -69,
       "battery": 95
@@ -326,7 +326,7 @@
     {
       "timestamp": 26.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.43,
+      "temperature": 30.95,
       "sequence": 13,
       "rssi": -58,
       "battery": 95
@@ -334,7 +334,7 @@
     {
       "timestamp": 26.0,
       "sensor_id": "socket_01",
-      "temperature": 32.07,
+      "temperature": 29.37,
       "sequence": 13,
       "rssi": -74,
       "battery": 95
@@ -342,7 +342,7 @@
     {
       "timestamp": 28.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.62,
+      "temperature": 31.02,
       "sequence": 14,
       "rssi": -62,
       "battery": 95
@@ -350,7 +350,7 @@
     {
       "timestamp": 28.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.58,
+      "temperature": 31.1,
       "sequence": 14,
       "rssi": -56,
       "battery": 95
@@ -358,7 +358,7 @@
     {
       "timestamp": 28.0,
       "sensor_id": "socket_01",
-      "temperature": 32.29,
+      "temperature": 29.62,
       "sequence": 14,
       "rssi": -89,
       "battery": 95
@@ -366,7 +366,7 @@
     {
       "timestamp": 30.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.32,
+      "temperature": 30.73,
       "sequence": 15,
       "rssi": -71,
       "battery": 95
@@ -374,7 +374,7 @@
     {
       "timestamp": 30.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.6,
+      "temperature": 31.12,
       "sequence": 15,
       "rssi": -91,
       "battery": 95
@@ -382,7 +382,7 @@
     {
       "timestamp": 30.0,
       "sensor_id": "socket_01",
-      "temperature": 32.22,
+      "temperature": 29.58,
       "sequence": 15,
       "rssi": -71,
       "battery": 95
@@ -390,7 +390,7 @@
     {
       "timestamp": 32.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.41,
+      "temperature": 30.82,
       "sequence": 16,
       "rssi": -72,
       "battery": 95
@@ -398,7 +398,7 @@
     {
       "timestamp": 32.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.44,
+      "temperature": 30.96,
       "sequence": 16,
       "rssi": -72,
       "battery": 95
@@ -406,7 +406,7 @@
     {
       "timestamp": 32.0,
       "sensor_id": "socket_01",
-      "temperature": 32.14,
+      "temperature": 29.51,
       "sequence": 16,
       "rssi": -73,
       "battery": 95
@@ -414,7 +414,7 @@
     {
       "timestamp": 34.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.41,
+      "temperature": 30.83,
       "sequence": 17,
       "rssi": -74,
       "battery": 95
@@ -422,7 +422,7 @@
     {
       "timestamp": 34.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.66,
+      "temperature": 31.19,
       "sequence": 17,
       "rssi": -62,
       "battery": 95
@@ -430,7 +430,7 @@
     {
       "timestamp": 34.0,
       "sensor_id": "socket_01",
-      "temperature": 31.95,
+      "temperature": 29.34,
       "sequence": 17,
       "rssi": -52,
       "battery": 95
@@ -438,7 +438,7 @@
     {
       "timestamp": 36.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.63,
+      "temperature": 31.05,
       "sequence": 18,
       "rssi": -51,
       "battery": 95
@@ -446,7 +446,7 @@
     {
       "timestamp": 36.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.28,
+      "temperature": 30.81,
       "sequence": 18,
       "rssi": -77,
       "battery": 95
@@ -454,7 +454,7 @@
     {
       "timestamp": 36.0,
       "sensor_id": "socket_01",
-      "temperature": 32.01,
+      "temperature": 29.43,
       "sequence": 18,
       "rssi": -52,
       "battery": 95
@@ -462,7 +462,7 @@
     {
       "timestamp": 38.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.35,
+      "temperature": 30.77,
       "sequence": 19,
       "rssi": -54,
       "battery": 95
@@ -470,7 +470,7 @@
     {
       "timestamp": 38.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.39,
+      "temperature": 30.91,
       "sequence": 19,
       "rssi": -53,
       "battery": 95
@@ -478,7 +478,7 @@
     {
       "timestamp": 38.0,
       "sensor_id": "socket_01",
-      "temperature": 32.21,
+      "temperature": 29.65,
       "sequence": 19,
       "rssi": -58,
       "battery": 95
@@ -486,7 +486,7 @@
     {
       "timestamp": 40.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.7,
+      "temperature": 31.12,
       "sequence": 20,
       "rssi": -83,
       "battery": 95
@@ -494,7 +494,7 @@
     {
       "timestamp": 40.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.56,
+      "temperature": 31.08,
       "sequence": 20,
       "rssi": -67,
       "battery": 95
@@ -502,7 +502,7 @@
     {
       "timestamp": 40.0,
       "sensor_id": "socket_01",
-      "temperature": 31.99,
+      "temperature": 29.46,
       "sequence": 20,
       "rssi": -101,
       "battery": 95
@@ -510,7 +510,7 @@
     {
       "timestamp": 42.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.45,
+      "temperature": 30.88,
       "sequence": 21,
       "rssi": -68,
       "battery": 95
@@ -518,7 +518,7 @@
     {
       "timestamp": 42.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.55,
+      "temperature": 31.08,
       "sequence": 21,
       "rssi": -60,
       "battery": 95
@@ -526,7 +526,7 @@
     {
       "timestamp": 42.0,
       "sensor_id": "socket_01",
-      "temperature": 32.11,
+      "temperature": 29.6,
       "sequence": 21,
       "rssi": -59,
       "battery": 95
@@ -534,7 +534,7 @@
     {
       "timestamp": 44.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.43,
+      "temperature": 30.86,
       "sequence": 22,
       "rssi": -73,
       "battery": 95
@@ -542,7 +542,7 @@
     {
       "timestamp": 44.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.45,
+      "temperature": 30.98,
       "sequence": 22,
       "rssi": -65,
       "battery": 95
@@ -550,7 +550,7 @@
     {
       "timestamp": 44.0,
       "sensor_id": "socket_01",
-      "temperature": 31.93,
+      "temperature": 29.44,
       "sequence": 22,
       "rssi": -61,
       "battery": 95
@@ -558,7 +558,7 @@
     {
       "timestamp": 46.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.54,
+      "temperature": 30.98,
       "sequence": 23,
       "rssi": -86,
       "battery": 95
@@ -566,7 +566,7 @@
     {
       "timestamp": 46.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.64,
+      "temperature": 31.18,
       "sequence": 23,
       "rssi": -60,
       "battery": 95
@@ -574,7 +574,7 @@
     {
       "timestamp": 46.0,
       "sensor_id": "socket_01",
-      "temperature": 31.89,
+      "temperature": 29.42,
       "sequence": 23,
       "rssi": -50,
       "battery": 95
@@ -582,7 +582,7 @@
     {
       "timestamp": 48.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.48,
+      "temperature": 30.92,
       "sequence": 24,
       "rssi": -76,
       "battery": 95
@@ -590,7 +590,7 @@
     {
       "timestamp": 48.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.4,
+      "temperature": 30.93,
       "sequence": 24,
       "rssi": -61,
       "battery": 95
@@ -598,7 +598,7 @@
     {
       "timestamp": 48.0,
       "sensor_id": "socket_01",
-      "temperature": 31.96,
+      "temperature": 29.5,
       "sequence": 24,
       "rssi": -53,
       "battery": 95
@@ -606,7 +606,7 @@
     {
       "timestamp": 50.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.4,
+      "temperature": 30.85,
       "sequence": 25,
       "rssi": -64,
       "battery": 95
@@ -614,7 +614,7 @@
     {
       "timestamp": 50.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.41,
+      "temperature": 30.95,
       "sequence": 25,
       "rssi": -92,
       "battery": 95
@@ -622,7 +622,7 @@
     {
       "timestamp": 50.0,
       "sensor_id": "socket_01",
-      "temperature": 31.97,
+      "temperature": 29.54,
       "sequence": 25,
       "rssi": -88,
       "battery": 95
@@ -630,7 +630,7 @@
     {
       "timestamp": 52.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.44,
+      "temperature": 30.89,
       "sequence": 26,
       "rssi": -66,
       "battery": 95
@@ -638,7 +638,7 @@
     {
       "timestamp": 52.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.56,
+      "temperature": 31.1,
       "sequence": 26,
       "rssi": -62,
       "battery": 95
@@ -646,7 +646,7 @@
     {
       "timestamp": 52.0,
       "sensor_id": "socket_01",
-      "temperature": 31.9,
+      "temperature": 29.48,
       "sequence": 26,
       "rssi": -52,
       "battery": 95
@@ -654,7 +654,7 @@
     {
       "timestamp": 54.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.42,
+      "temperature": 30.88,
       "sequence": 27,
       "rssi": -108,
       "battery": 95
@@ -662,7 +662,7 @@
     {
       "timestamp": 54.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.34,
+      "temperature": 30.88,
       "sequence": 27,
       "rssi": -75,
       "battery": 95
@@ -670,7 +670,7 @@
     {
       "timestamp": 54.0,
       "sensor_id": "socket_01",
-      "temperature": 31.79,
+      "temperature": 29.39,
       "sequence": 27,
       "rssi": -50,
       "battery": 95
@@ -678,7 +678,7 @@
     {
       "timestamp": 56.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.6,
+      "temperature": 31.06,
       "sequence": 28,
       "rssi": -118,
       "battery": 95
@@ -686,7 +686,7 @@
     {
       "timestamp": 56.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.66,
+      "temperature": 31.2,
       "sequence": 28,
       "rssi": -69,
       "battery": 95
@@ -694,7 +694,7 @@
     {
       "timestamp": 56.0,
       "sensor_id": "socket_01",
-      "temperature": 31.77,
+      "temperature": 29.39,
       "sequence": 28,
       "rssi": -57,
       "battery": 95
@@ -702,7 +702,7 @@
     {
       "timestamp": 58.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.23,
+      "temperature": 30.7,
       "sequence": 29,
       "rssi": -67,
       "battery": 95
@@ -710,7 +710,7 @@
     {
       "timestamp": 58.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.48,
+      "temperature": 31.02,
       "sequence": 29,
       "rssi": -54,
       "battery": 95
@@ -718,7 +718,7 @@
     {
       "timestamp": 58.0,
       "sensor_id": "socket_01",
-      "temperature": 32.06,
+      "temperature": 29.7,
       "sequence": 29,
       "rssi": -63,
       "battery": 95
@@ -726,7 +726,7 @@
     {
       "timestamp": 60.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.45,
+      "temperature": 30.93,
       "sequence": 30,
       "rssi": -88,
       "battery": 95
@@ -734,7 +734,7 @@
     {
       "timestamp": 60.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.48,
+      "temperature": 31.02,
       "sequence": 30,
       "rssi": -78,
       "battery": 95
@@ -742,7 +742,7 @@
     {
       "timestamp": 60.0,
       "sensor_id": "socket_01",
-      "temperature": 31.78,
+      "temperature": 29.44,
       "sequence": 30,
       "rssi": -88,
       "battery": 95
@@ -750,7 +750,7 @@
     {
       "timestamp": 62.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.32,
+      "temperature": 30.8,
       "sequence": 31,
       "rssi": -88,
       "battery": 95
@@ -758,7 +758,7 @@
     {
       "timestamp": 62.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.47,
+      "temperature": 31.02,
       "sequence": 31,
       "rssi": -67,
       "battery": 95
@@ -766,7 +766,7 @@
     {
       "timestamp": 62.0,
       "sensor_id": "socket_01",
-      "temperature": 31.8,
+      "temperature": 29.47,
       "sequence": 31,
       "rssi": -66,
       "battery": 95
@@ -774,7 +774,7 @@
     {
       "timestamp": 64.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.46,
+      "temperature": 30.95,
       "sequence": 32,
       "rssi": -56,
       "battery": 95
@@ -782,7 +782,7 @@
     {
       "timestamp": 64.0,
       "sensor_id": "liner_localized_01",
-      "temperature": 32.44,
+      "temperature": 30.99,
       "sequence": 32,
       "rssi": -54,
       "battery": 95
@@ -790,7 +790,7 @@
     {
       "timestamp": 64.0,
       "sensor_id": "socket_01",
-      "temperature": 31.9,
+      "temperature": 29.59,
       "sequence": 32,
       "rssi": -141,
       "battery": 95
@@ -798,7 +798,7 @@
     {
       "timestamp": 66.0,
       "sensor_id": "liner_intact_01",
-      "temperature": 32.52,
+      "temperature": 31.01,
       "sequence": 33,
       "rssi": -155,
       "battery": 95

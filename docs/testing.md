@@ -59,6 +59,10 @@ tracked as pending can be exempted explicitly, e.g.
 | | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
 | | Others | Each of the 11 `amputee-thermal validate` checks passes (except pending checks listed below) |
 
+## Release reproduction (v0.2.0 P2.5)
+
+`python scripts/reproduce_release.py` runs the suite, `validate`, every report and every example from a clean code tree. It writes logs and a manifest to `docs/changes/metrics/release_v0.2.0/`. The v0.2.0 run: 280 passed, 6 strict xfails, all 13 steps exit 0.
+
 ## Expected failures (tracked, not hidden)
 
 | Test | Marker | Reason | Resolved by |

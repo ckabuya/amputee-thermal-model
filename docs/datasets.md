@@ -351,16 +351,16 @@ Parquet export requires `pyarrow>=14.0` (optional dependency).
 
 ## Target Labels
 
-The classification target is the `condition` column with 6 classes:
+The classification target is the `condition` column. The dataset generator uses 4 classes by default; 2 combined classes are available. Priors are in `subjects.generator.CONDITION_PARAMS` (v0.2.0, P1.2/P2.4):
 
-| Class | Description | Prevalence (standard) |
-|-------|-------------|----------------------|
-| `healthy` | Normal perfusion, no pathology | 16.7% (8/48) |
-| `diabetic_vascular` | Reduced perfusion (0.5–0.7×) | 16.7% |
-| `pre_ulcer_hotspot` | Localized inflammatory heat (1–2 W) | 16.7% |
-| `ulcer_wound` | Air gap + moisture + heat | 16.7% |
-| `diabetic_pre_ulcer` | Reduced perfusion + hotspot | 16.7% |
-| `diabetic_ulcer` | Severe perfusion loss + ulcer | 16.7% |
+| Class | Description | Default |
+|-------|-------------|---------|
+| `healthy` | Perfusion 1.0 ± 0.3; benign local perfusion variation (1.0 ± 0.25) | yes |
+| `diabetic_vascular` | Reduced perfusion (0.5 ± 0.15); benign local variation | yes |
+| `pre_ulcer_hotspot` | Local inflammatory hyperemia (local skin perfusion 3.0 ± 1.0×) | yes |
+| `ulcer_wound` | Wound-bed hyperemia (2.0 ± 0.5×), dressing/exudate resistance, exudate moisture, lower local skin k | yes |
+| `diabetic_pre_ulcer` | Diabetic perfusion + pre-ulcer lesion | no |
+| `diabetic_ulcer` | Diabetic perfusion + ulcer lesion | no |
 
 **Balanced design**: Equal subjects per condition (default `n_per_condition=12`).
 

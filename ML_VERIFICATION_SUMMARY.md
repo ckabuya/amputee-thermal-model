@@ -1,5 +1,8 @@
 # ML Verification Summary
 
+> **Superseded (v0.2.0).** This is a v0.1.x documentation audit, kept for history. Its accuracy ratings and results (e.g. 86–93 % classification accuracy) do not describe v0.2.0. Current verification: [docs/verification.md](docs/verification.md) and [docs/testing.md](docs/testing.md). Current numbers: [docs/changes/metrics/release_v0.2.0/](docs/changes/metrics/release_v0.2.0/). Open gaps: [docs/limitations.md §6](docs/limitations.md).
+
+
 ## Overall Assessment
 
 | Documentation File | Accuracy | Notes |

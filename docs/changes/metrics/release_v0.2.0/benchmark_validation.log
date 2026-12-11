@@ -1,0 +1,65 @@
+
+Benchmark: mathur_10c_subject1
+Initial temperature: 29.05 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     29.05           31.12         -2.07
+skin_rest_end                     30.01           29.29          0.72
+skin_rest_start                   29.05           31.31         -2.26
+skin_walk_end                     30.05           30.83         -0.78
+RMSE: 1.624 °C; max absolute error: 2.265 °C
+RMSE excluding initial condition: 1.344 °C
+Initial-condition RMSE floor: 1.132 °C
+
+Benchmark: mathur_25c_subject1
+Initial temperature: 32.70 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     32.70           29.26          3.44
+skin_rest_end                     33.41           31.48          1.93
+skin_rest_start                   32.70           29.05          3.65
+skin_walk_end                     33.44           30.47          2.97
+RMSE: 3.071 °C; max absolute error: 3.651 °C
+RMSE excluding initial condition: 2.852 °C
+Initial-condition RMSE floor: 1.826 °C
+
+Benchmark: mathur_10c_subject2
+Initial temperature: 29.05 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     29.05           34.59         -5.54
+skin_rest_end                     30.01           33.53         -3.52
+skin_rest_start                   29.05           34.44         -5.39
+skin_walk_end                     30.05           35.37         -5.32
+RMSE: 5.013 °C; max absolute error: 5.545 °C
+RMSE excluding initial condition: 4.880 °C
+Initial-condition RMSE floor: 2.697 °C
+
+Benchmark: mathur_25c_subject2
+Initial temperature: 32.70 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     32.70           34.10         -1.40
+skin_rest_end                     33.41           35.70         -2.29
+skin_rest_start                   32.70           33.42         -0.72
+skin_walk_end                     33.44           35.75         -2.31
+RMSE: 1.805 °C; max absolute error: 2.310 °C
+RMSE excluding initial condition: 2.043 °C
+Initial-condition RMSE floor: 0.359 °C
+
+Benchmark: klute_2014_baseline
+Initial temperature: 29.45 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_final_rest_end               32.52           33.20         -0.68
+skin_initial_rest_end             31.78           31.00          0.78
+skin_walk_end                     33.82           34.10         -0.28
+RMSE: 0.620 °C; max absolute error: 0.784 °C
+RMSE excluding initial condition: 0.620 °C
+Initial-condition RMSE floor: 0.000 °C
+
+Benchmark: mathur_25c_subject1
+Initial temperature: 30.21 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     30.21           29.26          0.95
+skin_rest_end                     30.88           31.48         -0.60
+skin_rest_start                   30.21           29.05          1.16
+skin_walk_end                     30.64           30.47          0.17
+RMSE: 0.811 °C; max absolute error: 1.158 °C
+RMSE excluding initial condition: 0.655 °C
+Initial-condition RMSE floor: 0.579 °C

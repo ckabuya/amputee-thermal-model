@@ -1,0 +1,162 @@
+Running validation tests...
+
+Generating dataset:   0%|          | 0/8 [00:00<?, ?it/s]
+Generating dataset:  25%|██▌       | 2/8 [00:00<00:00, 19.23it/s]
+Generating dataset:  50%|█████     | 4/8 [00:00<00:00, 18.56it/s]
+Generating dataset:  75%|███████▌  | 6/8 [00:00<00:00, 15.97it/s]
+Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 16.04it/s]
+Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 16.50it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Generating dataset:   0%|          | 0/72 [00:00<?, ?it/s]
+Generating dataset:   3%|▎         | 2/72 [00:00<00:04, 14.36it/s]
+Generating dataset:   6%|▌         | 4/72 [00:00<00:04, 13.60it/s]
+Generating dataset:   8%|▊         | 6/72 [00:00<00:04, 14.87it/s]
+Generating dataset:  11%|█         | 8/72 [00:00<00:04, 14.57it/s]
+Generating dataset:  14%|█▍        | 10/72 [00:00<00:04, 13.46it/s]
+Generating dataset:  17%|█▋        | 12/72 [00:00<00:04, 13.89it/s]
+Generating dataset:  19%|█▉        | 14/72 [00:00<00:04, 13.98it/s]
+Generating dataset:  22%|██▏       | 16/72 [00:01<00:04, 13.97it/s]
+Generating dataset:  25%|██▌       | 18/72 [00:01<00:04, 13.37it/s]
+Generating dataset:  28%|██▊       | 20/72 [00:01<00:03, 13.92it/s]
+Generating dataset:  31%|███       | 22/72 [00:01<00:03, 13.83it/s]
+Generating dataset:  33%|███▎      | 24/72 [00:01<00:03, 14.83it/s]
+Generating dataset:  36%|███▌      | 26/72 [00:01<00:03, 14.58it/s]
+Generating dataset:  39%|███▉      | 28/72 [00:01<00:03, 14.01it/s]
+Generating dataset:  42%|████▏     | 30/72 [00:02<00:02, 14.00it/s]
+Generating dataset:  44%|████▍     | 32/72 [00:02<00:02, 14.64it/s]
+Generating dataset:  47%|████▋     | 34/72 [00:02<00:02, 14.92it/s]
+Generating dataset:  50%|█████     | 36/72 [00:02<00:02, 15.44it/s]
+Generating dataset:  53%|█████▎    | 38/72 [00:02<00:02, 15.53it/s]
+Generating dataset:  56%|█████▌    | 40/72 [00:02<00:02, 15.93it/s]
+Generating dataset:  58%|█████▊    | 42/72 [00:02<00:01, 15.56it/s]
+Generating dataset:  61%|██████    | 44/72 [00:03<00:01, 15.12it/s]
+Generating dataset:  64%|██████▍   | 46/72 [00:03<00:01, 14.61it/s]
+Generating dataset:  67%|██████▋   | 48/72 [00:03<00:01, 14.66it/s]
+Generating dataset:  69%|██████▉   | 50/72 [00:03<00:01, 14.16it/s]
+Generating dataset:  72%|███████▏  | 52/72 [00:03<00:01, 14.57it/s]
+Generating dataset:  75%|███████▌  | 54/72 [00:03<00:01, 15.44it/s]
+Generating dataset:  78%|███████▊  | 56/72 [00:03<00:01, 14.95it/s]
+Generating dataset:  81%|████████  | 58/72 [00:03<00:00, 15.62it/s]
+Generating dataset:  83%|████████▎ | 60/72 [00:04<00:00, 15.09it/s]
+Generating dataset:  86%|████████▌ | 62/72 [00:04<00:00, 15.37it/s]
+Generating dataset:  89%|████████▉ | 64/72 [00:04<00:00, 15.05it/s]
+Generating dataset:  92%|█████████▏| 66/72 [00:04<00:00, 15.90it/s]
+Generating dataset:  94%|█████████▍| 68/72 [00:04<00:00, 15.96it/s]
+Generating dataset:  97%|█████████▋| 70/72 [00:04<00:00, 15.82it/s]
+Generating dataset: 100%|██████████| 72/72 [00:04<00:00, 15.96it/s]
+Generating dataset: 100%|██████████| 72/72 [00:04<00:00, 14.84it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Generating dataset:   0%|          | 0/32 [00:00<?, ?it/s]
+Generating dataset:   6%|▋         | 2/32 [00:00<00:01, 15.11it/s]
+Generating dataset:  12%|█▎        | 4/32 [00:00<00:01, 14.73it/s]
+Generating dataset:  19%|█▉        | 6/32 [00:00<00:01, 15.73it/s]
+Generating dataset:  25%|██▌       | 8/32 [00:00<00:01, 16.46it/s]
+Generating dataset:  31%|███▏      | 10/32 [00:00<00:01, 16.92it/s]
+Generating dataset:  38%|███▊      | 12/32 [00:00<00:01, 17.08it/s]
+Generating dataset:  44%|████▍     | 14/32 [00:00<00:01, 16.23it/s]
+Generating dataset:  50%|█████     | 16/32 [00:00<00:01, 15.94it/s]
+Generating dataset:  56%|█████▋    | 18/32 [00:01<00:00, 16.20it/s]
+Generating dataset:  62%|██████▎   | 20/32 [00:01<00:00, 16.01it/s]
+Generating dataset:  69%|██████▉   | 22/32 [00:01<00:00, 16.63it/s]
+Generating dataset:  75%|███████▌  | 24/32 [00:01<00:00, 17.39it/s]
+Generating dataset:  81%|████████▏ | 26/32 [00:01<00:00, 17.11it/s]
+Generating dataset:  88%|████████▊ | 28/32 [00:01<00:00, 16.63it/s]
+Generating dataset:  94%|█████████▍| 30/32 [00:01<00:00, 17.06it/s]
+Generating dataset: 100%|██████████| 32/32 [00:01<00:00, 17.28it/s]
+Generating dataset: 100%|██████████| 32/32 [00:01<00:00, 16.62it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Generating dataset:   0%|          | 0/16 [00:00<?, ?it/s]
+Generating dataset:  12%|█▎        | 2/16 [00:00<00:00, 16.47it/s]
+Generating dataset:  25%|██▌       | 4/16 [00:00<00:00, 17.02it/s]
+Generating dataset:  38%|███▊      | 6/16 [00:00<00:00, 16.91it/s]
+Generating dataset:  50%|█████     | 8/16 [00:00<00:00, 15.46it/s]
+Generating dataset:  62%|██████▎   | 10/16 [00:00<00:00, 14.90it/s]
+Generating dataset:  75%|███████▌  | 12/16 [00:00<00:00, 15.17it/s]
+Generating dataset:  88%|████████▊ | 14/16 [00:00<00:00, 15.69it/s]
+Generating dataset: 100%|██████████| 16/16 [00:01<00:00, 15.80it/s]
+Generating dataset: 100%|██████████| 16/16 [00:01<00:00, 15.76it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Validation complete. Results saved to .\validation_results.json
+  solver_convergence: PASS
+    max_temp_diff_c: 7.944521925651316e-06
+    threshold_c: 0.01
+    standard_rk45_tight: 3.657155659197997e-06
+    standard_radau: 3.6578731084091487e-06
+    standard_lsoda: 3.6579666158331747e-06
+    doffing_rk45_tight: 7.922329366749636e-06
+    doffing_radau: 7.93283454925131e-06
+    doffing_lsoda: 7.944521925651316e-06
+  energy_conservation: PASS
+    relative_energy_change: 1.9046326093002432e-14
+    initial_spread_c: 15.0
+    equilibrium_c: 34.49969022911995
+    final_deviation_c: 2.170175150695286e-09
+    max_error_vs_analytic_c: 7.013731817551161e-09
+    energy_conserved: True
+  energy_budget: PASS
+    delta_energy_j: -2521.1006184691214
+    integrated_net_heat_j: -2524.3310008896324
+    throughput_j: 5301.441557898319
+    relative_error: 0.0006093403813342454
+    max_evaporation_w: 13.798144216078386
+  linear_network_analytic: PASS
+    max_error_c: 7.073542462876503e-08
+    threshold_c: 0.0001
+    six_node: 7.073542462876503e-08
+    four_node: 7.030031667909498e-08
+  ambient_monotonicity: PASS
+    ambient_temps: [10.0, 20.0, 25.0, 30.0]
+    skin_final_temps: [np.float64(30.792522978313), np.float64(32.75469233046684), np.float64(33.753177974029576), np.float64(34.767324390240155)]
+    socket_final_temps: [np.float64(22.80634386019621), np.float64(27.774244775984403), np.float64(30.308968827679042), np.float64(32.88067013091746)]
+    skin_monotonic: True
+    socket_monotonic: True
+  rh_evaporation_effect: PASS
+    rh_values: [0.0, 0.5, 0.9]
+    skin_max_temps: [34.30752421067017, 34.47794055241368, 34.69528209332183]
+    strictly_increasing: True
+    rh_effect_c: 0.38775788265166256
+    min_effect_c: 0.1
+    sealed_liner_rh_effect_c: 0.025952060367842478
+  thermal_resistance_transients: PASS
+    standard_liner_delta_c: 1.2069420738612564
+    thick_liner_delta_c: 0.23683803517076285
+    thick_cools_slower: True
+  feature_table_integrity: PASS
+    n_subjects: 4
+    n_runs: 8
+    expected_runs: 8
+    has_nans: False
+    columns: ['subject_id', 'condition', 't_ambient_c', 'rh', 'liner_type', 'skin_t0_c', 'skin_pre_walk_10m_c', 'skin_max_c', 'skin_end_c', 'delta_total_c', 'post_walk_recovery_c', 'liner_t0_c', 'liner_pre_walk_10m_c', 'liner_max_c', 'liner_end_c', 'liner_delta_total_c', 'liner_post_walk_recovery_c', 'liner_walk_ramp_c_per_min', 'liner_rec_slope_c_per_min', 'liner_loc_t0_c', 'liner_loc_pre_walk_10m_c', 'liner_loc_max_c', 'liner_loc_end_c', 'liner_loc_delta_total_c', 'mean_liner_loc_diff_c', 'max_liner_loc_diff_c', 'liner_loc_diff_10m_c', 'liner_loc_diff_20m_c', 'liner_loc_diff_35m_c', 'liner_loc_diff_walk_change', 'liner_loc_diff_rec_change', 'max_hotspot_diff_c', 'mean_hotspot_diff_c', 'hotspot_diff_10m_c', 'hotspot_diff_20m_c', 'hotspot_diff_35m_c', 'hotspot_diff_walk_change', 'hotspot_diff_rec_change', 'walk_ramp_c_per_min', 'rec_slope_c_per_min', 'liner_lag_c', 'mean_skin_liner_grad_c', 'skin_liner_grad_10m_c', 'skin_liner_grad_20m_c', 'skin_liner_grad_35m_c', 'loc_skin_liner_diff_mean', 'muscle_mean_c', 'socket_mean_c', 'socket_end_c', 'length_m', 'r_muscle_out_m', 'localized_fraction', 'perfusion_scale', 'hotspot_heat_w', 'loc_gap_resistance', 'loc_moisture_boost', 'loc_perfusion_scale']
+  cv_beats_permutation: FAIL (allowed: pending)
+    cv_accuracy: 0.4722222222222222
+    cv_std: 0.0856168611523469
+    perm_mean: 0.25320512820512825
+    perm_std: 0.08690480300507428
+    margin: 0.21901709401709396
+    p_value: 0.05
+    n_permutations: 39
+  unseen_climate_shift: FAIL (allowed: pending)
+    train_cv_accuracy: 0.4583333333333333
+    test_accuracy_30c: 0.375
+    n_train: 24
+    n_test: 8
+  no_nan_inf_timeseries: PASS
+    has_nan: False
+    has_inf: False
+    n_rows: 800

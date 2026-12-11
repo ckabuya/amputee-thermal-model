@@ -48,3 +48,5 @@ build/
 .ipynb_checkpoints/
 # v0.2.0 change-record metric snapshots are evidence and are versioned
 !docs/changes/metrics/*.json
+!docs/changes/metrics/release_*/*.json
+!docs/changes/metrics/release_*/*.log
