@@ -195,6 +195,7 @@ class ThermalSimulator:
                     "hotspot_heat_w": spec.params.hotspot_heat_w,
                     "loc_gap_resistance": spec.params.loc_gap_resistance,
                     "loc_moisture_boost": spec.params.loc_moisture_boost,
+                    "loc_perfusion_scale": spec.params.loc_perfusion_scale,
                     "localized_fraction": spec.params.localized_fraction,
                 }
                 rows.append(row)

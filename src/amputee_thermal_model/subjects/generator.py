@@ -74,9 +74,95 @@ class SubjectGenerationConfig:
     localized_fraction_min: float = 0.08
     localized_fraction_max: float = 0.25
 
+    # "v0.2" (default, physiological priors, P1.2) or "legacy" (v0.1.x priors)
+    pathology_priors: str = "v0.2"
 
-# Condition-specific parameter overrides
+
+# Condition-specific parameter priors (v0.2.0 P1.2): (mean, std), sampled from
+# a normal truncated to PARAM_BOUNDS. Sources and reasoning:
+# docs/changes/v0.2.0_physics_revision.md#p12
+# - Inflammation is local skin hyperemia (loc_perfusion_scale), not a fixed heat
+#   source: warming is then bounded by arterial temperature. Priors give hotspot
+#   differences of ~0.2-1.5 °C at 10 °C, the clinical range (periwound +0.5 °C,
+#   doi:10.1002/ajh.23571; 2.2 °C alarm threshold, doi:10.1177/19322968241249970).
+# - Ulcer dressing/exudate layer 0.005-0.06 m²K/W (2-3 mm foam at k 0.05-0.1).
+# - Lateral conduction is geometric (layer cross-section); no condition scaling.
 CONDITION_PARAMS = {
+    "healthy": {
+        # Inter-individual CV 30 % for all conditions (assumption; skin blood
+        # flow varies widely between people). v0.1.x had (1.0, 1.0) for healthy
+        # only (SD 100 %) and 0.1 elsewhere.
+        "perfusion_scale": (1.0, 0.3),
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "loc_perfusion_scale": (1.0, 0.0),
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+    "diabetic_vascular": {
+        "perfusion_scale": (0.5, 0.15),  # reduced resting flow (doi:10.1089/dia.2008.0009)
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "loc_perfusion_scale": (1.0, 0.0),
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+    "pre_ulcer_hotspot": {
+        "perfusion_scale": (1.0, 0.3),
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "loc_perfusion_scale": (3.0, 1.0),  # inflammatory hyperemia
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+    "ulcer_wound": {
+        "perfusion_scale": (0.8, 0.24),
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.03, 0.015),  # dressing / exudate layer
+        "loc_moisture_boost": (2.0, 0.5),  # exudate
+        "loc_perfusion_scale": (2.0, 0.5),  # wound-bed hyperemia
+        "k_skin_loc": (0.30, 0.03),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+    "diabetic_pre_ulcer": {
+        "perfusion_scale": (0.5, 0.15),
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.0, 0.0),
+        "loc_moisture_boost": (1.0, 0.0),
+        "loc_perfusion_scale": (3.0, 1.0),
+        "k_skin_loc": (0.42, 0.02),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+    "diabetic_ulcer": {
+        "perfusion_scale": (0.45, 0.135),
+        "hotspot_heat_w": (0.0, 0.0),
+        "loc_gap_resistance": (0.03, 0.015),
+        "loc_moisture_boost": (2.0, 0.5),
+        "loc_perfusion_scale": (2.0, 0.5),
+        "k_skin_loc": (0.30, 0.03),
+        "lateral_coupling_scale": (1.0, 0.0),
+    },
+}
+
+# Truncation bounds for v0.2 priors (min, max).
+PARAM_BOUNDS = {
+    "perfusion_scale": (0.1, 2.0),
+    "hotspot_heat_w": (0.0, 0.0),
+    "loc_gap_resistance": (0.0, 0.06),
+    "loc_moisture_boost": (0.5, 4.0),
+    "loc_perfusion_scale": (1.0, 6.0),
+    "k_skin_loc": (0.2, 0.6),
+    "lateral_coupling_scale": (0.0, 2.0),
+}
+
+# v0.1.x condition priors, kept for comparison (SubjectGenerationConfig
+# pathology_priors="legacy"). Known problems (v0.2.0 P1.2): a 1 W hotspot
+# (~170 W/m² over the lesion), a 1.5 m²K/W ulcer gap (~39 mm of still air) and
+# lateral_conductance_s used as a multiplier of a thickness-free formula.
+CONDITION_PARAMS_LEGACY = {
     "healthy": {
         "perfusion_scale": (1.0, 1.0),  # (mean, std)
         "hotspot_heat_w": (0.0, 0.0),
@@ -241,17 +327,31 @@ class VirtualSubjectGenerator:
         condition: str,
     ) -> ThermalParameters:
         """Apply condition-specific parameter modifications."""
+        if self.config.pathology_priors == "legacy":
+            if condition not in CONDITION_PARAMS_LEGACY:
+                raise ValueError(f"Unknown condition: {condition}")
+            cond = CONDITION_PARAMS_LEGACY[condition]
+            params.perfusion_scale = max(0.1, self.rng.normal(*cond["perfusion_scale"]))
+            params.hotspot_heat_w = max(0, self.rng.normal(*cond["hotspot_heat_w"]))
+            params.loc_gap_resistance = max(0, self.rng.normal(*cond["loc_gap_resistance"]))
+            params.loc_moisture_boost = max(0.5, self.rng.normal(*cond["loc_moisture_boost"]))
+            params.k_skin_loc = max(0.1, self.rng.normal(*cond["k_skin_loc"]))
+            params.lateral_conductance_s = max(0, self.rng.normal(*cond["lateral_conductance_s"]))
+            params.lateral_model = "legacy"
+            params.loc_perfusion_scale = 1.0
+            return params
+
         if condition not in CONDITION_PARAMS:
             raise ValueError(f"Unknown condition: {condition}")
-
         cond = CONDITION_PARAMS[condition]
-        # Sample from condition distributions
-        params.perfusion_scale = max(0.1, self.rng.normal(*cond["perfusion_scale"]))
-        params.hotspot_heat_w = max(0, self.rng.normal(*cond["hotspot_heat_w"]))
-        params.loc_gap_resistance = max(0, self.rng.normal(*cond["loc_gap_resistance"]))
-        params.loc_moisture_boost = max(0.5, self.rng.normal(*cond["loc_moisture_boost"]))
-        params.k_skin_loc = max(0.1, self.rng.normal(*cond["k_skin_loc"]))
-        params.lateral_conductance_s = max(0, self.rng.normal(*cond["lateral_conductance_s"]))
+        for name, (mean, std) in cond.items():
+            lo, hi = PARAM_BOUNDS[name]
+            if std == 0.0:
+                value = min(max(mean, lo), hi)
+            else:
+                value = self._sample_truncated_normal(mean, std, lo, hi)
+            setattr(params, name, value)
+        params.lateral_model = "layer_cross_section"
 
         return params
 
@@ -323,6 +423,7 @@ class VirtualSubjectGenerator:
                 "moisture_escape_factor": s.liner.moisture_escape_factor,
                 "perfusion_scale": s.params.perfusion_scale,
                 "hotspot_heat_w": s.params.hotspot_heat_w,
+                "loc_perfusion_scale": s.params.loc_perfusion_scale,
                 "loc_gap_resistance": s.params.loc_gap_resistance,
                 "loc_moisture_boost": s.params.loc_moisture_boost,
                 "localized_fraction": s.params.localized_fraction,

@@ -47,32 +47,56 @@ class TestConditionParams:
         }
         assert set(CONDITION_PARAMS.keys()) == expected
 
+    # v0.2.0 P1.2: inflammation is local hyperemia (loc_perfusion_scale), not a
+    # fixed heat source; ulcer dressings are 0.005-0.06 m²K/W, not 1.5.
     def test_healthy_params(self):
         params = CONDITION_PARAMS["healthy"]
-        assert params["perfusion_scale"] == (1.0, 1.0)  # mean, std
+        assert params["perfusion_scale"] == (1.0, 0.3)  # mean, std: CV 30 % (v0.1.x: std 1.0)
         assert params["hotspot_heat_w"] == (0.0, 0.0)
         assert params["loc_gap_resistance"] == (0.0, 0.0)
+        assert params["loc_perfusion_scale"] == (1.0, 0.0)
 
     def test_diabetic_vascular_params(self):
         params = CONDITION_PARAMS["diabetic_vascular"]
         assert params["perfusion_scale"][0] < 0.7  # mean perfusion reduced
-        assert params["hotspot_heat_w"] == (0.0, 0.0)
+        assert params["loc_perfusion_scale"] == (1.0, 0.0)
 
     def test_pre_ulcer_hotspot_params(self):
         params = CONDITION_PARAMS["pre_ulcer_hotspot"]
-        assert params["hotspot_heat_w"][0] > 0  # mean hotspot heat
+        assert params["hotspot_heat_w"] == (0.0, 0.0)
+        assert params["loc_perfusion_scale"][0] > 1.5  # inflammatory hyperemia
         assert params["perfusion_scale"][0] >= 0.8
 
     def test_ulcer_wound_params(self):
         params = CONDITION_PARAMS["ulcer_wound"]
-        assert params["hotspot_heat_w"][0] >= 0
-        assert params["loc_gap_resistance"][0] > 0
+        assert 0.005 <= params["loc_gap_resistance"][0] <= 0.06  # dressing, not 39 mm of air
         assert params["loc_moisture_boost"][0] > 1.0
+        assert params["loc_perfusion_scale"][0] > 1.0
 
     def test_diabetic_pre_ulcer_params(self):
         params = CONDITION_PARAMS["diabetic_pre_ulcer"]
         assert params["perfusion_scale"][0] < 0.7
-        assert params["hotspot_heat_w"][0] > 0
+        assert params["loc_perfusion_scale"][0] > 1.5
+
+    def test_sampled_values_respect_bounds(self):
+        from amputee_thermal_model.subjects.generator import PARAM_BOUNDS
+
+        gen = VirtualSubjectGenerator(seed=3)
+        for condition in CONDITION_PARAMS:
+            for i in range(20):
+                p = gen.generate_subject(f"B{i}", condition).params
+                for name, (lo, hi) in PARAM_BOUNDS.items():
+                    assert lo <= getattr(p, name) <= hi, (condition, name)
+
+    def test_legacy_priors_available(self):
+        from amputee_thermal_model.subjects.generator import CONDITION_PARAMS_LEGACY
+
+        gen = VirtualSubjectGenerator(
+            config=SubjectGenerationConfig(pathology_priors="legacy"), seed=1
+        )
+        p = gen.generate_subject("L1", "ulcer_wound").params
+        assert p.lateral_model == "legacy"
+        assert CONDITION_PARAMS_LEGACY["ulcer_wound"]["loc_gap_resistance"] == (1.5, 0.5)
 
     def test_diabetic_ulcer_params(self):
         params = CONDITION_PARAMS["diabetic_ulcer"]
@@ -107,7 +131,9 @@ class TestConditionParams:
         gen = VirtualSubjectGenerator(seed=42)
         subject = gen.generate_subject("TEST_003", "pre_ulcer_hotspot")
 
-        assert subject.params.hotspot_heat_w > 0
+        # v0.2.0 P1.2: inflammation is local hyperemia, not a heat source
+        assert subject.params.hotspot_heat_w == 0.0
+        assert subject.params.loc_perfusion_scale > 1.0
         assert subject.params.localized_fraction > 0
 
     def test_generate_subject_ulcer(self):

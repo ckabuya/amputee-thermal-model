@@ -255,7 +255,7 @@ class TestFeatureSets:
     def test_all_features(self):
         features = get_feature_set("all")
         assert features == ALL_FEATURES
-        assert len(features) == 30
+        assert len(features) == 31  # v0.2.0 P1.2 adds loc_perfusion_scale
 
     def test_hidden_params(self):
         assert HIDDEN_PARAMS == [
@@ -263,8 +263,9 @@ class TestFeatureSets:
             "hotspot_heat_w",
             "loc_gap_resistance",
             "loc_moisture_boost",
+            "loc_perfusion_scale",
         ]
-        assert len(HIDDEN_PARAMS) == 4
+        assert len(HIDDEN_PARAMS) == 5
 
     def test_invalid_feature_set(self):
         with pytest.raises(ValueError):
@@ -276,7 +277,7 @@ class TestFeatureSets:
         assert len(get_feature_set("liner_only")) == 11
         assert len(get_feature_set("basic_sensor")) == 10
         assert len(get_feature_set("extended_sensor")) == 23
-        assert len(get_feature_set("all")) == 30
+        assert len(get_feature_set("all")) == 31  # + loc_perfusion_scale (P1.2)
 
     def test_generate_all_feature_sets(self):
         config = DatasetConfig(n_per_condition=1, ambient_temps=[25], humidities=[0.5])
@@ -293,7 +294,7 @@ class TestFeatureSets:
 
         assert len(feature_sets["sensor_only"].columns) == 12  # 9 + 3 metadata
         assert len(feature_sets["liner_only"].columns) == 14  # 11 + 3 metadata
-        assert len(feature_sets["all"].columns) == 33  # 30 + 3 metadata
+        assert len(feature_sets["all"].columns) == 34  # 31 + 3 metadata
         for df in feature_sets.values():
             assert not df.columns.duplicated().any()
             assert df.columns[:3].tolist() == ["subject_id", "condition", "liner_type"]

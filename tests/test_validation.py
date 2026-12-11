@@ -118,8 +118,13 @@ class TestFeatureTableIntegrity:
 # pathology priors) changes the class signal substantially, and the ML checks
 # are redesigned in P2.4. The check is not tuned until it passes; it is
 # tracked as an expected failure. See docs/changes/v0.2.0_physics_revision.md.
+# Pending until P2.4. Borderline after P0.2 (p = 0.050), unchanged after P0.5.
+# Passes since P1.2 (p = 0.025, the minimum with 39 permutations), but partly
+# because healthy subjects now have an exactly zero hotspot difference with
+# noise-free simulated sensors. P2.4 adds sensor noise and overlapping priors
+# and redesigns this check; only then can the marker be removed on merit.
 CV_CHECK_XFAIL = pytest.mark.xfail(
-    reason="Borderline after P0.2 physics correction; revisited in P0.5/P2.4",
+    reason="Pending P2.4 (sensor noise, overlapping priors); currently passes on noise-free data",
     strict=False,
 )
 

@@ -94,6 +94,7 @@ class RunFeatures:
     hotspot_heat_w: float
     loc_gap_resistance: float
     loc_moisture_boost: float
+    loc_perfusion_scale: float = 1.0  # v0.2.0 P1.2: local inflammatory hyperemia
 
 
 class FeatureExtractor:
@@ -295,6 +296,7 @@ class FeatureExtractor:
             hotspot_heat_w=spec.params.hotspot_heat_w,
             loc_gap_resistance=spec.params.loc_gap_resistance,
             loc_moisture_boost=spec.params.loc_moisture_boost,
+            loc_perfusion_scale=spec.params.loc_perfusion_scale,
         )
 
     def extract_batch(
@@ -369,6 +371,7 @@ ALL_FEATURES = EXTENDED_SENSOR_FEATURES + [
     "hotspot_heat_w",
     "loc_gap_resistance",
     "loc_moisture_boost",
+    "loc_perfusion_scale",
 ]
 
 HIDDEN_PARAMS = [
@@ -376,6 +379,7 @@ HIDDEN_PARAMS = [
     "hotspot_heat_w",
     "loc_gap_resistance",
     "loc_moisture_boost",
+    "loc_perfusion_scale",
 ]
 
 

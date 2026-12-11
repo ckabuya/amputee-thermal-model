@@ -31,7 +31,10 @@ class ThermalParameters:
     loc_gap_resistance: float = 0.0
     loc_moisture_boost: float = 1.0
     k_skin_loc: float = 0.36
-    lateral_conductance_s: float = 0.04
+    loc_perfusion_scale: float = 1.0        # local inflammatory hyperemia (P1.2)
+    lateral_coupling_scale: float = 1.0     # dimensionless, scales geometric lateral conduction (P1.2)
+    lateral_model: str = "layer_cross_section"  # or "legacy" (v0.1.x)
+    lateral_conductance_s: float = 0.04     # legacy only
     
     # Interface
     interface_gap_resistance: float = 0.0
@@ -309,8 +312,24 @@ CONDITION_PARAMS = {
     "diabetic_vascular": {...},
     "pre_ulcer_hotspot": {...},
     "ulcer_wound": {...},
+    "diabetic_pre_ulcer": {...},
+    "diabetic_ulcer": {...},
 }
 ```
+Each entry maps a parameter to `(mean, std)`, sampled from a normal truncated to
+`PARAM_BOUNDS`. The v0.2.0 priors (P1.2) are:
+
+| Condition | perfusion_scale | loc_perfusion_scale | loc_gap_resistance (m²K/W) | loc_moisture_boost | k_skin_loc |
+|---|---|---|---|---|---|
+| healthy | 1.0 ± 0.3 | 1 | 0 | 1 | 0.42 ± 0.02 |
+| diabetic_vascular | 0.5 ± 0.15 | 1 | 0 | 1 | 0.42 ± 0.02 |
+| pre_ulcer_hotspot | 1.0 ± 0.3 | 3 ± 1 | 0 | 1 | 0.42 ± 0.02 |
+| ulcer_wound | 0.8 ± 0.24 | 2 ± 0.5 | 0.03 ± 0.015 | 2 ± 0.5 | 0.30 ± 0.03 |
+| diabetic_pre_ulcer | 0.5 ± 0.15 | 3 ± 1 | 0 | 1 | 0.42 ± 0.02 |
+| diabetic_ulcer | 0.45 ± 0.135 | 2 ± 0.5 | 0.03 ± 0.015 | 2 ± 0.5 | 0.30 ± 0.03 |
+
+`hotspot_heat_w` is 0 for every condition. The v0.1.x priors are available as
+`CONDITION_PARAMS_LEGACY`, with `SubjectGenerationConfig(pathology_priors="legacy")`.
 
 ### Benchmark Profiles
 

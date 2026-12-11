@@ -155,19 +155,23 @@ conductivity to the next annulus outward. For the default silicone liner,
 the liner resistance came out at 0.34 K/W instead of 0.89 K/W, the socket
 conductivity was unused, and `k_skin_loc` changed the liner path.
 
-### Lateral Conductances (Intact ↔ Localized)
+### Lateral Conductances (Intact ↔ Localized), v0.2.0 P1.2
 
-Approximate lateral conduction across the interface between zones:
-
+Circumferential conduction within each layer. The localized sector (angle 2πα)
+meets the intact sector at **two** boundaries. Each path runs from the localized
+node (mid-arc) to the boundary, an arc of πα·r, then to the intact node, an arc
+of π(1−α)·r, through the layer cross-section (thickness t × length L):
 ```
-A_lat_s = α(1-α) 2π r_s L       # Interface area at skin-liner boundary
-ℓ_lat   = π r_s α               # Characteristic distance
-k_eff_lat = (k_s_int + k_s_loc) / 2
-
-G_lat_s = k_eff_lat A_lat_s / ℓ_lat × (lateral_conductance_s / 0.04)
-G_lat_l = k_l A_lat_l / ℓ_lat_l × (lateral_conductance_s / 0.04)
+R_boundary = π r_mid (α / k_loc + (1 − α) / k_int) / (t L)
+G_lat      = lateral_coupling_scale × 2 / R_boundary
 ```
-Where `scale_factor = lateral_conductance_s / 0.04` normalizes to default 0.04 W/K.
+- Skin: t = r_s − r_m, r_mid = (r_m + r_s)/2, k_loc = k_skin_loc, k_int = k_skin.
+- Liner: t = r_l − r_s, k_loc = k_int = k_liner.
+
+Default geometry gives G_lat_s ≈ 0.0043 W/K. The v0.1.x formula gave 0.093 W/K:
+it used an area α(1−α)·2πrL that ignores layer thickness, and multiplied by
+`lateral_conductance_s / 0.04`, which was documented in W/K. That formula is
+available as `lateral_model="legacy"`.
 
 ### Outer Surface Area (Frustum)
 
@@ -198,7 +202,10 @@ Skin (basal only, plus localized pathology):
 Q_gen,si = q_basal_skin × V_si
 Q_gen,sl = q_basal_skin × V_sl + Q_hotspot
 ```
-Where Q_hotspot is extra inflammatory heat for pre-ulcer condition (hotspot_heat_w).
+Where Q_hotspot = `hotspot_heat_w` is a fixed extra heat source. It defaults to 0
+since v0.2.0 (P1.2), where inflammation is modelled as local skin hyperemia
+(below). A 1 W source over a 15 % lesion is ≈ 170 W/m², about 3× the
+whole-body resting metabolic heat flux, and is not bounded by blood temperature.
 
 ### Pennes Perfusion Heat Exchange
 
@@ -216,6 +223,11 @@ With pathology scaling:
 - perfusion_scale ≈ 0.8 (ulcer/wound)
 
 When T_tissue < T_art, perfusion WARMS the tissue; when T_tissue > T_art it COOLS it.
+
+**Local inflammation (v0.2.0 P1.2).** Localized-zone skin perfusion is
+`ω_skin × loc_perfusion_scale`. Inflamed or wound-bed skin is warmed by extra
+arterial blood, so it can never exceed T_art. The pre-ulcer prior (3 ± 1)
+gives hotspot differences of ≈ 0.2–1.5 °C at 10 °C, smaller in warm rooms.
 
 #### Exercise hyperemia (v0.2.0 P0.5)
 

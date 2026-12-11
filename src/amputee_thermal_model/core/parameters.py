@@ -188,7 +188,17 @@ class ThermalParameters:
     loc_gap_resistance: float = 0.0
     loc_moisture_boost: float = 1.0  # >1.0 for wound exudate / altered local moisture
     k_skin_loc: float = 0.36  # Localized skin conductivity (W/m·K)
-    lateral_conductance_s: float = 0.04  # W/K lateral coupling between zones
+    # Inflammation / wound-bed hyperemia (v0.2.0 P1.2): skin perfusion in the
+    # localized zone is perfusion_skin x loc_perfusion_scale. Warming is then
+    # bounded by the arterial temperature, unlike a fixed heat source.
+    loc_perfusion_scale: float = 1.0
+    # Circumferential conduction between zones (v0.2.0 P1.2) uses each layer's
+    # own cross-section (thickness x length); this dimensionless factor scales it.
+    lateral_coupling_scale: float = 1.0
+    # "layer_cross_section" (v0.2.0) or "legacy" (v0.1.x formula, which used
+    # lateral_conductance_s / 0.04 as a multiplier and ignored layer thickness).
+    lateral_model: str = "layer_cross_section"
+    lateral_conductance_s: float = 0.04  # legacy only (lateral_model="legacy")
 
     # Interface
     interface_gap_resistance: float = (

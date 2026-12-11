@@ -246,19 +246,36 @@ def compute_conductances(
     G_lk_intact = 1.0 / R_lk_intact
     G_lk_loc = 1.0 / R_lk_loc
 
-    # Lateral conductances (between intact and localized zones)
-    A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L
-    ell_lat = np.pi * r_s * alpha
-    k_eff_lat = (k_skin_intact + k_skin_loc) / 2
-    G_lat_s = k_eff_lat * A_lat_s / ell_lat if ell_lat > 0 else 0.0
-    G_lat_s *= params.lateral_conductance_s / 0.04
+    # Lateral conductances between intact and localized zones.
+    if getattr(params, "lateral_model", "layer_cross_section") == "legacy":
+        # v0.1.x: area alpha(1-alpha)*2*pi*r*L over arc pi*r*alpha, ignoring layer
+        # thickness, scaled by lateral_conductance_s / 0.04 (documented as W/K).
+        A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L
+        ell_lat = np.pi * r_s * alpha
+        k_eff_lat = (k_skin_intact + k_skin_loc) / 2
+        G_lat_s = k_eff_lat * A_lat_s / ell_lat if ell_lat > 0 else 0.0
+        G_lat_s *= params.lateral_conductance_s / 0.04
+        A_lat_l = alpha * (1 - alpha) * 2 * np.pi * r_l * L
+        ell_lat_l = np.pi * r_l * alpha
+        G_lat_l = liner.k * A_lat_l / ell_lat_l if ell_lat_l > 0 else 0.0
+        G_lat_l *= params.lateral_conductance_s / 0.04
+    else:
+        # v0.2.0 P1.2: circumferential conduction within each layer. The
+        # localized sector (angle 2*pi*alpha) meets the intact sector at two
+        # boundaries. Each path runs from the localized node (mid-arc) to the
+        # boundary, arc pi*alpha*r, then on to the intact node, arc
+        # pi*(1-alpha)*r, through the layer cross-section thickness x L.
+        def lateral_G(k_loc: float, k_int: float, r_in: float, r_out: float) -> float:
+            if alpha <= 0.0 or alpha >= 1.0:
+                return 0.0
+            area = (r_out - r_in) * L
+            r_mid = 0.5 * (r_in + r_out)
+            R_boundary = np.pi * r_mid * (alpha / k_loc + (1 - alpha) / k_int) / area
+            return 2.0 / R_boundary
 
-    # Liner lateral
-    A_lat_l = alpha * (1 - alpha) * 2 * np.pi * r_l * L
-    ell_lat_l = np.pi * r_l * alpha
-    k_eff_lat_l = liner.k
-    G_lat_l = k_eff_lat_l * A_lat_l / ell_lat_l if ell_lat_l > 0 else 0.0
-    G_lat_l *= params.lateral_conductance_s / 0.04
+        scale = getattr(params, "lateral_coupling_scale", 1.0)
+        G_lat_s = scale * lateral_G(k_skin_loc, k_skin_intact, r_m, r_s)
+        G_lat_l = scale * lateral_G(liner.k, liner.k, r_s, r_l)
 
     # Outer surface area (frustum lateral area)
     A_out = np.pi * (r_k_p + r_k_d) * np.sqrt((r_k_p - r_k_d) ** 2 + L**2)
@@ -700,8 +717,13 @@ def create_ode_system(
         Q_perf_si = perfusion_heat_rate(
             T_si, params.perfusion_skin, conductances.V_skin_intact, params, T_art
         )
+        # Localized inflammation / wound-bed hyperemia (P1.2)
         Q_perf_sl = perfusion_heat_rate(
-            T_sl, params.perfusion_skin, conductances.V_skin_loc, params, T_art
+            T_sl,
+            params.perfusion_skin * getattr(params, "loc_perfusion_scale", 1.0),
+            conductances.V_skin_loc,
+            params,
+            T_art,
         )
 
         # Evaporative cooling with moisture accumulation
@@ -1028,6 +1050,7 @@ def simulate_subject(
             hotspot_heat_w=0.0,
             loc_gap_resistance=0.0,
             loc_moisture_boost=1.0,
+            loc_perfusion_scale=1.0,
         )
 
     # Compute conductances

@@ -42,6 +42,15 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   `sweat_produced_g`, `vapour_escaped_g`. `moisture_model="legacy_film"`
   restores v0.1.x. 19 of 40 cohort runs now sweat (was 0 or 1).
   ([details](docs/changes/v0.2.0_physics_revision.md#p11-moisture-physics-sweat-microclimate-vapour-net-latent-heat))
+- **Physiological pathology priors** (P1.2). Inflammation is modelled as local
+  skin hyperemia (`loc_perfusion_scale`), bounded by arterial temperature,
+  instead of a 1 W heat source. The ulcer dressing layer is 0.03 m²K/W (was
+  1.5, ≈ 39 mm of air). Lateral conduction uses each layer's cross-section
+  (0.0043 W/K, was 0.093), with a dimensionless `lateral_coupling_scale`.
+  Perfusion inter-individual CV is 30 % for all conditions (healthy SD was
+  1.0). Mean hotspot differences are 0.6–0.7 °C (were 3.5–4.5). Legacy:
+  `pathology_priors="legacy"`, `lateral_model="legacy"`.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p12-physiological-pathology-priors))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

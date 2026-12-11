@@ -35,6 +35,7 @@ tracked as pending can be exempted explicitly, e.g.
 | | `TestPiecewiseActivityIntegration` (P0.1) | Activity output is a bout; outputs at exactly `t_eval`; walking-induced muscle excess (vs. a no-walk run) is 0 before, positive during, and decays after the bout; state continuity across breakpoints (1 s either side, revised in P0.5); agreement with a tight-tolerance solve (< 1e-3 °C); legacy mode runs |
 | | `TestLayerConductances` (P0.2) | Each layer's k on its own annulus (telescoping series identity), liner path = liner layer resistance, locality of `liner.k` and `k_skin_loc`, α-consistency, insulation monotonicity, ambient-loss reduction to the exact surface formula, **analytical steady-state solution matched within 2 mK** |
 | | `TestCodeDefectsP03` (P0.3) | Cohort failure keeps labels aligned (and positional mispairing raises), raise mode, id-mismatch detection in dataframe and feature extraction, simulator tolerances reach the solver, simulated α used for means, provenance recorded, geometry not mutated, liner capacitance per liner |
+| | `TestPathologyPhysicsP12` (P1.2) | Lateral conductance formula and thickness scaling, dimensionless coupling scale, legacy value, **hyperemia bounded by arterial temperature**, hotspot and ulcer differences in the clinical band |
 | | `TestMoistureP11` (P1.1) | Saturation vapour pressure, wettedness direction, TEWL magnitude, deficit-driven evaporation, sealed-liner bound, **water conservation**, **only escaping vapour removes latent heat**, RH effect through permeable vs sealed liner, Klute 2016 sweat amount, legacy model available |
 | | `TestExerciseHyperemiaP05` (P0.5) | Flow multiplier and arterial temperature limits, perfusion warms muscle, perfusion lag time constant, H = 1 independent of τ, hyperemia increases the walking rise, **instantaneous energy identity (6- and 4-node, rel 1e-9)**, **integrated energy budget (0.2 % of throughput)** |
 | | `test_four_node_model_ignores_localized_parameters` (P0.5) | Localized-zone parameters cannot leak into the 4-node model |
@@ -51,7 +52,7 @@ tracked as pending can be exempted explicitly, e.g.
 | Test | Marker | Reason | Resolved by |
 |---|---|---|---|
 | `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.6 | P1.1 / P1.3 (remove the marker; strict mode fails once it passes) |
-| `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 on 12 subjects (unchanged after P0.5); borderline | P2.4 redesign |
+| `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 until P1.2; since P1.2 it passes (p = 0.025, XPASS) but partly because healthy hotspots are exactly zero with noise-free sensors | P2.4 (sensor noise, overlapping priors), then remove the marker |
 
 Resolved (P1.1): `validation.tests.test_rh_effect_on_evaporation` is now strict with a minimum effect size (it used to pass with identical outputs at every RH).
 

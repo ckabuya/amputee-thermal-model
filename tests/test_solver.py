@@ -516,6 +516,92 @@ class TestMoistureP11:
         assert np.max(np.abs(new.T_skin_intact - old.T_skin_intact)) > 0.01
 
 
+class TestPathologyPhysicsP12:
+    """v0.2.0 P1.2: physiological pathology mechanisms."""
+
+    @staticmethod
+    def _hotspot_end(t_ambient=10.0, **kw):
+        r = simulate_subject(
+            "P12",
+            "x",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(t_ambient=t_ambient, **kw),
+            t_eval=np.linspace(0, 2100, 211),
+        )
+        return r.hotspot_diff()[-1]
+
+    def test_lateral_conductance_matches_sector_conduction_formula(self):
+        """Two boundaries, each: arc pi*alpha*r (loc) + pi*(1-alpha)*r (intact) over t*L."""
+        g = Geometry().with_liner(LINER_LIBRARY["silicone_standard"])
+        p = ThermalParameters(k_skin_loc=0.30)
+        c = compute_conductances(g, LINER_LIBRARY["silicone_standard"], p)
+        taper = g.distal_taper_ratio
+        r_m = g.r_muscle_out * (1 + taper) / 2
+        r_s = g.r_skin_out * (1 + taper) / 2
+        a, L, t = p.localized_fraction, g.length, r_s - r_m
+        r_mid = (r_m + r_s) / 2
+        R_b = np.pi * r_mid * (a / 0.30 + (1 - a) / 0.42) / (t * L)
+        assert c.G_lat_s == pytest.approx(2 / R_b, rel=1e-12)
+
+    def test_lateral_conductance_scales_with_skin_thickness(self):
+        """v0.1.x ignored thickness; doubling it now ~doubles the conductance."""
+        liner = LINER_LIBRARY["silicone_standard"]
+        thin = Geometry(skin_thickness=0.002).with_liner(liner)
+        thick = Geometry(skin_thickness=0.004).with_liner(liner)
+        p = ThermalParameters()
+        ratio = compute_conductances(thick, liner, p).G_lat_s / compute_conductances(
+            thin, liner, p
+        ).G_lat_s
+        assert 1.9 < ratio < 2.1
+
+    def test_lateral_coupling_scale_is_a_dimensionless_multiplier(self):
+        g, liner = Geometry(), LINER_LIBRARY["silicone_standard"]
+        base = compute_conductances(g, liner, ThermalParameters())
+        half = compute_conductances(g, liner, ThermalParameters(lateral_coupling_scale=0.5))
+        assert half.G_lat_s == pytest.approx(0.5 * base.G_lat_s)
+        assert half.G_lat_l == pytest.approx(0.5 * base.G_lat_l)
+
+    def test_legacy_lateral_model_reproduces_v01(self):
+        g, liner = Geometry(), LINER_LIBRARY["silicone_standard"]
+        c = compute_conductances(g, liner, ThermalParameters(lateral_model="legacy"))
+        assert c.G_lat_s == pytest.approx(0.0928, rel=0.01)  # P0 baseline value
+
+    def test_hyperemia_hotspot_is_bounded_by_arterial_temperature(self):
+        """Even extreme local perfusion cannot heat skin above arterial blood."""
+        r = simulate_subject(
+            "P12",
+            "x",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(t_ambient=30.0, loc_perfusion_scale=1000.0, hyperemia_factor=1.0),
+            t_eval=np.linspace(0, 2100, 211),
+        )
+        assert r.T_skin_localized.max() <= ThermalParameters().t_arterial + 1e-6
+
+    def test_local_hyperemia_hotspot_in_clinical_range(self):
+        """Prior mean (3x) gives a hotspot inside the clinical band at 10 °C.
+
+        Periwound skin +0.5 °C (doi:10.1002/ajh.23571); 2.2 °C asymmetry is the
+        alarm threshold for inflammation (doi:10.1177/19322968241249970).
+        """
+        assert self._hotspot_end(loc_perfusion_scale=1.0, k_skin_loc=0.42) == pytest.approx(
+            0.0, abs=0.01
+        )
+        d = self._hotspot_end(loc_perfusion_scale=3.0, k_skin_loc=0.42)
+        assert 0.3 <= d <= 2.2
+
+    def test_ulcer_dressing_resistance_in_clinical_range(self):
+        d = self._hotspot_end(
+            loc_gap_resistance=0.03,
+            loc_perfusion_scale=2.0,
+            loc_moisture_boost=2.0,
+            k_skin_loc=0.30,
+            perfusion_scale=0.8,
+        )
+        assert 0.3 <= d <= 2.5
+
+
 class TestSimulationResult:
     """Tests for SimulationResult methods."""
 
