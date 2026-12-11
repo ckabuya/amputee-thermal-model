@@ -218,38 +218,37 @@ def test_ambient_monotonicity() -> ValidationResult:
 
 
 def test_rh_effect_on_evaporation() -> ValidationResult:
-    """Test that higher RH reduces evaporative cooling."""
-    geometry = Geometry()
+    """Higher ambient RH reduces evaporative cooling through a vapour-permeable liner.
+
+    v0.2.0 P1.1: strict monotonicity with a minimum effect size. v0.1.x used
+    non-strict monotonicity, which passed with identical outputs at every RH.
+    A vapour-permeable liner (escape factor 0.05, foam-like) is used, because a
+    sealed gel liner correctly isolates the skin from ambient humidity; that
+    isolation is reported as ``sealed_liner_rh_effect_c`` (expected < 0.05 °C).
+    """
     liner = LINER_LIBRARY["silicone_standard"]
-    geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
-    # r_socket_out is computed property
-
     rhs = [0.0, 0.5, 0.9]
-    skin_maxes = []
 
-    for rh in rhs:
-        params = ThermalParameters(
-            t_ambient=25.0,
-            rh=rh,
-            sweat_onset_skin_c=32.0,  # Below initial temperature: sweating is active
-            max_sweat_flux_w_m2=300.0,
-            liner_seal_factor=0.5,  # Allow some evaporation
-        )
+    def peak_skin(rh: float, seal: float) -> float:
+        params = ThermalParameters(t_ambient=30.0, rh=rh, liner_seal_factor=seal)
         spec = SubjectSpec(
-            subject_id=f"TEST_RH_{int(rh*100)}",
+            subject_id=f"TEST_RH_{int(rh * 100)}_{seal}",
             condition="healthy",
-            geometry=geometry,
+            geometry=Geometry().with_liner(liner),
             liner=liner,
             params=params,
         )
-        sim = ThermalSimulator()
-        result = sim.simulate(spec)
-        skin_maxes.append(np.max(result.T_skin_intact))
+        result = ThermalSimulator(show_progress=False).simulate(spec)
+        return float(np.max(result.T_skin_intact))
 
-    # Higher RH -> less evaporation -> higher skin temp
-    rh_mono = all(skin_maxes[i] <= skin_maxes[i + 1] for i in range(len(skin_maxes) - 1))
+    skin_maxes = [peak_skin(rh, 0.05) for rh in rhs]
+    sealed = [peak_skin(rh, liner.moisture_escape_factor) for rh in (rhs[0], rhs[-1])]
 
-    passed = rh_mono
+    strictly_increasing = all(skin_maxes[i] < skin_maxes[i + 1] for i in range(len(rhs) - 1))
+    effect = skin_maxes[-1] - skin_maxes[0]
+    min_effect = 0.1  # °C between RH 0 and 0.9
+    sealed_effect = sealed[1] - sealed[0]
+    passed = strictly_increasing and effect >= min_effect and abs(sealed_effect) < 0.05
 
     return ValidationResult(
         name="rh_evaporation_effect",
@@ -257,9 +256,16 @@ def test_rh_effect_on_evaporation() -> ValidationResult:
         details={
             "rh_values": rhs,
             "skin_max_temps": skin_maxes,
-            "monotonic": rh_mono,
+            "strictly_increasing": strictly_increasing,
+            "rh_effect_c": effect,
+            "min_effect_c": min_effect,
+            "sealed_liner_rh_effect_c": sealed_effect,
         },
-        message=f"Skin max temps at RH {rhs}: {skin_maxes} ({'PASS' if passed else 'FAIL'})",
+        message=(
+            f"Permeable liner: peak skin {np.round(skin_maxes, 3)} at RH {rhs} "
+            f"(effect {effect:.3f} °C, need >= {min_effect}); sealed liner effect "
+            f"{sealed_effect:.3f} °C ({'PASS' if passed else 'FAIL'})"
+        ),
     )
 
 

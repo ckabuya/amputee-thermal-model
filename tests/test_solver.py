@@ -16,9 +16,13 @@ from amputee_thermal_model import (
     simulate_subject,
 )
 from amputee_thermal_model.core.solver import (
-    MAX_MOISTURE_FILM_KG_M2,
+    LATENT_HEAT_VAPORIZATION_J_KG,
+    SKIN_FILM_DRIP_TIME_S,
     create_ode_system,
+    microclimate_moisture,
     moisture_film_derivative,
+    saturation_vapour_pressure_pa,
+    vapour_escape_conductance,
 )
 
 
@@ -360,7 +364,12 @@ class TestMoistureFilmDynamics:
         assert np.all(np.isfinite(result.M_film_intact))
         assert np.all(np.isfinite(result.M_film_loc))
         assert np.min(result.M_film_intact) >= -1e-10
-        assert np.max(result.M_film_intact) <= MAX_MOISTURE_FILM_KG_M2 + 1e-6
+        # v0.2.0 P1.1: the film is held near the skin's capacity; excess drips
+        # off with time constant SKIN_FILM_DRIP_TIME_S, so the overshoot is at
+        # most (peak sweat rate x drip time).
+        peak_sweat = params.max_sweat_flux_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG
+        cap = params.skin_film_capacity_kg_m2
+        assert np.max(result.M_film_intact) <= cap + peak_sweat * SKIN_FILM_DRIP_TIME_S + 1e-6
 
     def test_temperature_and_film_converge_with_max_step(self):
         results = []
@@ -385,6 +394,126 @@ class TestMoistureFilmDynamics:
         fine, standard = results
         assert np.max(np.abs(fine.T_skin_intact - standard.T_skin_intact)) < 0.01
         assert np.max(np.abs(fine.M_film_intact - standard.M_film_intact)) < 1e-5
+
+
+class TestMoistureP11:
+    """v0.2.0 P1.1: vapour-pressure-deficit evaporation through a sealed microclimate."""
+
+    @staticmethod
+    def _run(t_ambient=30.0, rh=0.5, has_localized=True, **kw):
+        return simulate_subject(
+            "M11",
+            "healthy",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(t_ambient=t_ambient, rh=rh, **kw),
+            activity=ActivityProfile.rest_walk_rest(),
+            t_eval=np.linspace(0, 2100, 211),
+            has_localized=has_localized,
+        )
+
+    def test_saturation_vapour_pressure_reference_values(self):
+        # Standard tables: 611 Pa (0 °C), 2339 Pa (20 °C), 6274 Pa (37 °C)
+        assert saturation_vapour_pressure_pa(0.0) == pytest.approx(611.0, rel=0.005)
+        assert saturation_vapour_pressure_pa(20.0) == pytest.approx(2339.0, rel=0.005)
+        assert saturation_vapour_pressure_pa(37.0) == pytest.approx(6274.0, rel=0.005)
+
+    def test_wetter_skin_evaporates_more(self):
+        """Evaporation increases with film mass (v0.1.x decreased it)."""
+        p = ThermalParameters(liner_seal_factor=1.0, rh=0.3)
+        E = [microclimate_moisture(34.0, 0.0, M, p)["E"] for M in (0.0, 0.005, 0.015, 0.03)]
+        assert all(E[i] < E[i + 1] for i in range(3))
+
+    def test_dry_skin_loses_transepidermal_water(self):
+        """Dry skin to open air loses ~TEWL (4-10 g/m²/h at 32 °C, 23 °C / 50 %)."""
+        p = ThermalParameters(liner_seal_factor=1.0, rh=0.5, t_ambient=23.0)
+        E = microclimate_moisture(32.0, 0.0, 0.0, p)["E"] * 3.6e6  # g/m²/h
+        assert 4.0 <= E <= 10.0
+
+    def test_evaporation_follows_vapour_pressure_deficit(self):
+        p0 = ThermalParameters(liner_seal_factor=1.0, t_ambient=34.0, rh=0.2)
+        p1 = ThermalParameters(liner_seal_factor=1.0, t_ambient=34.0, rh=0.8)
+        sat = ThermalParameters(liner_seal_factor=1.0, t_ambient=34.0, rh=1.0)
+        E0 = microclimate_moisture(34.0, 0.0, 0.03, p0)["E"]
+        E1 = microclimate_moisture(34.0, 0.0, 0.03, p1)["E"]
+        assert E0 > E1 > 0.0
+        assert E0 / E1 == pytest.approx(0.8 / 0.2, rel=1e-6)  # deficit ratio
+        assert microclimate_moisture(34.0, 0.0, 0.03, sat)["E"] == 0.0  # no deficit
+
+    def test_sealed_liner_limits_escape_and_saturates_microclimate(self):
+        p = ThermalParameters()  # sealed silicone default
+        m = microclimate_moisture(34.0, 1.0, 0.03, p)
+        dp = saturation_vapour_pressure_pa(34.0) - p.rh * saturation_vapour_pressure_pa(25.0)
+        assert m["E"] <= vapour_escape_conductance(1.0, p) * dp * (1 + 1e-9)
+        assert m["rh_mc"] > 0.99
+
+    def test_water_is_conserved_without_escape_or_dripping(self):
+        """With no escape and no dripping, film mass equals sweat produced."""
+        r = self._run(liner_seal_factor=0.0, skin_film_capacity_kg_m2=10.0, sweat_onset_skin_c=31.0)
+        g = Geometry().with_liner(LINER_LIBRARY["silicone_standard"])
+        c = compute_conductances(g, LINER_LIBRARY["silicone_standard"], ThermalParameters())
+        ode = create_ode_system(
+            c, LINER_LIBRARY["silicone_standard"], ThermalParameters(), lambda t: 0.0, geometry=g
+        )
+        a = 0.15
+        film_g = (
+            r.M_film_intact[-1] * (1 - a) * ode.skin_area_m2 + r.M_film_loc[-1] * a * ode.skin_area_m2
+        ) * 1e3
+        assert r.sweat_produced_g > 0.5
+        assert film_g == pytest.approx(r.sweat_produced_g, rel=2e-3)
+        assert r.vapour_escaped_g == 0.0
+
+    def test_only_escaping_vapour_removes_latent_heat(self):
+        """Heavy sweating under an impermeable liner removes no heat (v0.1.x removed it)."""
+        p = ThermalParameters(liner_seal_factor=0.0, sweat_onset_skin_c=30.0)
+        g = Geometry().with_liner(LINER_LIBRARY["silicone_standard"])
+        c = compute_conductances(g, LINER_LIBRARY["silicone_standard"], p)
+        ode = create_ode_system(c, LINER_LIBRARY["silicone_standard"], p, lambda t: 1.0, geometry=g)
+        y = np.array([36.0, 35.0, 35.0, 34.0, 34.0, 30.0, 0.02, 0.02, 1.0])
+        assert ode.heat_terms(0.0, y)["Q_evaporation"] == 0.0
+        p2 = ThermalParameters(liner_seal_factor=0.05, sweat_onset_skin_c=30.0)
+        ode2 = create_ode_system(c, LINER_LIBRARY["silicone_standard"], p2, lambda t: 1.0, geometry=g)
+        diag = ode2.moisture_diagnostics(0.0, y)
+        assert ode2.heat_terms(0.0, y)["Q_evaporation"] == pytest.approx(
+            diag["escape_kg_s"] * LATENT_HEAT_VAPORIZATION_J_KG, rel=1e-9
+        )
+
+    def test_rh_matters_through_permeable_liner_not_sealed_liner(self):
+        def peak(rh, seal):
+            return self._run(rh=rh, liner_seal_factor=seal).T_skin_intact.max()
+
+        permeable = [peak(rh, 0.05) for rh in (0.0, 0.5, 0.9)]
+        assert permeable[0] < permeable[1] < permeable[2]
+        assert permeable[2] - permeable[0] >= 0.1
+        assert abs(peak(0.9, 0.002) - peak(0.0, 0.002)) < 0.05
+
+    def test_klute_protocol_sweat_within_published_range(self):
+        """Klute 2016 (doi:10.1682/jrrd.2015.06.0121): 0.97 ± 0.75 g in a suction socket."""
+        act = ActivityProfile(
+            times_min=np.array([0, 60, 90, 150.0]), activities=np.array([0, 1, 0, 0.0])
+        )
+        r = simulate_subject(
+            "K16",
+            "healthy",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(t_ambient=23.0, rh=0.5),
+            activity=act,
+            t_span=(0, 9000),
+            t_eval=np.linspace(0, 9000, 451),
+            initial_temp=31.0,
+        )
+        assert 0.97 - 0.75 <= r.sweat_produced_g <= 0.97 + 0.75
+        assert r.vapour_escaped_g < 0.5 * r.sweat_produced_g  # sealed: most sweat is retained
+        assert np.nanmin(r.microclimate_rh_intact) > 0.8
+
+    def test_legacy_film_model_is_available(self):
+        new = self._run(sweat_onset_skin_c=31.0)
+        old = self._run(
+            moisture_model="legacy_film", sweat_onset_skin_c=31.0, liner_seal_factor=0.05
+        )
+        assert np.all(np.isnan(old.microclimate_rh_intact)) and old.sweat_produced_g is None
+        assert np.max(np.abs(new.T_skin_intact - old.T_skin_intact)) > 0.01
 
 
 class TestSimulationResult:
@@ -669,6 +798,7 @@ class TestLayerConductances:
             emissivity=0.0,
             h_base=6.0,
             sweat_onset_skin_c=100.0,
+            liner_seal_factor=0.0,  # no vapour escape (P1.1: dry skin still diffuses)
             k_skin_loc=M["skin"].k,
             max_step=600.0,
         )

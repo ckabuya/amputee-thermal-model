@@ -26,7 +26,8 @@ class TestLinerSpec:
         assert liner.rho == 1120.0
         assert liner.cp == 1350.0
         assert liner.thickness_m == 0.006
-        assert liner.moisture_escape_factor == 0.10
+        # v0.2.0 P1.1: fraction of bare-skin evaporative conductance (sealed gel liner)
+        assert liner.moisture_escape_factor == 0.002
 
     def test_liner_thermal_properties_order(self):
         """Verify liner conductivities are in expected order."""
@@ -142,9 +143,13 @@ class TestThermalParameters:
         assert params.rh == 0.50
         assert params.h_base == 6.0
         assert params.emissivity == 0.88
-        assert params.sweat_onset_skin_c == 35.0
+        # v0.2.0 P1.1 moisture defaults (see the change record for sources)
+        assert params.sweat_onset_skin_c == 33.0
         assert params.max_sweat_flux_w_m2 == 200.0
-        assert params.liner_seal_factor == 0.05
+        assert params.liner_seal_factor == 0.002
+        assert params.skin_film_capacity_kg_m2 == 0.03
+        assert params.skin_dry_vapour_conductance == 6.6e-10
+        assert params.moisture_model == "vapour"
 
     def test_doffing_parameters(self):
         params = ThermalParameters()

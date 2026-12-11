@@ -34,6 +34,14 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   gained `activity`, `target_times_min` and `provenance`. The Klute 2014
   profile was corrected to the published 60/30/60 min protocol at 23 °C with
   its published targets. The Mathur targets are flagged as approximate.
+- **Moisture physics** (P1.1). Vapour-pressure-deficit evaporation through a
+  skin → microclimate → ambient conductance path. Only vapour that escapes the
+  liner removes latent heat. Wettedness rises with film mass; film capacity is
+  0.03 kg/m²; sweating starts at 33 °C skin. Liner escape factors are revised
+  (silicone 0.002, was 0.10). New outputs: `microclimate_rh_intact/_loc`,
+  `sweat_produced_g`, `vapour_escaped_g`. `moisture_model="legacy_film"`
+  restores v0.1.x. 19 of 40 cohort runs now sweat (was 0 or 1).
+  ([details](docs/changes/v0.2.0_physics_revision.md#p11-moisture-physics-sweat-microclimate-vapour-net-latent-heat))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

@@ -35,6 +35,7 @@ tracked as pending can be exempted explicitly, e.g.
 | | `TestPiecewiseActivityIntegration` (P0.1) | Activity output is a bout; outputs at exactly `t_eval`; walking-induced muscle excess (vs. a no-walk run) is 0 before, positive during, and decays after the bout; state continuity across breakpoints (1 s either side, revised in P0.5); agreement with a tight-tolerance solve (< 1e-3 °C); legacy mode runs |
 | | `TestLayerConductances` (P0.2) | Each layer's k on its own annulus (telescoping series identity), liner path = liner layer resistance, locality of `liner.k` and `k_skin_loc`, α-consistency, insulation monotonicity, ambient-loss reduction to the exact surface formula, **analytical steady-state solution matched within 2 mK** |
 | | `TestCodeDefectsP03` (P0.3) | Cohort failure keeps labels aligned (and positional mispairing raises), raise mode, id-mismatch detection in dataframe and feature extraction, simulator tolerances reach the solver, simulated α used for means, provenance recorded, geometry not mutated, liner capacitance per liner |
+| | `TestMoistureP11` (P1.1) | Saturation vapour pressure, wettedness direction, TEWL magnitude, deficit-driven evaporation, sealed-liner bound, **water conservation**, **only escaping vapour removes latent heat**, RH effect through permeable vs sealed liner, Klute 2016 sweat amount, legacy model available |
 | | `TestExerciseHyperemiaP05` (P0.5) | Flow multiplier and arterial temperature limits, perfusion warms muscle, perfusion lag time constant, H = 1 independent of τ, hyperemia increases the walking rise, **instantaneous energy identity (6- and 4-node, rel 1e-9)**, **integrated energy budget (0.2 % of throughput)** |
 | | `test_four_node_model_ignores_localized_parameters` (P0.5) | Localized-zone parameters cannot leak into the 4-node model |
 | | `TestPublishedProtocolsP05` (P0.5) | Peery 2005 10-min walk rise; Klute 2014 walk rise sign and recovery drop; Klute rise within the published CI (strict xfail) |
@@ -52,6 +53,8 @@ tracked as pending can be exempted explicitly, e.g.
 | `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.6 | P1.1 / P1.3 (remove the marker; strict mode fails once it passes) |
 | `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 on 12 subjects (unchanged after P0.5); borderline | P2.4 redesign |
 
+Resolved (P1.1): `validation.tests.test_rh_effect_on_evaporation` is now strict with a minimum effect size (it used to pass with identical outputs at every RH).
+
 Resolved: `test_data.py::TestFeatureExtractor::test_skin_warms_during_walk` was a strict xfail after P0.2 (skin cooled during walking). It passes since P0.5 (exercise hyperemia) and the marker was removed.
 
 ## Known weaknesses (scheduled fixes)
@@ -59,6 +62,5 @@ Resolved: `test_data.py::TestFeatureExtractor::test_skin_warms_during_walk` was 
 | Test | Weakness | Fix |
 |---|---|---|
 | `validation.tests.test_isolated_energy_conservation` | Uniform initial temperatures with no sources, so nothing changes and the result is exactly 0: trivially true | P1.5: non-uniform initial temperatures and a full energy-budget test with sources |
-| `validation.tests.test_rh_effect_on_evaporation` | Non-strict monotonicity passes with identical outputs at all RH values | P1.1: strict, with a minimum effect size |
 | `validation.tests.test_solver_convergence` | Compares RK45 with RK45 only | P1.5: stiff-solver and analytical cross-checks |
 | `validation.tests.*` collected by pytest | Functions named `test_*` in the package are imported into `tests/test_validation.py` and collected; they return values (PytestReturnNotNoneWarning) | P1.5: rename to `check_*` |

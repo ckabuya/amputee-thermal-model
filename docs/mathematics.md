@@ -251,42 +251,56 @@ At every instant, for both the 6-node and 4-node models:
 `create_ode_system(...).heat_terms(t, y)` returns each term; the test suite
 checks the identity to relative 1e-9 and its time integral to 0.2 %.
 
-### Evaporative Cooling with Moisture Accumulation
+### Sweat, Microclimate Vapour and Evaporation (v0.2.0 P1.1)
 
-The model includes a **stateful moisture film** (M_film) on the skin surface that accumulates sweat and limits evaporation.
+Each skin zone has a liquid film state M_film (kg/m²). The vapour pressure in
+the thin skin–liner microclimate is algebraic: it relaxes in δ²/D_v ≈ ms.
 
-Sweat generation rate (kg/m²/s):
+**Sweat production** (kg/m²/s):
 ```
-if T_skin ≥ T_sweat_onset:
-    sweat_gen = (max_sweat_flux / L_v) × ((T_skin - T_sweat_onset)/5) × (0.5 + 0.5A)
-else:
-    sweat_gen = 0
+sweat = (max_sweat_flux / L_v) · min(1, max(0, (T_skin − T_onset)/5)) · (0.5 + 0.5·A)
 ```
-Where L_v = 2.43×10⁶ J/kg (latent heat of vaporization).
+L_v = 2.43×10⁶ J/kg; T_onset = 33 °C. Thermoregulatory sweating needs mean skin
+above about 33 °C. The ulcer zone multiplies sweat by `loc_moisture_boost`.
 
-Moisture film dynamics:
+**Vapour path** (two conductances in series, driven by the vapour-pressure deficit):
 ```
-dM_film/dt = sweat_gen - sweat_evap
-M_film = clip(M_film, 0, M_max)  # M_max ≈ 0.5 kg/m²
+skin ──[ g_skin = w_film·g_wet + (1 − w_film)·g_dry ]──> microclimate p_mc ──[ g_x ]──> ambient p_a
+
+w_film = min(1, M_film / M_cap)                   # wetted fraction of skin
+g_wet  = D_v / (R_v T δ) = 1.77×10⁻⁶ kg/(m² s Pa) # δ ≈ 0.1 mm contact gap
+g_dry  = 6.6×10⁻¹⁰ kg/(m² s Pa)                   # stratum corneum (TEWL ≈ 8 g/m²/h)
+g_x    = liner_seal_factor · LR · h_c / L_v       # Lewis relation, LR = 16.5 K/kPa
+p_s    = p_sat(T_skin),  p_a = RH · p_sat(T_ambient)
+
+E      = max(0, g_skin·g_x/(g_skin + g_x) · (p_s − p_a))   # net vapour escape (kg/m²/s)
+p_mc   = p_s − E / g_skin,  RH_mc = p_mc / p_s
+```
+p_sat is the Magnus formula (Alduchov & Eskridge 1996).
+
+**Film balance:**
+```
+dM_film/dt = sweat − E·(g_wet/g_skin) − max(0, M_film − M_cap)/τ_drip
+```
+M_cap = 0.03 kg/m² and τ_drip = 60 s. The g_wet/g_skin share of E comes from
+the film; the rest is diffusion that the body supplies.
+
+**Latent heat.** Vapour that cannot escape condenses at the skin–liner interface,
+which is at skin temperature at this resolution, and returns its latent heat
+there. The limb therefore loses only the heat carried by escaping vapour:
+```
+Q_evap = L_v · E · A_skin
 ```
 
-Evaporation drive (limited by humidity, seal, and film thickness):
-```
-evap_drive = max(0, (1 - RH) × liner_seal_factor × (1 - M_film / M_max))
-max_evap_rate = max_sweat_flux_w_m2 / L_v   # maximum evaporative mass flux (kg/m²/s)
-sweat_evap = min(M_film / τ, max_evap_rate × evap_drive)  # τ = 60s max evaporation time
-# Film dries after sweating stops because evaporation no longer depends on sweat_gen
-```
+Consequences:
+- Under a sealed gel liner (g_x ≪ g_dry) the microclimate is near saturation
+  (RH_mc > 0.9) and ambient RH barely matters.
+- Through a vapour-permeable liner, RH matters (RH 0 → 0.9: +0.23 °C peak skin
+  at 30 °C with `liner_seal_factor = 0.05`).
 
-Evaporative cooling power:
-```
-Q_evap = sweat_evap × L_v × A_skin
-```
-
-Localized moisture boost for ulcer/wound:
-```
-sweat_gen_loc = sweat_gen × loc_moisture_boost
-```
+`moisture_model="legacy_film"` restores the v0.1.x film model, which used
+(1 − RH) in place of the deficit, a 0.5 kg/m² capacity, evaporation that fell
+as the film grew, and removed all evaporated latent heat.
 
 ### Ambient Heat Loss (Socket Outer Surface)
 

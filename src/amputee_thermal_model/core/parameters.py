@@ -19,7 +19,10 @@ class LinerSpec:
     rho: float  # Density (kg/m³)
     cp: float  # Specific heat (J/kg·K)
     thickness_m: float  # Nominal liner wall thickness (m)
-    moisture_escape_factor: float  # [0, 1] how readily moisture escapes/evaporates
+    # Vapour escape as a fraction of bare-skin evaporative conductance (v0.2.0
+    # P1.1). Gel liners are near-impermeable; values are order-of-magnitude
+    # estimates (see docs/changes/v0.2.0_physics_revision.md#p11).
+    moisture_escape_factor: float
 
 
 LINER_LIBRARY: dict[str, LinerSpec] = {
@@ -29,7 +32,7 @@ LINER_LIBRARY: dict[str, LinerSpec] = {
         rho=1120.0,
         cp=1350.0,
         thickness_m=0.006,
-        moisture_escape_factor=0.10,
+        moisture_escape_factor=0.002,
     ),
     "polyurethane_gel": LinerSpec(
         name="polyurethane_gel",
@@ -37,7 +40,7 @@ LINER_LIBRARY: dict[str, LinerSpec] = {
         rho=1080.0,
         cp=1450.0,
         thickness_m=0.007,
-        moisture_escape_factor=0.12,
+        moisture_escape_factor=0.002,
     ),
     "tpe_cushion": LinerSpec(
         name="tpe_cushion",
@@ -45,7 +48,7 @@ LINER_LIBRARY: dict[str, LinerSpec] = {
         rho=960.0,
         cp=1600.0,
         thickness_m=0.008,
-        moisture_escape_factor=0.14,
+        moisture_escape_factor=0.001,
     ),
     "pelite_foam_fabric": LinerSpec(
         name="pelite_foam_fabric",
@@ -53,7 +56,7 @@ LINER_LIBRARY: dict[str, LinerSpec] = {
         rho=350.0,
         cp=1300.0,
         thickness_m=0.009,
-        moisture_escape_factor=0.30,
+        moisture_escape_factor=0.05,
     ),
 }
 
@@ -198,9 +201,28 @@ class ThermalParameters:
     h_base: float = 6.0  # Base convective coefficient (W/m²·K)
     h_walk_scale: float = 2.0  # Multiplier during walking
     emissivity: float = 0.88  # Surface emissivity
-    sweat_onset_skin_c: float = 35.0  # Skin temp threshold for sweating (°C)
-    max_sweat_flux_w_m2: float = 200.0  # Max evaporative flux (W/m²)
-    liner_seal_factor: float = 0.05  # Moisture escape factor for sealed liner
+    # Moisture (v0.2.0 P1.1; see docs/changes/v0.2.0_physics_revision.md#p11)
+    # Local sweating starts when skin under the liner exceeds this temperature
+    # (thermoregulatory sweating requires mean skin above ~33 °C; Benzinger).
+    sweat_onset_skin_c: float = 33.0
+    # Peak local sweat production, expressed as latent-heat equivalent (W/m²).
+    # Calibrated so that the Klute 2014 rest/walk/rest protocol produces ~1 g of
+    # sweat on the residual limb (Klute 2016, doi:10.1682/jrrd.2015.06.0121:
+    # 0.97 ± 0.75 g accumulated in a suction socket).
+    max_sweat_flux_w_m2: float = 200.0
+    # Vapour escape through liner + socket as a fraction of the evaporative
+    # conductance of bare skin to the same air (Lewis relation). Sealed
+    # silicone: ~0.002 (polymer permeation + brim leak, order of magnitude).
+    liner_seal_factor: float = 0.002
+    # Liquid sweat the skin holds before it drips (kg/m²). Order-of-magnitude
+    # assumption; v0.1.x used 0.5 kg/m² (a 0.5 mm water layer).
+    skin_film_capacity_kg_m2: float = 0.03
+    # Vapour conductance of dry skin (stratum corneum diffusion), kg/(m² s Pa).
+    # Transepidermal water loss 4-10 g/m²/h (doi:10.1111/pai.70376): 8 g/m²/h at
+    # 32 °C skin into 23 °C / 50 % air (deficit 3.35 kPa) gives 6.6e-10.
+    skin_dry_vapour_conductance: float = 6.6e-10
+    # "vapour" (v0.2.0) or "legacy_film" (v0.1.x moisture film, for comparison).
+    moisture_model: str = "vapour"
 
     # Socket doffing
     doffing_active: bool = False  # Whether socket is doffed

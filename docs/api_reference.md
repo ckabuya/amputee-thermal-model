@@ -42,9 +42,13 @@ class ThermalParameters:
     h_base: float = 6.0
     h_walk_scale: float = 2.0
     emissivity: float = 0.88
-    sweat_onset_skin_c: float = 35.0
-    max_sweat_flux_w_m2: float = 200.0
-    liner_seal_factor: float = 0.05
+    # Moisture (v0.2.0 P1.1)
+    sweat_onset_skin_c: float = 33.0          # local sweating starts above this skin temp (°C)
+    max_sweat_flux_w_m2: float = 200.0        # peak sweat, latent-heat equivalent (W/m²)
+    liner_seal_factor: float = 0.002          # vapour escape / bare-skin evaporative conductance
+    skin_film_capacity_kg_m2: float = 0.03    # liquid the skin holds before dripping
+    skin_dry_vapour_conductance: float = 6.6e-10  # stratum corneum (TEWL), kg/(m² s Pa)
+    moisture_model: str = "vapour"            # or "legacy_film" (v0.1.x)
     
     # Socket doffing
     doffing_active: bool = False
@@ -89,8 +93,15 @@ class LinerSpec:
     rho: float
     cp: float
     thickness_m: float
-    moisture_escape_factor: float
+    moisture_escape_factor: float  # vapour escape / bare-skin evaporative conductance
 ```
+
+Since v0.2.0 (P1.1), `moisture_escape_factor` is the fraction of bare-skin
+evaporative conductance that escapes through liner and socket. The library
+values are order-of-magnitude estimates: silicone and polyurethane gel 0.002,
+TPE 0.001, pelite foam 0.05. The v0.1.x values (0.10–0.30) had no source.
+Under the vapour model, 0.10 would pass about 50× more vapour through a
+silicone liner than polymer permeation allows.
 
 #### `ActivityProfile`
 Defines activity schedule for simulation.
@@ -141,6 +152,10 @@ class SimulationResult:
     condition: str = ""
     localized_fraction: float = 0.15  # α actually simulated; used by mean_skin/mean_liner
     perfusion_activity: np.ndarray | None = None  # lagged hyperemia state a_perf (v0.2.0)
+    microclimate_rh_intact: np.ndarray | None = None  # skin-liner RH / saturation (P1.1)
+    microclimate_rh_loc: np.ndarray | None = None
+    sweat_produced_g: float | None = None   # sweat secreted over the run, both zones (P1.1)
+    vapour_escaped_g: float | None = None   # vapour that left through liner/socket (P1.1)
 
     def mean_skin(self) -> np.ndarray: ...
     def mean_liner(self) -> np.ndarray: ...

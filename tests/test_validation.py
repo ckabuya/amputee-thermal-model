@@ -79,8 +79,11 @@ class TestRHEffectOnEvaporation:
         assert isinstance(result, ValidationResult)
         assert result.name == "rh_evaporation_effect"
         assert result.passed
-        assert "monotonic" in result.details
-        assert result.details["monotonic"]
+        # v0.2.0 P1.1: strict monotonicity with a minimum effect size, and the
+        # sealed liner isolates skin from ambient RH.
+        assert result.details["strictly_increasing"]
+        assert result.details["rh_effect_c"] >= result.details["min_effect_c"]
+        assert abs(result.details["sealed_liner_rh_effect_c"]) < 0.05
 
 
 class TestThermalResistanceTransients:

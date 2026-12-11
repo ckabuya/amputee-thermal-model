@@ -74,6 +74,8 @@ def cohort_metrics(n_per_condition: int = 5) -> dict:
     gen = VirtualSubjectGenerator(seed=1)
     sweat, total = 0, 0
     hotspot = {}
+    sweat_g = {10.0: [], 30.0: []}  # v0.2.0 P1.1
+    rh_mc = {10.0: [], 30.0: []}
     t0 = time.time()
     for s in gen.generate_cohort(n_per_condition=n_per_condition):
         for ta in (10.0, 30.0):
@@ -81,11 +83,20 @@ def cohort_metrics(n_per_condition: int = 5) -> dict:
             r = simulate_subject(s.subject_id, s.condition, s.geometry, s.liner, s.params)
             total += 1
             sweat += int(r.M_film_intact.max() > 0)
+            if r.sweat_produced_g is not None:
+                sweat_g[ta].append(r.sweat_produced_g)
+                rh_mc[ta].append(float(np.nanmean(r.microclimate_rh_intact)))
             hotspot.setdefault(s.condition, []).append(float(r.hotspot_diff().max()))
     return {
         "runs": total,
         "runs_with_sweat": sweat,
         "mean_max_hotspot_diff_by_condition": {k: float(np.mean(v)) for k, v in hotspot.items()},
+        "mean_sweat_produced_g_by_ambient": {
+            str(k): float(np.mean(v)) if v else None for k, v in sweat_g.items()
+        },
+        "mean_microclimate_rh_by_ambient": {
+            str(k): float(np.mean(v)) if v else None for k, v in rh_mc.items()
+        },
         "seconds_per_run": (time.time() - t0) / total,
     }
 

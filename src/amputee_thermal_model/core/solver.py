@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import solve_ivp, trapezoid
 
 from .parameters import (
     DEFAULT_ACTIVITY,
@@ -377,8 +377,24 @@ def evaporative_cooling(
 
 
 LATENT_HEAT_VAPORIZATION_J_KG = 2.43e6
+# Legacy (v0.1.x) film model constants, used only with moisture_model="legacy_film".
 MAX_MOISTURE_FILM_KG_M2 = 0.5
 MOISTURE_FILM_TIME_CONSTANT_S = 60.0
+
+# v0.2.0 P1.1 vapour model constants
+LEWIS_RATIO_K_PER_PA = 16.5e-3  # h_e = LR * h_c, LR = 16.5 K/kPa (ASHRAE Fundamentals)
+SWEAT_TEMP_SPAN_C = 5.0  # sweat drive rises linearly over this span above onset
+SKIN_FILM_DRIP_TIME_S = 60.0  # first-order removal of film above capacity
+# Skin -> microclimate vapour conductance across the ~0.1 mm skin-liner contact
+# gap: D_v / (R_v T delta) = 2.5e-5 / (461.5 * 306 * 1e-4) kg/(m^2 s Pa). It is
+# 3-4 orders of magnitude larger than any liner escape conductance, so the
+# result is insensitive to its exact value.
+SKIN_INTERFACE_VAPOUR_CONDUCTANCE = 1.77e-6
+
+
+def saturation_vapour_pressure_pa(T_c: float) -> float:
+    """Saturation vapour pressure over water (Pa), Magnus form (Alduchov & Eskridge 1996)."""
+    return 610.94 * np.exp(17.625 * T_c / (T_c + 243.04))
 
 
 def sweat_generation_rate(
@@ -386,12 +402,95 @@ def sweat_generation_rate(
     activity: float,
     params: ThermalParameters,
 ) -> float:
-    """Sweat production per unit skin area (kg/m²/s)."""
+    """Local sweat production per unit skin area (kg/m²/s).
+
+    Drive = activity factor (0.5 at rest, 1 walking) x temperature factor
+    (0 below ``sweat_onset_skin_c``, rising linearly to 1 over 5 °C). Since
+    v0.2.0 the temperature factor saturates at 1 (v0.1.x was unbounded).
+    """
     if T_skin < params.sweat_onset_skin_c:
         return 0.0
-    temp_drive = (T_skin - params.sweat_onset_skin_c) / 5.0
+    temp_drive = min(1.0, (T_skin - params.sweat_onset_skin_c) / SWEAT_TEMP_SPAN_C)
     activity_drive = 0.5 + 0.5 * activity
     return params.max_sweat_flux_w_m2 * temp_drive * activity_drive / LATENT_HEAT_VAPORIZATION_J_KG
+
+
+def skin_wetted_fraction(M_film: float, params: ThermalParameters) -> float:
+    """Fraction of skin covered by liquid film, ``min(1, M / capacity)``.
+
+    A thicker film wets more skin and evaporates *more* (v0.1.x had it reversed).
+    """
+    cap = max(params.skin_film_capacity_kg_m2, 1e-12)
+    return min(1.0, max(0.0, M_film) / cap)
+
+
+def vapour_escape_conductance(activity: float, params: ThermalParameters) -> float:
+    """Liner + socket vapour escape conductance to ambient (kg/(m² s Pa)).
+
+    A fraction ``liner_seal_factor`` of the bare-skin evaporative conductance
+    h_e / L_v, where h_e = LR * h_c by the Lewis relation.
+    """
+    h_c = params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+    g_free = LEWIS_RATIO_K_PER_PA * h_c / LATENT_HEAT_VAPORIZATION_J_KG
+    return max(0.0, params.liner_seal_factor) * g_free
+
+
+def microclimate_moisture(
+    T_skin: float,
+    activity: float,
+    M_film: float,
+    params: ThermalParameters,
+    moisture_boost: float = 1.0,
+) -> dict:
+    """Quasi-steady vapour balance of the skin-liner microclimate (v0.2.0 P1.1).
+
+    Vapour path, driven by ``p_sat(T_skin) - RH * p_sat(T_ambient)``:
+
+        skin --[ w_film*g_wet + (1 - w_film)*g_dry ]--> microclimate --[ g_x ]--> ambient
+
+    Wet skin (film fraction ``w_film``) evaporates through the thin contact gap
+    (``g_wet``, large); dry skin only by stratum-corneum diffusion (``g_dry``,
+    transepidermal water loss). ``g_x`` is the liner/socket escape conductance.
+    The microclimate vapour pressure relaxes in milliseconds (delta^2 / D_v), so
+    it is algebraic, not a state.
+
+    Vapour that does not escape stays in the liner: it condenses at the
+    skin-liner interface, which is at skin temperature at this resolution, and
+    returns its latent heat there. The net latent heat removed from the limb is
+    therefore ``L_v * E`` with ``E`` the escaping flux (v0.1.x removed the
+    latent heat of all evaporated sweat, even under a sealed liner).
+
+    Returns kg/m²/s fluxes ``E`` (net vapour escape), ``sweat``, ``dM_dt``,
+    ``runoff``; ``p_mc`` (Pa); ``rh_mc`` (microclimate RH relative to
+    saturation at skin temperature); ``w_film``.
+    """
+    w_film = skin_wetted_fraction(M_film, params)
+    g_wet = SKIN_INTERFACE_VAPOUR_CONDUCTANCE * w_film
+    g_dry = max(0.0, params.skin_dry_vapour_conductance) * (1.0 - w_film)
+    g_skin = g_wet + g_dry
+    g_x = vapour_escape_conductance(activity, params)
+    p_s = saturation_vapour_pressure_pa(T_skin)
+    p_a = params.rh * saturation_vapour_pressure_pa(params.t_ambient)
+    g_series = g_skin * g_x / (g_skin + g_x) if (g_skin + g_x) > 0.0 else 0.0
+    # Ambient vapour entering a warmer sealed liner is neglected (E >= 0).
+    E = max(0.0, g_series * (p_s - p_a))
+    p_mc = p_s - E / g_skin if g_skin > 0.0 else p_a
+    # The film supplies the wet-area share of E; the body supplies the dry share.
+    E_film = E * g_wet / g_skin if g_skin > 0.0 else 0.0
+    sweat = sweat_generation_rate(T_skin, activity, params) * moisture_boost
+    runoff = max(0.0, M_film - params.skin_film_capacity_kg_m2) / SKIN_FILM_DRIP_TIME_S
+    dM_dt = sweat - E_film - runoff
+    if M_film <= 0.0 and dM_dt < 0.0:
+        dM_dt = 0.0
+    return {
+        "E": E,
+        "sweat": sweat,
+        "dM_dt": dM_dt,
+        "runoff": runoff,
+        "p_mc": p_mc,
+        "rh_mc": p_mc / p_s,
+        "w_film": w_film,
+    }
 
 
 def moisture_film_derivative(
@@ -401,15 +500,40 @@ def moisture_film_derivative(
     params: ThermalParameters,
     moisture_boost: float = 1.0,
 ) -> tuple[float, float]:
-    """Return film mass derivative and evaporation, both in kg/m²/s.
+    """Return (film mass derivative, net evaporation), both in kg/m²/s.
 
-    Evaporation is limited by available film and by the humidity/seal-dependent
-    evaporative capacity, not by simultaneous sweat production. Consequently,
-    an existing film can dry after skin temperature falls below sweat onset.
-    Film above the capacity is removed by a first-order runoff term.
+    Dispatches on ``params.moisture_model``: "vapour" (default, v0.2.0) or
+    "legacy_film" (v0.1.x).
+    """
+    if getattr(params, "moisture_model", "vapour") == "legacy_film":
+        return legacy_moisture_film_derivative(T_skin, activity, M_film, params, moisture_boost)
+    m = microclimate_moisture(T_skin, activity, M_film, params, moisture_boost)
+    return m["dM_dt"], m["E"]
+
+
+def legacy_moisture_film_derivative(
+    T_skin: float,
+    activity: float,
+    M_film: float,
+    params: ThermalParameters,
+    moisture_boost: float = 1.0,
+) -> tuple[float, float]:
+    """v0.1.x film model, kept for comparison (``moisture_model="legacy_film"``).
+
+    Known defects (fixed in the vapour model): (1 - RH) instead of a vapour
+    pressure deficit, evaporation falls as the film grows, a 0.5 kg/m² film
+    capacity, unbounded temperature drive, and all evaporated latent heat
+    leaves the limb even under a sealed liner.
     """
     M_available = max(0.0, M_film)
-    sweat_gen = sweat_generation_rate(T_skin, activity, params) * moisture_boost
+    temp_drive = max(0.0, (T_skin - params.sweat_onset_skin_c) / 5.0)
+    sweat_gen = (
+        params.max_sweat_flux_w_m2
+        * temp_drive
+        * (0.5 + 0.5 * activity)
+        / LATENT_HEAT_VAPORIZATION_J_KG
+        * moisture_boost
+    )
     film_factor = max(0.0, 1.0 - M_available / MAX_MOISTURE_FILM_KG_M2)
     evap_drive = max(0.0, (1.0 - params.rh) * params.liner_seal_factor * film_factor)
     max_evap = params.max_sweat_flux_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG * evap_drive
@@ -715,9 +839,37 @@ def create_ode_system(
             C_liner_intact + C_liner_loc,
             C_socket,
         ]
+
+    def moisture_diagnostics(t: float, y: np.ndarray) -> dict:
+        """Microclimate RH (fraction) per zone and area-integrated sweat and escape (kg/s).
+
+        Vapour model only; NaN RH for ``moisture_model="legacy_film"``.
+        """
+        activity = activity_fn(t)
+        T_si = y[1]
+        T_sl = y[2] if has_localized else y[1]
+        M_i, M_l = y[n_temp], y[n_temp + 1]
+        A_i = (1 - params.localized_fraction) * A_skin_total
+        A_l = params.localized_fraction * A_skin_total
+        if not has_localized:
+            A_i, A_l = A_skin_total, 0.0
+        if getattr(params, "moisture_model", "vapour") != "vapour":
+            nan = float("nan")
+            return {"rh_mc_intact": nan, "rh_mc_loc": nan, "sweat_kg_s": nan, "escape_kg_s": nan}
+        mi = microclimate_moisture(T_si, activity, M_i, params)
+        ml = microclimate_moisture(T_sl, activity, M_l, params, params.loc_moisture_boost)
+        return {
+            "rh_mc_intact": mi["rh_mc"],
+            "rh_mc_loc": ml["rh_mc"],
+            "sweat_kg_s": mi["sweat"] * A_i + ml["sweat"] * A_l,
+            "escape_kg_s": mi["E"] * A_i + ml["E"] * A_l,
+        }
+
     ode_system.heat_terms = heat_terms
+    ode_system.moisture_diagnostics = moisture_diagnostics
     ode_system.capacitances = np.array(caps)
     ode_system.n_temp = n_temp
+    ode_system.skin_area_m2 = A_skin_total
 
     return ode_system
 
@@ -745,6 +897,11 @@ class SimulationResult:
     localized_fraction: float = 0.15
     # Lagged activity driving exercise hyperemia (v0.2.0, P0.5), in [0, 1].
     perfusion_activity: np.ndarray | None = None
+    # v0.2.0 P1.1 moisture outputs (vapour model; None/NaN for legacy_film)
+    microclimate_rh_intact: np.ndarray | None = None
+    microclimate_rh_loc: np.ndarray | None = None
+    sweat_produced_g: float | None = None  # sweat secreted over the run (both zones)
+    vapour_escaped_g: float | None = None  # vapour that left through liner/socket
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -921,6 +1078,26 @@ def simulate_subject(
     # Activity at each time point
     act = np.array([activity.activity_at(t) for t in sol_t])
 
+    # Moisture diagnostics (v0.2.0 P1.1), evaluated on the output grid
+    diag_ode = create_ode_system(
+        conductances,
+        liner,
+        params,
+        lambda t: activity.activity_at(t),
+        has_localized,
+        geometry=geometry,
+    )
+    diags = [diag_ode.moisture_diagnostics(t, sol_y[:, k]) for k, t in enumerate(sol_t)]
+    rh_i = np.array([d["rh_mc_intact"] for d in diags])
+    rh_l = np.array([d["rh_mc_loc"] for d in diags])
+    sweat_kg_s = np.array([d["sweat_kg_s"] for d in diags])
+    escape_kg_s = np.array([d["escape_kg_s"] for d in diags])
+    if len(sol_t) > 1 and np.all(np.isfinite(sweat_kg_s)):
+        sweat_g = float(trapezoid(sweat_kg_s, sol_t) * 1e3)
+        escape_g = float(trapezoid(escape_kg_s, sol_t) * 1e3)
+    else:
+        sweat_g = escape_g = None
+
     return SimulationResult(
         time_sec=sol_t,
         time_min=sol_t / 60.0,
@@ -938,4 +1115,8 @@ def simulate_subject(
         condition=condition,
         localized_fraction=params.localized_fraction if has_localized else 0.0,
         perfusion_activity=a_perf,
+        microclimate_rh_intact=rh_i,
+        microclimate_rh_loc=rh_l,
+        sweat_produced_g=sweat_g,
+        vapour_escaped_g=escape_g,
     )
