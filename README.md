@@ -372,7 +372,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## Contributing
 
-Fork the repository and create a feature branch. Add tests with your changes, and run `pytest` and `amputee-thermal validate` before opening a pull request. A test for an open gap is added as a strict `xfail`; do not tune parameters until a gap passes.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report problems, the development setup, the checks to run before a pull request, the project rules and how the project is maintained.
 
 ## Citation
 
