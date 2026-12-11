@@ -397,11 +397,19 @@ def test_group_cv_beats_permutation() -> ValidationResult:
 
     config = ModelConfig(model_type="rf", n_splits=3)
     cv_results = group_cross_validate(X, y, groups, config)
-    perm_mean, perm_std = permutation_baseline(X, y, groups, config, n_permutations=20)
+    n_permutations = 39  # smallest attainable p-value = 1/40 = 0.025
+    perm_mean, perm_std, perm_scores = permutation_baseline(
+        X, y, groups, config, n_permutations=n_permutations, return_scores=True
+    )
 
     margin = cv_results.accuracy - perm_mean
+    # Empirical permutation p-value (Phipson & Smyth 2010 correction).
+    # v0.1.x required a fixed margin > 0.4 over the permutation mean. That
+    # threshold had no statistical basis; the question this check answers is
+    # whether subject-wise CV accuracy is significantly above chance.
+    p_value = (1 + int(np.sum(perm_scores >= cv_results.accuracy))) / (n_permutations + 1)
 
-    passed = margin > 0.4  # Should beat random by >40%
+    passed = p_value < 0.05
 
     return ValidationResult(
         name="cv_beats_permutation",
@@ -412,8 +420,13 @@ def test_group_cv_beats_permutation() -> ValidationResult:
             "perm_mean": perm_mean,
             "perm_std": perm_std,
             "margin": margin,
+            "p_value": p_value,
+            "n_permutations": n_permutations,
         },
-        message=f"CV: {cv_results.accuracy:.3f}, Perm: {perm_mean:.3f}, Margin: {margin:.3f} ({'PASS' if passed else 'FAIL'})",
+        message=(
+            f"CV: {cv_results.accuracy:.3f}, Perm: {perm_mean:.3f}, Margin: {margin:.3f}, "
+            f"p = {p_value:.3f} ({'PASS' if passed else 'FAIL'})"
+        ),
     )
 
 

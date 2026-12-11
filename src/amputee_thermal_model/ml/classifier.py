@@ -218,8 +218,14 @@ def permutation_baseline(
     groups: np.ndarray,
     model_config: ModelConfig,
     n_permutations: int = 100,
-) -> tuple[float, float]:
-    """Compute a subject-label permutation baseline with unchanged CV groups."""
+    return_scores: bool = False,
+):
+    """Compute a subject-label permutation baseline with unchanged CV groups.
+
+    Returns ``(mean, std)`` of the permuted-label CV accuracies, or
+    ``(mean, std, scores)`` when ``return_scores`` is True. The scores allow an
+    empirical permutation p-value: ``(1 + #(scores >= observed)) / (n + 1)``.
+    """
     y = np.asarray(y)
     cv = GroupKFold(n_splits=model_config.n_splits)
     model = create_model(model_config)
@@ -231,6 +237,8 @@ def permutation_baseline(
         y_pred = cross_val_predict(model, X, y_perm, groups=groups, cv=cv, n_jobs=-1)
         perm_accuracies.append(accuracy_score(y_perm, y_pred))
 
+    if return_scores:
+        return np.mean(perm_accuracies), np.std(perm_accuracies), np.asarray(perm_accuracies)
     return np.mean(perm_accuracies), np.std(perm_accuracies)
 
 

@@ -14,7 +14,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   `interpolation="linear"` to reproduce v0.1.x results.
   ([details](docs/changes/v0.2.0_physics_revision.md#p01-step-activity-profile-and-piecewise-integration))
 
+- **Radial conductances use half-layer series resistances** (P0.2). Each
+  layer's conductivity now applies to its own annulus (v0.1.x shifted every k
+  one layer outward, making the liner ~2.6x too conductive). Adds the muscle
+  core resistance 1/(8πkL) and the outer half of the socket wall in series with
+  the surface loss. All temperatures change.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p02-layer-conductances-from-half-layer-series-resistances))
+- **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
+  instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
+  tracked as an expected failure.
+
 ### Added
+- `permutation_baseline(..., return_scores=True)` returns the permuted scores.
 - `scripts/physics_baseline.py`: physics metrics used to document every change.
 - `docs/changes/`: approved plan, change record and metric snapshots.
 - `docs/testing.md`: catalogue of tests and what each one guards.

@@ -99,6 +99,10 @@ class ThermalConductances:
     V_liner_intact: float
     V_liner_loc: float
     V_socket: float
+    # Conduction resistance from the socket node to its outer surface (outer
+    # half of the socket wall, K/W). In series with the surface convection and
+    # radiation resistance. 0.0 reproduces a surface-temperature socket node.
+    R_socket_out: float = 0.0
 
     @property
     def C_muscle(self) -> float:
@@ -180,36 +184,65 @@ def compute_conductances(
     V_liner_intact = (1 - alpha) * V_liner_total
     V_liner_loc = alpha * V_liner_total
 
-    # Conductances (radial, frustum)
-    # G = 2πkL / ln(r_out/r_in) for cylinder, adjusted for taper
+    # Radial conductances: half-layer series resistances (v0.2.0, P0.2).
+    #
+    # Each node represents the mean temperature of its own layer, so the
+    # resistance between adjacent nodes is the resistance from the inner node
+    # to the shared interface (outer half of layer i, conductivity k_i) plus
+    # the resistance from that interface to the outer node (inner half of
+    # layer j, conductivity k_j). Annular nodes sit at the log-mean radius
+    # sqrt(r_in * r_out), which splits the layer's resistance ln(r_out/r_in)/(2πkL)
+    # into two equal halves of ln(r_out/r_in)/(4πkL). The muscle node is a solid
+    # cylinder with distributed heat generation; its mean-to-surface resistance
+    # is 1/(8πkL) (from T_mean - T_surface = q r²/(8k)).
+    #
+    # v0.1.x used ln(r_s/r_m)/(2π k_muscle L) for muscle->skin,
+    # ln(r_l/r_s)/(2π k_skin L) for skin->liner and ln(r_k/r_l)/(2π k_liner L)
+    # for liner->socket, i.e. each conductivity was applied to the next layer
+    # out. The liner (the main insulator) was ~2.6x too conductive, the
+    # socket conductivity was never used, and k_skin_loc changed the liner.
     k_muscle = MATERIAL_PROPERTIES["muscle"].k
     k_skin_intact = MATERIAL_PROPERTIES["skin"].k
     k_skin_loc = params.k_skin_loc
     k_liner = liner.k
+    k_socket = MATERIAL_PROPERTIES["socket"].k
 
-    # Muscle -> Skin (shared muscle, split skin)
-    G_ms = 2 * np.pi * k_muscle * L / np.log(r_s / r_m) * (1 - alpha)
-    G_ms_loc = 2 * np.pi * k_muscle * L / np.log(r_s / r_m) * alpha
+    def half_annulus(k: float, r_in: float, r_out: float) -> float:
+        """Resistance (K/W) of half of an annular layer, full circumference."""
+        return np.log(r_out / r_in) / (4 * np.pi * k * L)
 
-    # Skin -> Liner
-    R_sl_intact = np.log(r_l / r_s) / (2 * np.pi * k_skin_intact * L * (1 - alpha))
-    R_sl_loc = np.log(r_l / r_s) / (2 * np.pi * k_skin_loc * L * alpha)
+    R_muscle_core = 1.0 / (8 * np.pi * k_muscle * L)
+    R_skin_half_int = half_annulus(k_skin_intact, r_m, r_s)
+    R_skin_half_loc = half_annulus(k_skin_loc, r_m, r_s)
+    R_liner_half = half_annulus(k_liner, r_s, r_l)
+    R_socket_half = half_annulus(k_socket, r_l, r_k)
+
+    # Sector resistances: a sector of angular fraction f has resistance R_full / f.
+    # Muscle -> Skin (shared muscle node, split skin)
+    R_ms_intact = (R_muscle_core + R_skin_half_int) / (1 - alpha)
+    R_ms_loc = (R_muscle_core + R_skin_half_loc) / alpha
+    G_ms = 1.0 / R_ms_intact
+    G_ms_loc = 1.0 / R_ms_loc
+
+    # Skin -> Liner (outer half of skin + inner half of liner + optional gap)
+    R_sl_intact = (R_skin_half_int + R_liner_half) / (1 - alpha)
+    R_sl_loc = (R_skin_half_loc + R_liner_half) / alpha
     if params.loc_gap_resistance > 0:
         R_sl_loc += params.loc_gap_resistance / (alpha * 2 * np.pi * r_s * L)
-    G_sl_intact = 1 / R_sl_intact if R_sl_intact > 0 else 1e10
-    G_sl_loc = 1 / R_sl_loc if R_sl_loc > 0 else 1e10
+    G_sl_intact = 1.0 / R_sl_intact
+    G_sl_loc = 1.0 / R_sl_loc
 
-    # Liner -> Socket
-    R_lk_intact = np.log(r_k / r_l) / (2 * np.pi * k_liner * L * (1 - alpha))
-    R_lk_loc = np.log(r_k / r_l) / (2 * np.pi * k_liner * L * alpha)
+    # Liner -> Socket (outer half of liner + inner half of socket + optional gap)
+    R_lk_intact = (R_liner_half + R_socket_half) / (1 - alpha)
+    R_lk_loc = (R_liner_half + R_socket_half) / alpha
     # Socket fit: an air gap between liner and socket adds an area-specific
     # contact resistance (m^2*K/W), e.g. gap_thickness / k_air.
     gap_r = getattr(params, "interface_gap_resistance", 0.0)
     if gap_r > 0:
         R_lk_intact += gap_r / ((1 - alpha) * 2 * np.pi * r_l * L)
         R_lk_loc += gap_r / (alpha * 2 * np.pi * r_l * L)
-    G_lk_intact = 1 / R_lk_intact if R_lk_intact > 0 else 1e10
-    G_lk_loc = 1 / R_lk_loc if R_lk_loc > 0 else 1e10
+    G_lk_intact = 1.0 / R_lk_intact
+    G_lk_loc = 1.0 / R_lk_loc
 
     # Lateral conductances (between intact and localized zones)
     A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L
@@ -244,6 +277,7 @@ def compute_conductances(
         V_liner_intact=V_liner_intact,
         V_liner_loc=V_liner_loc,
         V_socket=V_socket,
+        R_socket_out=R_socket_half,
     )
 
 
@@ -352,25 +386,39 @@ def moisture_film_derivative(
     return dM_dt, sweat_evap
 
 
+STEFAN_BOLTZMANN = 5.670374419e-8
+
+
 def ambient_heat_loss(
     T_socket: float,
     params: ThermalParameters,
     A_out: float,
     activity: float,
+    R_series: float = 0.0,
 ) -> float:
-    """Total ambient heat loss (convection + radiation) from socket (W)."""
-    h = params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+    """Total ambient heat loss (convection + radiation) from the socket (W).
 
-    # Convective
-    Q_conv = h * A_out * (T_socket - params.t_ambient)
+    The surface exchange is written as a combined coefficient
+    ``h_tot = h_conv + h_rad`` with the exact radiative coefficient
+    ``h_rad = εσ(T_s² + T_∞²)(T_s + T_∞)`` (kelvin), so that
+    ``h_rad·A·(T_s − T_∞)`` equals ``εσA(T_s⁴ − T_∞⁴)``.
 
-    # Radiative (temperatures in Kelvin)
-    T_k = T_socket + 273.15
+    ``R_series`` (K/W) is the conduction resistance between the socket node and
+    its outer surface (outer half of the socket wall). The loss is then
+    ``(T_socket − T_∞) / (R_series + 1/(h_tot·A))``. With ``R_series = 0`` this
+    reduces exactly to the v0.1.x surface-node formula. With ``R_series > 0``,
+    ``h_rad`` is evaluated at the node temperature rather than the (slightly
+    cooler) surface temperature; for a 4 mm socket the error in ``h_rad`` is
+    below 0.5 %.
+    """
+    h_conv = params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+    T_s = T_socket + 273.15
     T_inf = params.t_ambient + 273.15
-    sigma = 5.670374419e-8
-    Q_rad = params.emissivity * sigma * A_out * (T_k**4 - T_inf**4)
-
-    return Q_conv + Q_rad
+    h_rad = params.emissivity * STEFAN_BOLTZMANN * (T_s**2 + T_inf**2) * (T_s + T_inf)
+    h_tot = h_conv + h_rad
+    if h_tot <= 0.0 or A_out <= 0.0:
+        return 0.0
+    return (T_socket - params.t_ambient) / (R_series + 1.0 / (h_tot * A_out))
 
 
 def create_ode_system(
@@ -523,7 +571,9 @@ def create_ode_system(
             Q_rad = params.emissivity * sigma * A_out_eff * (T_k_kelvin**4 - T_inf**4)
             Q_amb = Q_conv + Q_rad
         else:
-            Q_amb = ambient_heat_loss(T_k, params, conductances.A_out, activity)
+            Q_amb = ambient_heat_loss(
+                T_k, params, conductances.A_out, activity, R_series=conductances.R_socket_out
+            )
 
         # ODEs
         dT_m = (

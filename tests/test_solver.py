@@ -484,12 +484,22 @@ class TestPiecewiseActivityIntegration:
         np.testing.assert_array_equal(r.time_sec, np.linspace(0, 35 * 60, 211))
 
     def test_muscle_heats_during_bout_and_cools_after(self):
-        """With step activity, muscle warms only while walking and cools during recovery."""
+        """Walking adds heat during the bout only.
+
+        Compared against an otherwise identical no-walk run, so the test does
+        not depend on the initial-condition transient (all nodes start at
+        32.5 °C and the muscle keeps warming toward its resting equilibrium).
+        """
         r = self._run(ActivityProfile.rest_walk_rest())
+        ref = self._run(
+            ActivityProfile(times_min=np.array([0.0, 35.0]), activities=np.array([0.0, 0.0]))
+        )
+        excess = r.T_muscle - ref.T_muscle
         t = r.time_min
         i10, i20, i35 = (int(np.argmin(np.abs(t - m))) for m in (10, 20, 35))
-        assert r.T_muscle[i20] > r.T_muscle[i10]
-        assert r.T_muscle[i35] < r.T_muscle[i20]
+        assert abs(excess[i10]) < 1e-6  # identical before the bout
+        assert excess[i20] > 0.05  # walking added heat
+        assert excess[i35] < excess[i20]  # excess decays after the bout
 
     def test_state_continuous_across_breakpoints(self):
         """Temperatures are continuous at the 10 and 20 min breakpoints."""
@@ -508,3 +518,166 @@ class TestPiecewiseActivityIntegration:
     def test_legacy_linear_still_runs(self):
         r = self._run(ActivityProfile.rest_walk_rest(interpolation="linear"))
         assert r.activity[np.argmin(np.abs(r.time_min - 15))] == pytest.approx(0.5, abs=0.02)
+
+
+class TestLayerConductances:
+    """v0.2.0 P0.2: each layer's conductivity applies to its own annulus."""
+
+    @staticmethod
+    def _setup(liner=None, **params):
+        liner = liner or LINER_LIBRARY["silicone_standard"]
+        geom = Geometry()
+        geom.r_liner_out = geom.r_skin_out + liner.thickness_m
+        p = ThermalParameters(**params)
+        return geom, liner, p
+
+    @staticmethod
+    def _layer_R(k, r_in, r_out, L):
+        return np.log(r_out / r_in) / (2 * np.pi * k * L)
+
+    def test_series_resistance_telescopes_to_layer_sum(self):
+        """Muscle node -> socket outer surface = core + skin + liner + socket, each with its own k."""
+        from amputee_thermal_model import MATERIAL_PROPERTIES as M
+
+        geom, liner, p = self._setup(k_skin_loc=M["skin"].k)
+        c = compute_conductances(geom, liner, p)
+        L = geom.length
+        r_m, r_s, r_l, r_k = geom.r_muscle_out, geom.r_skin_out, geom.r_liner_out, geom.r_socket_out
+        expected = (
+            1 / (8 * np.pi * M["muscle"].k * L)
+            + self._layer_R(M["skin"].k, r_m, r_s, L)
+            + self._layer_R(liner.k, r_s, r_l, L)
+            + self._layer_R(M["socket"].k, r_l, r_k, L)
+        )
+        model = (
+            1 / (c.G_ms + c.G_ms_loc)
+            + 1 / (c.G_sl_intact + c.G_sl_loc)
+            + 1 / (c.G_lk_intact + c.G_lk_loc)
+            + c.R_socket_out
+        )
+        assert model == pytest.approx(expected, rel=1e-12)
+
+    def test_liner_resistance_uses_liner_conductivity(self):
+        """Skin->socket path contains the full liner layer resistance with liner.k."""
+        from amputee_thermal_model import MATERIAL_PROPERTIES as M
+
+        geom, liner, p = self._setup(k_skin_loc=M["skin"].k)
+        c = compute_conductances(geom, liner, p)
+        L = geom.length
+        R_half_skin = self._layer_R(M["skin"].k, geom.r_muscle_out, geom.r_skin_out, L) / 2
+        R_half_socket = self._layer_R(M["socket"].k, geom.r_liner_out, geom.r_socket_out, L) / 2
+        R_liner = 1 / (c.G_sl_intact + c.G_sl_loc) + 1 / (c.G_lk_intact + c.G_lk_loc)
+        R_liner -= R_half_skin + R_half_socket
+        assert R_liner == pytest.approx(
+            self._layer_R(liner.k, geom.r_skin_out, geom.r_liner_out, L), rel=1e-12
+        )
+        # Silicone 6 mm: ~0.89 K/W (v0.1.x effectively used k_skin: ~0.34 K/W)
+        assert 0.8 < R_liner < 1.0
+
+    def test_liner_k_does_not_change_muscle_skin_conductance(self):
+        geom, liner, p = self._setup()
+        from dataclasses import replace
+
+        c1 = compute_conductances(geom, liner, p)
+        c2 = compute_conductances(geom, replace(liner, k=liner.k / 2), p)
+        assert c2.G_ms == c1.G_ms and c2.G_ms_loc == c1.G_ms_loc
+        assert c2.G_sl_intact < c1.G_sl_intact
+        assert c2.G_lk_intact < c1.G_lk_intact
+
+    def test_k_skin_loc_only_affects_localized_skin_paths(self):
+        geom, liner, p1 = self._setup(k_skin_loc=0.42)
+        _, _, p2 = self._setup(k_skin_loc=0.21)
+        c1 = compute_conductances(geom, liner, p1)
+        c2 = compute_conductances(geom, liner, p2)
+        assert c2.G_ms_loc < c1.G_ms_loc
+        assert c2.G_sl_loc < c1.G_sl_loc
+        # Liner->socket and intact paths are unaffected
+        assert c2.G_lk_loc == c1.G_lk_loc
+        assert c2.G_ms == c1.G_ms and c2.G_sl_intact == c1.G_sl_intact
+        assert c2.G_lk_intact == c1.G_lk_intact
+
+    def test_sector_split_is_consistent(self):
+        """With identical zone properties, intact + localized = full-circumference conductance."""
+        from amputee_thermal_model import MATERIAL_PROPERTIES as M
+
+        geom, liner, pa = self._setup(k_skin_loc=M["skin"].k, localized_fraction=0.1)
+        _, _, pb = self._setup(k_skin_loc=M["skin"].k, localized_fraction=0.3)
+        ca, cb = compute_conductances(geom, liner, pa), compute_conductances(geom, liner, pb)
+        for g in ("G_ms", "G_sl", "G_lk"):
+            ia = getattr(ca, g if g == "G_ms" else g + "_intact")
+            la = getattr(ca, g + "_loc")
+            ib = getattr(cb, g if g == "G_ms" else g + "_intact")
+            lb = getattr(cb, g + "_loc")
+            assert ia + la == pytest.approx(ib + lb, rel=1e-12)
+
+    def test_thicker_or_less_conductive_liner_insulates_more(self):
+        from dataclasses import replace
+
+        base_liner = LINER_LIBRARY["silicone_standard"]
+        totals = []
+        for liner in (base_liner, replace(base_liner, thickness_m=0.012), replace(base_liner, k=0.08)):
+            geom, liner, p = self._setup(liner=liner)
+            c = compute_conductances(geom, liner, p)
+            totals.append(1 / (c.G_sl_intact + c.G_sl_loc) + 1 / (c.G_lk_intact + c.G_lk_loc))
+        assert totals[1] > totals[0] and totals[2] > totals[0]
+
+    def test_ambient_loss_reduces_to_surface_formula_without_series_resistance(self):
+        from amputee_thermal_model.core.solver import STEFAN_BOLTZMANN, ambient_heat_loss
+
+        p = ThermalParameters(t_ambient=15.0, h_base=6.0, emissivity=0.9)
+        A, T = 0.05, 31.0
+        exact = 6.0 * A * (T - 15.0) + 0.9 * STEFAN_BOLTZMANN * A * (
+            (T + 273.15) ** 4 - (15.0 + 273.15) ** 4
+        )
+        assert ambient_heat_loss(T, p, A, 0.0) == pytest.approx(exact, rel=1e-12)
+        # A series wall resistance reduces the loss
+        assert ambient_heat_loss(T, p, A, 0.0, R_series=0.3) < exact
+
+    def test_steady_state_matches_series_resistance_solution(self):
+        """End-to-end: muscle heat only, no perfusion, sweat or radiation.
+
+        At steady state every node temperature equals T_amb + Q x (resistance
+        from that node to ambient), with each layer's own conductivity.
+        """
+        from amputee_thermal_model import MATERIAL_PROPERTIES as M
+
+        liner = LINER_LIBRARY["silicone_standard"]
+        geom = Geometry()
+        geom.r_liner_out = geom.r_skin_out + liner.thickness_m
+        q = 700.0
+        p = ThermalParameters(
+            t_ambient=20.0,
+            q_basal_muscle_vol=q,
+            q_walk_muscle_vol=0.0,
+            q_basal_skin_vol=0.0,
+            perfusion_muscle=0.0,
+            perfusion_skin=0.0,
+            emissivity=0.0,
+            h_base=6.0,
+            sweat_onset_skin_c=100.0,
+            k_skin_loc=M["skin"].k,
+            max_step=600.0,
+        )
+        act = ActivityProfile.continuous_walk(duration_min=5000)
+        act.activities[:] = 0.0  # no activity at all
+        r = simulate_subject(
+            "SS", "healthy", geom, liner, p, activity=act,
+            t_span=(0, 3.0e5), t_eval=np.array([0.0, 2.9e5, 3.0e5]), initial_temp=30.0,
+        )
+        c = compute_conductances(geom, liner, p)
+        L = geom.length
+        Q = q * c.V_muscle
+        R_surf = 1 / (6.0 * c.A_out)
+        R_skin = self._layer_R(M["skin"].k, geom.r_muscle_out, geom.r_skin_out, L)
+        R_liner = self._layer_R(liner.k, geom.r_skin_out, geom.r_liner_out, L)
+        R_sock = self._layer_R(M["socket"].k, geom.r_liner_out, geom.r_socket_out, L)
+        R_core = 1 / (8 * np.pi * M["muscle"].k * L)
+        T_m = 20.0 + Q * (R_core + R_skin + R_liner + R_sock + R_surf)
+        T_s = 20.0 + Q * (R_skin / 2 + R_liner + R_sock + R_surf)
+        T_l = 20.0 + Q * (R_liner / 2 + R_sock + R_surf)
+        T_k = 20.0 + Q * (R_sock / 2 + R_surf)
+        assert abs(r.T_muscle[-1] - r.T_muscle[-2]) < 1e-4  # reached steady state
+        assert r.T_muscle[-1] == pytest.approx(T_m, abs=2e-3)
+        assert r.T_skin_intact[-1] == pytest.approx(T_s, abs=2e-3)
+        assert r.T_liner_intact[-1] == pytest.approx(T_l, abs=2e-3)
+        assert r.T_socket[-1] == pytest.approx(T_k, abs=2e-3)

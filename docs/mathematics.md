@@ -97,51 +97,63 @@ V_socket = π (r_k² - r_l²) L
 
 ## Conductance Calculations
 
-### Radial Conductances (Frustum Geometry)
+### Radial Conductances (Frustum Geometry): half-layer series resistances
 
-For conduction between layers at average radii r_in and r_out with effective conductivity k_eff:
+*Revised in v0.2.0 (P0.2).* Each node is the mean temperature of its own layer.
+The resistance between two adjacent nodes is therefore the outer half of the
+inner layer (with **its** conductivity) in series with the inner half of the
+outer layer (with **its** conductivity). Mean radii are used for the frustum:
+r_m, r_s, r_l, r_k = (proximal + distal) / 2.
 
+Building blocks (full circumference, length L):
 ```
-G = 2π k_eff L / ln(r_out / r_in)
+R_core      = 1 / (8π k_m L)                 # solid muscle cylinder, mean → surface
+R_half(k, a, b) = ln(b/a) / (4π k L)         # half of annulus a..b (node at √(ab))
 ```
+`R_core` follows from the conduction solution for a solid cylinder with uniform
+heat generation q: T_mean − T_surface = q r²/(8k) and Q = qπr²L.
+Placing annular nodes at the log-mean radius √(r_in·r_out) splits the layer
+resistance ln(r_out/r_in)/(2πkL) into two equal halves.
 
-Using mean radii for frustum:
-- r_m = (r_mp + r_md) / 2
-- r_s = (r_sp + r_sd) / 2
-- r_l = (r_lp + r_ld) / 2
-- r_k = (r_kp + r_kd) / 2
+A sector of angular fraction f has resistance R_full / f, so the intact zone
+uses (1−α) and the localized zone uses α.
 
-#### Muscle → Skin (Shared muscle, split skin)
-
+#### Muscle → Skin (shared muscle node, split skin)
 ```
-G_ms_int = 2π k_m L / ln(r_s / r_m) × (1-α)
-G_ms_loc = 2π k_m L / ln(r_s / r_m) × α
+R_ms_int = [R_core + R_half(k_s,     r_m, r_s)] / (1−α)
+R_ms_loc = [R_core + R_half(k_s_loc, r_m, r_s)] / α
 ```
 
 #### Skin → Liner
-
 ```
-R_sl_int = ln(r_l / r_s) / (2π k_s_int L (1-α))
-R_sl_loc = ln(r_l / r_s) / (2π k_s_loc L α) + R_gap / (α 2π r_s L)
-
-G_sl_int = 1/R_sl_int
-G_sl_loc = 1/R_sl_loc
+R_sl_int = [R_half(k_s,     r_m, r_s) + R_half(k_l, r_s, r_l)] / (1−α)
+R_sl_loc = [R_half(k_s_loc, r_m, r_s) + R_half(k_l, r_s, r_l)] / α + R_gap / (α 2π r_s L)
 ```
-Where R_gap is additional interface resistance for ulcer/wound.
+R_gap is the area-specific ulcer/dressing resistance (m²·K/W).
 
 #### Liner → Socket
-
 ```
-R_lk_int = ln(r_k / r_l) / (2π k_l L (1-α))
-R_lk_loc = ln(r_k / r_l) / (2π k_l L α)
-
-# Socket fit gap resistance (area-specific, m²·K/W)
-R_lk_int += gap_r / ((1-α) 2π r_l L)
-R_lk_loc += gap_r / (α 2π r_l L)
-
-G_lk_int = 1/R_lk_int
-G_lk_loc = 1/R_lk_loc
+R_lk_int = [R_half(k_l, r_s, r_l) + R_half(k_k, r_l, r_k)] / (1−α) + gap_r / ((1−α) 2π r_l L)
+R_lk_loc = [R_half(k_l, r_s, r_l) + R_half(k_k, r_l, r_k)] / α     + gap_r / (α 2π r_l L)
 ```
+gap_r is the area-specific liner–socket fit resistance (m²·K/W).
+
+#### Socket → surface
+```
+R_socket_out = R_half(k_k, r_l, r_k)
+```
+in series with surface convection and radiation (see Ambient Heat Loss).
+
+**Check (telescoping identity).** With identical zone properties, the series sum
+from the muscle node to the outer socket surface is
+`R_core + R_skin + R_liner + R_socket`, each layer once and with its own k.
+This is asserted in `tests/test_solver.py::TestLayerConductances`.
+
+**v0.1.x formulas (superseded).** `G_ms = 2πk_m L/ln(r_s/r_m)`,
+`R_sl = ln(r_l/r_s)/(2πk_s L)` and `R_lk = ln(r_k/r_l)/(2πk_l L)` applied each
+conductivity to the next annulus outward. For the default silicone liner,
+the liner resistance came out at 0.34 K/W instead of 0.89 K/W, the socket
+conductivity was unused, and `k_skin_loc` changed the liner path.
 
 ### Lateral Conductances (Intact ↔ Localized)
 
@@ -247,21 +259,17 @@ sweat_gen_loc = sweat_gen × loc_moisture_boost
 
 ### Ambient Heat Loss (Socket Outer Surface)
 
-Combined convection and radiation:
+Convection and radiation are combined into one surface coefficient:
 ```
-Q_amb = Q_conv + Q_rad
+h_conv(t) = h_base × [1 + A(t)(h_walk_scale − 1)]
+h_rad     = ε σ (T_s² + T_∞²)(T_s + T_∞)        # kelvin; h_rad (T_s − T_∞) = εσ(T_s⁴ − T_∞⁴)
+Q_amb     = (T_k − T_∞) / (R_socket_out + 1 / ((h_conv + h_rad) A_out))
 ```
-
-Convection (activity-dependent):
-```
-h(t) = h_base × [1 + A(t)(h_walk_scale - 1)]
-Q_conv = h(t) × A_out × (T_k - T_∞)
-```
-
-Radiation (temperors in Kelvin):
-```
-Q_rad = ε σ A_out [(T_k + 273.15)⁴ - (T_∞ + 273.15)⁴]
-```
+The outer half of the socket wall (`R_socket_out`) sits in series with the
+surface (added in v0.2.0, P0.2). With `R_socket_out = 0`, the formula reduces
+exactly to the v0.1.x expression `h A (T_k − T_∞) + εσA(T_k⁴ − T_∞⁴)`. h_rad is
+evaluated at the node temperature T_s = T_k + 273.15; for a 4 mm socket the
+resulting error in h_rad is below 0.5 %.
 
 ### Socket Doffing Protocol
 
