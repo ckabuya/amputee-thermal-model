@@ -22,10 +22,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   ([details](docs/changes/v0.2.0_physics_revision.md#p02-layer-conductances-from-half-layer-series-resistances))
 - **Exercise hyperemia and flow-dependent arterial temperature** (P0.5).
   Muscle perfusion rises up to `hyperemia_factor` (4x) with a first-order lag
-  (`hyperemia_tau_s` = 45 s, new ODE state `perfusion_activity`), and arterial
+  (`hyperemia_tau_s` = 20 s, new ODE state `perfusion_activity`), and arterial
   temperature moves from 35 °C toward core as flow increases
   (`arterial_flow_exponent` = 1). Skin now warms during walking and cools in
-  recovery. The values are modelling assumptions; set
+  recovery. H and τ come from intact-leg measurements (H scaled down for the
+  residual limb) and n = 1 from counter-current exchanger theory; sources are
+  in the change record. Set
   `hyperemia_factor=1, arterial_flow_exponent=0` for v0.1.x perfusion.
   ([details](docs/changes/v0.2.0_physics_revision.md#p05-exercise-hyperemia-flow-dependent-arterial-temperature-energy-closure-published-protocols))
 - **Benchmarks run their own published protocol** (P0.5). `BenchmarkProfile`

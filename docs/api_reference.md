@@ -21,8 +21,8 @@ class ThermalParameters:
     perfusion_scale: float = 1.0
     t_core: float = 37.0              # Core arterial blood temperature (°C)
     t_arterial: float = 35.0          # Resting peripheral arterial temp after counter-current cooling (°C)
-    hyperemia_factor: float = 4.0     # Muscle flow multiplier at full activity (v0.2.0; assumption)
-    hyperemia_tau_s: float = 45.0     # Time constant of the hyperemic response, s (assumption)
+    hyperemia_factor: float = 4.0     # Muscle flow multiplier at full activity (v0.2.0; see parameter evidence)
+    hyperemia_tau_s: float = 20.0     # Time constant of the hyperemic response, s (MacDonald 1998: 17–28 s)
     arterial_flow_exponent: float = 1.0  # T_art = T_core - (T_core - t_arterial)/F**n; 0 = fixed (assumption)
     
     # Localized pathology

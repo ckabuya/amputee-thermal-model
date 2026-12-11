@@ -161,11 +161,20 @@ class ThermalParameters:
     # Exercise hyperemia (v0.2.0, P0.5). Muscle perfusion during full activity
     # is hyperemia_factor x resting perfusion, approached with a first-order lag
     # of time constant hyperemia_tau_s. hyperemia_factor = 1 disables it.
+    # Evidence (docs/changes/v0.2.0_physics_revision.md, "Parameter evidence"):
+    # - H: leg blood flow 0.32 -> 2.55 l/min (~8x) during light one-leg knee
+    #   extension (doi:10.1113/jphysiol.2006.127423). H = 4 assumes about half
+    #   that response for slow walking with an atrophic residual limb.
+    # - tau: femoral flow mean response time 17.3 s upright, 27.6 s supine at
+    #   exercise onset (doi:10.1152/jappl.1998.85.5.1622).
     hyperemia_factor: float = 4.0
-    hyperemia_tau_s: float = 45.0
+    hyperemia_tau_s: float = 20.0
     # Counter-current exchange is less effective at high flow:
     # T_art = t_core - (t_core - t_arterial) / F**n, where F is the muscle
     # flow multiplier. n = 0 keeps T_art fixed at t_arterial (v0.1.x).
+    # n = 1 is the low-NTU limit of a counter-current exchanger with fixed
+    # exchange conductance: the arterial temperature deficit scales as
+    # UA / (m_dot c_p), i.e. as 1/flow.
     arterial_flow_exponent: float = 1.0
 
     # Localized pathology

@@ -225,7 +225,7 @@ F = 1 + (H − 1) · clip(a_perf, 0, 1)
 da_perf/dt = (activity(t) − a_perf) / τ
 ```
 `a_perf` is an ODE state (the last element of y). It starts at the initial
-activity level. Defaults: H = `hyperemia_factor` = 4, τ = `hyperemia_tau_s` = 45 s.
+activity level. Defaults: H = `hyperemia_factor` = 4, τ = `hyperemia_tau_s` = 20 s.
 
 #### Flow-dependent arterial temperature (v0.2.0 P0.5)
 

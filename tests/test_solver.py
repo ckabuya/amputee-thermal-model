@@ -860,7 +860,7 @@ class TestExerciseHyperemiaP05:
         assert perfusion_heat_rate(34.0, p.perfusion_muscle, 7e-4, p, T_art, p.hyperemia_factor) > 0
 
     @staticmethod
-    def _run(act, t_end_min, H=4.0, tau=45.0, n=1.0, ta=23.0, ic=31.0, has_localized=True, **kw):
+    def _run(act, t_end_min, H=4.0, tau=20.0, n=1.0, ta=23.0, ic=31.0, has_localized=True, **kw):
         return simulate_subject(
             "HYP",
             "healthy",
