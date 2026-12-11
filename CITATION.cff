@@ -4,6 +4,7 @@ authors:
   - family-names: Kabuya
     given-names: Chrispin
     email: chrispin.kabuya@gmail.com
+    orcid: "https://orcid.org/0000-0002-1797-9812"
 title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
 version: 0.2.0
 date-released: 2026-12-11

@@ -14,6 +14,7 @@ This package implements a physics-inspired lumped-parameter thermal model of tra
 6. [References](references.md)
 7. [API Reference](api_reference.md)
 8. [Physics vs. ML Generation](physics_vs_ml_generation.md)
+9. [Roadmap, December 2026 – December 2027](roadmap.md)
 
 ## Quick Links
 - [Installation](#installation)

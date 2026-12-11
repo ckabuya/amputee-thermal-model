@@ -26,6 +26,9 @@ in `docs/changes/metrics/release_v0.2.0/` (P2.5).
 - Fixed `examples/benchmark_validation.py` (IndexError with more than 4
   benchmarks) and the demo runner timeout. Fixed an isort error that would have
   failed CI.
+- Added the author ORCID to `CITATION.cff` and a 12-month roadmap
+  (`docs/roadmap.md`). The design-conversation transcript
+  `Physics Inspired Model.docx` was removed from git; it is kept locally.
   ([details](docs/changes/v0.2.0_physics_revision.md#p25-reproducible-release-numbers-corrected-claims-and-citations-version-020))
 
 ### Changed

@@ -309,6 +309,7 @@ The outputs are linked rather than copied, so they cannot drift from the code.
 - [References](docs/references.md): verified literature with DOIs
 - [API Reference](docs/api_reference.md)
 - [v0.2.0 change record](docs/changes/v0.2.0_physics_revision.md): every change with its reasoning and before/after evidence
+- [Roadmap](docs/roadmap.md): the 12-month plan (December 2026 – December 2027) from v0.2.0 to v1.0
 
 ## Project Structure
 
