@@ -63,6 +63,13 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   start-up relaxation no longer inflates the walk rise; the walking response is
   too small and the gap is now measured cleanly.
   ([details](docs/changes/v0.2.0_physics_revision.md#p13-initial-state-and-the-sensor-observable))
+- **Doffing is a topology change** (P1.4). While doffed:
+  - liner and socket detach and cool in room air;
+  - the skin is exposed (convection + radiation + free evaporation of the sweat film, the same law as the P1.3 bare-limb state);
+  - the topology is held constant per integration segment.
+
+  Doffing protocols now run in 0.06 s; the v0.1 1e10 W/K model hung for more than 120 s with RK45. New: `SimulationResult.doffed`, `ThermalParameters.solver_method` (`solve_ivp` method), and `doffing_model="legacy"` (v0.1, automatically integrated with LSODA). New comparison: the bare-limb skin surface is 30.6 °C against 27.7 ± 0.8 °C measured (Ghoseiri et al. 2021), tracked as a strict xfail.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p14-doffing-as-a-topology-change))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

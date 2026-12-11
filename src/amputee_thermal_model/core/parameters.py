@@ -238,8 +238,18 @@ class ThermalParameters:
     doffing_active: bool = False  # Whether socket is doffed
     doffing_start_min: float = 20.0  # When doffing starts
     doffing_duration_min: float = 5.0  # How long socket is off
+    # v0.2.0 P1.4: "bare_limb" removes liner and socket from the limb while
+    # doffed (skin exposed to room air; liner and socket cool separately and
+    # are reattached at re-donning). "legacy" is the v0.1.x model (liner and
+    # socket conductances set to 1e10 W/K, socket area x2, h x3), which is
+    # stiff and needs solver_method="LSODA"/"BDF"/"Radau".
+    doffing_model: str = "bare_limb"
 
     # Numerical
+    # scipy.integrate.solve_ivp method (v0.2.0 P1.4). "RK45" (default) suits
+    # the physical model; stiff methods ("LSODA", "BDF", "Radau") are available
+    # for stiff configurations such as doffing_model="legacy".
+    solver_method: str = "RK45"
     rtol: float = 1e-6
     atol: float = 1e-8
     max_step: float = 30.0  # Max solver step (s)

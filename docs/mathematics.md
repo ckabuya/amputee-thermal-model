@@ -328,14 +328,25 @@ exactly to the v0.1.x expression `h A (T_k − T_∞) + εσA(T_k⁴ − T_∞�
 evaluated at the node temperature T_s = T_k + 273.15; for a 4 mm socket the
 resulting error in h_rad is below 0.5 %.
 
-### Socket Doffing Protocol
+### Socket Doffing (v0.2.0 P1.4)
 
-When doffing is active (doffing_active=True), during the doffing window:
-- Liner and socket thermal resistances → 0 (G_sl, G_lk → 1e10 W/K)
-- Outer surface area doubled for cooling (A_out × 2)
-- Convective coefficient tripled (h × 3)
+While doffed (t ∈ [t_start, t_start + t_dur), `doffing_model="bare_limb"`), the network changes topology:
 
-This models enhanced cooling when the socket is removed and the limb is exposed to ambient air.
+```
+G_sl,z = 0                                         (no skin-liner contact)
+Q_skin_out,z = (T_sz − T_∞) / (R_skin_half,z/f_z [+ R_dressing] + 1/(h_z A_z))
+h_z = h_base(1 + a(h_walk_scale − 1)) + 4 ε_skin σ T̄³,   ε_skin = 0.98
+Q_liner_in,z = (T_lz − T_∞) / (R_liner_half/f_z + 1/(h_base A_z))     (inner face, convection only)
+Q_socket     = ambient_heat_loss(T_k, activity = 0)                      (off the body)
+```
+
+- **Skin moisture:** the film evolves under the P1.1 vapour model with `liner_seal_factor = 1`.
+- **Energy accounting:** `Q_ambient = Q_socket + Σ_z (Q_skin_out,z + Q_liner_in,z)`, so the energy identity holds in both topologies.
+- **Observable while doffed:** the exposed skin surface, `T_surf,z = T_sz − Q_skin_out,z · R_skin_half,z/f_z`.
+- **Bare-limb steady state:** the P1.3 bare-limb equilibrium uses the same law, so a long doffing converges to it.
+- **Integration:** the window edges are integration breakpoints, and the topology is constant within each segment.
+
+`doffing_model="legacy"` reproduces v0.1: G_sl, G_lk → 1e10 W/K, socket area ×2, h ×3. This merges skin, liner and socket into one node and is stiff (time constants of about 10⁻⁸ s). It is integrated with LSODA; `ThermalParameters.solver_method` selects the `solve_ivp` method.
 
 ## Complete ODE System
 

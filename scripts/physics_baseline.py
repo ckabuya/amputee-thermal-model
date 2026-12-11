@@ -59,6 +59,46 @@ def walk_metrics(t_ambient: float) -> dict:
     }
 
 
+def doffing_metrics() -> dict:
+    """10 min walk, 5 min doffed (seated), 10 min walk; 23 °C (v0.2.0 P1.4)."""
+    from amputee_thermal_model.core.parameters import ActivityProfile
+
+    act = ActivityProfile.socket_doffing(walk_min=10, doff_min=5, post_doff_min=10)
+    t_eval = np.arange(0, 1501, 30.0)
+    out = {}
+    for model in ("bare_limb", "legacy"):
+        p = ThermalParameters(
+            t_ambient=23.0,
+            doffing_active=True,
+            doffing_start_min=10,
+            doffing_duration_min=5,
+            doffing_model=model,
+            solver_method="RK45" if model == "bare_limb" else "LSODA",
+        )
+        t0 = time.perf_counter()
+        r = simulate_subject(
+            "DOFF",
+            "healthy",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            p,
+            activity=act,
+            t_span=(0, 1500),
+            t_eval=t_eval,
+        )
+        t = r.time_min
+        out[model] = {
+            "seconds": time.perf_counter() - t0,
+            "skin_10": float(r.T_skin_intact[_idx(t, 10)]),
+            "skin_15": float(r.T_skin_intact[_idx(t, 15)]),
+            "skin_drop_doffed": float(r.T_skin_intact[_idx(t, 10)] - r.T_skin_intact[_idx(t, 15)]),
+            "liner_15": float(r.T_liner_intact[_idx(t, 15)]),
+            "socket_15": float(r.T_socket[_idx(t, 15)]),
+            "skin_25": float(r.T_skin_intact[_idx(t, 25)]),
+        }
+    return out
+
+
 def resistances() -> dict:
     g = Geometry()
     liner = LINER_LIBRARY["silicone_standard"]
@@ -129,6 +169,7 @@ def main() -> None:
         "walk_25C": walk_metrics(25.0),
         "walk_10C": walk_metrics(10.0),
         "benchmarks": benchmark_metrics(),
+        "doffing": doffing_metrics(),
         "cohort": cohort_metrics(),
     }
     text = json.dumps(metrics, indent=2)

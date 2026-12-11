@@ -5,6 +5,7 @@ Implements the 4-node (or 6-node with localized pathology) concentric cylinder
 thermal model using scipy.integrate.solve_ivp.
 """
 
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -112,6 +113,16 @@ class ThermalConductances:
     # This is what a sensor on the skin surface inside the liner measures.
     iface_weight_intact: float = 0.0
     iface_weight_loc: float = 0.0
+    # Exposed-limb resistances, zone values in K/W (v0.2.0 P1.4): skin node ->
+    # skin surface, the ulcer dressing layer (localized only), and liner node ->
+    # liner inner surface. A_skin_* are the zone skin surface areas (m²).
+    R_skin_surf_intact: float = 0.0
+    R_skin_surf_loc: float = 0.0
+    R_dressing_loc: float = 0.0
+    R_liner_in_intact: float = 0.0
+    R_liner_in_loc: float = 0.0
+    A_skin_intact: float = 0.0
+    A_skin_loc: float = 0.0
 
     @property
     def C_muscle(self) -> float:
@@ -285,6 +296,9 @@ def compute_conductances(
 
     # Outer surface area (frustum lateral area)
     A_out = np.pi * (r_k_p + r_k_d) * np.sqrt((r_k_p - r_k_d) ** 2 + L**2)
+    # Skin surface area (frustum lateral area), used when the limb is exposed.
+    A_skin = np.pi * (r_s_p + r_s_d) * np.sqrt((r_s_p - r_s_d) ** 2 + L**2)
+    a_safe = min(max(alpha, 1e-12), 1 - 1e-12)
 
     return ThermalConductances(
         G_ms=G_ms,
@@ -306,6 +320,13 @@ def compute_conductances(
         iface_weight_intact=R_skin_half_int / (R_skin_half_int + R_liner_half),
         iface_weight_loc=(R_skin_half_loc / alpha) / R_sl_loc if alpha > 0 else 0.0,
         rho_cp_liner=liner.rho * liner.cp,
+        R_skin_surf_intact=R_skin_half_int / (1 - a_safe),
+        R_skin_surf_loc=R_skin_half_loc / a_safe,
+        R_dressing_loc=params.loc_gap_resistance / (a_safe * 2 * np.pi * r_s * L),
+        R_liner_in_intact=R_liner_half / (1 - a_safe),
+        R_liner_in_loc=R_liner_half / a_safe,
+        A_skin_intact=(1 - alpha) * A_skin,
+        A_skin_loc=alpha * A_skin,
     )
 
 
@@ -605,6 +626,42 @@ def ambient_heat_loss(
     return (T_socket - params.t_ambient) / (R_series + 1.0 / (h_tot * A_out))
 
 
+def convective_coefficient(params: ThermalParameters, activity: float) -> float:
+    """Convective coefficient (W/m²K) at the given activity level."""
+    return params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+
+
+def exposed_surface_loss(
+    T_node: float,
+    R_inner: float,
+    area: float,
+    h_conv: float,
+    params: ThermalParameters,
+    emissivity: float = 0.0,
+) -> tuple[float, float]:
+    """Heat loss (W) from a node through ``R_inner`` (K/W) to a surface exposed
+    to room air, and the surface temperature (°C) (v0.2.0 P1.3/P1.4).
+
+    Surface exchange is convection plus linearised radiation,
+    ``h = h_conv + 4 ε σ T̄³`` with T̄ the mean of surface and air (K),
+    approximated by the mean of node and air temperature.
+    """
+    T_mean_k = 0.5 * (T_node + params.t_ambient) + 273.15
+    h = h_conv + 4.0 * emissivity * STEFAN_BOLTZMANN * T_mean_k**3
+    if area <= 0.0 or h <= 0.0:
+        return 0.0, T_node
+    Q = (T_node - params.t_ambient) / (R_inner + 1.0 / (h * area))
+    return Q, T_node - Q * R_inner
+
+
+def doffing_window(params: ThermalParameters) -> tuple[float, float] | None:
+    """(start, end) of the doffed interval in seconds, or None."""
+    if not getattr(params, "doffing_active", False):
+        return None
+    start = params.doffing_start_min * 60.0
+    return start, start + params.doffing_duration_min * 60.0
+
+
 def create_ode_system(
     conductances: ThermalConductances,
     liner: LinerSpec,
@@ -612,12 +669,18 @@ def create_ode_system(
     activity_fn: Callable[[float], float],
     has_localized: bool = True,
     geometry: Geometry | None = None,
+    doffed_fn: Callable[[float], bool] | None = None,
 ):
     """Create the ODE system function for solve_ivp.
 
     Supplying ``geometry`` ensures that evaporative area uses the same tapered
     limb geometry as conduction and thermal capacitance. The fallback preserves
     compatibility for direct callers using the legacy conductances-only API.
+
+    ``doffed_fn(t)`` says whether the prosthesis is off at time t. By default
+    it is the half-open window [start, end) from the doffing parameters; the
+    piecewise integrator passes a constant per segment so that the topology
+    never changes inside a solver step (v0.2.0 P1.4).
     """
 
     # Update capacitances with actual liner properties
@@ -647,36 +710,34 @@ def create_ode_system(
         slant_length = np.sqrt((geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2)
         A_skin_total = np.pi * (geometry.r_skin_out + geometry.r_skin_out_distal) * slant_length
 
-    # Socket doffing time window (in seconds)
-    doffing_active = getattr(params, "doffing_active", False)
-    doffing_start_sec = getattr(params, "doffing_start_min", 20.0) * 60.0
-    doffing_duration_sec = getattr(params, "doffing_duration_min", 5.0) * 60.0
-    doffing_end_sec = doffing_start_sec + doffing_duration_sec
+    # Socket doffing (v0.2.0 P1.4: half-open window, topology change by default)
+    window = doffing_window(params)
+    doffing_model = getattr(params, "doffing_model", "bare_limb")
+    if doffing_model not in ("bare_limb", "legacy"):
+        raise ValueError(f"doffing_model must be 'bare_limb' or 'legacy', got {doffing_model!r}")
+    if doffed_fn is None:
+
+        def doffed_fn(t: float) -> bool:
+            return window is not None and window[0] <= t < window[1]
+
+    # Moisture escapes freely from exposed skin.
+    params_open = replace(params, liner_seal_factor=1.0)
 
     # Optional legacy instantaneous-evaporation mode; films are ODE states by default.
     moisture_accumulation = getattr(params, "moisture_accumulation", True)
 
-    def is_doffing(t: float) -> bool:
-        return doffing_active and (doffing_start_sec <= t <= doffing_end_sec)
-
-    def get_doffing_conductances(t: float):
-        """Return modified conductances during socket doffing."""
-        if is_doffing(t):
-            # During doffing: socket and liner resistances -> 0, enhanced convection
-            G_sl_intact = 1e10  # Very high conductance (no liner barrier)
-            G_sl_loc = 1e10
-            G_lk_intact = 1e10  # No socket barrier
-            G_lk_loc = 1e10
-            A_out_eff = conductances.A_out * 2.0  # Increased surface area for cooling
-            h_mult = 3.0  # Enhanced convection during doffing
-        else:
-            G_sl_intact = conductances.G_sl_intact
-            G_sl_loc = conductances.G_sl_loc
-            G_lk_intact = conductances.G_lk_intact
-            G_lk_loc = conductances.G_lk_loc
-            A_out_eff = conductances.A_out
-            h_mult = 1.0
-        return G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult
+    def legacy_doffing_conductances(doffed: bool):
+        """v0.1.x doffing: liner and socket short-circuited, enhanced cooling."""
+        if doffed:
+            return 1e10, 1e10, 1e10, 1e10, conductances.A_out * 2.0, 3.0
+        return (
+            conductances.G_sl_intact,
+            conductances.G_sl_loc,
+            conductances.G_lk_intact,
+            conductances.G_lk_loc,
+            conductances.A_out,
+            1.0,
+        )
 
     n_temp = 6 if has_localized else 4
 
@@ -689,11 +750,15 @@ def create_ode_system(
         (length n_temp + 2) treats a_perf as equal to the current activity.
         """
         activity = activity_fn(t)
-
-        # Get doffing-modified conductances
-        G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult = get_doffing_conductances(
-            t
+        doffed = bool(doffed_fn(t))
+        bare = doffed and doffing_model == "bare_limb"
+        legacy_doffed = doffed and doffing_model == "legacy"
+        G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult = (
+            legacy_doffing_conductances(legacy_doffed)
         )
+        # Bare limb: no skin-liner contact.
+        if bare:
+            G_sl_intact = G_sl_loc = 0.0
 
         M_film_intact, M_film_loc = y[n_temp], y[n_temp + 1]
         has_perf_state = len(y) > n_temp + 2
@@ -738,15 +803,16 @@ def create_ode_system(
         A_skin_intact = (1 - params.localized_fraction) * A_skin_total
         A_skin_loc = params.localized_fraction * A_skin_total
 
+        moist_params = params_open if bare else params
         if moisture_accumulation:
             dM_intact, sweat_evap_intact = moisture_film_derivative(
-                T_si, activity, M_film_intact, params
+                T_si, activity, M_film_intact, moist_params
             )
             dM_loc, sweat_evap_loc = moisture_film_derivative(
                 T_sl,
                 activity,
                 M_film_loc,
-                params,
+                moist_params,
                 moisture_boost=params.loc_moisture_boost,
             )
             Q_evap_si = sweat_evap_intact * LATENT_HEAT_VAPORIZATION_J_KG * A_skin_intact
@@ -761,8 +827,52 @@ def create_ode_system(
                 T_sl, activity, params, A_skin_loc, moisture_factor=params.loc_moisture_boost
             )
 
-        # Ambient loss (with doffing enhancement)
-        if is_doffing(t):
+        # Exposed surfaces when the prosthesis is off (v0.2.0 P1.4): skin to
+        # room air (convection + radiation); each liner zone's inner face to
+        # still air (convection only, inside a cavity). Liner and socket are
+        # off the body, so their convection uses the resting coefficient.
+        Q_skin_out_i = Q_skin_out_l = Q_liner_in_i = Q_liner_in_l = 0.0
+        if bare:
+            h_skin = convective_coefficient(params, activity)
+            Q_skin_out_i, T_surf_i = exposed_surface_loss(
+                T_si,
+                conductances.R_skin_surf_intact,
+                conductances.A_skin_intact,
+                h_skin,
+                params,
+                SKIN_EMISSIVITY,
+            )
+            Q_skin_out_l, _ = exposed_surface_loss(
+                T_sl,
+                conductances.R_skin_surf_loc + conductances.R_dressing_loc,
+                conductances.A_skin_loc,
+                h_skin,
+                params,
+                SKIN_EMISSIVITY,
+            )
+            T_surf_l = T_sl - Q_skin_out_l * conductances.R_skin_surf_loc
+            Q_liner_in_i, _ = exposed_surface_loss(
+                T_li,
+                conductances.R_liner_in_intact,
+                conductances.A_skin_intact,
+                params.h_base,
+                params,
+            )
+            Q_liner_in_l, _ = exposed_surface_loss(
+                T_ll, conductances.R_liner_in_loc, conductances.A_skin_loc, params.h_base, params
+            )
+        else:
+            T_surf_i = T_si + conductances.iface_weight_intact * (T_li - T_si)
+            T_surf_l = T_sl + conductances.iface_weight_loc * (T_ll - T_sl)
+        if not has_localized:
+            T_surf_l = T_surf_i
+
+        # Ambient loss from the socket outer surface
+        if bare:
+            Q_amb = ambient_heat_loss(
+                T_k, params, conductances.A_out, 0.0, R_series=conductances.R_socket_out
+            )
+        elif legacy_doffed:
             h_base_doff = params.h_base * h_mult * (1.0 + activity * (params.h_walk_scale - 1.0))
             T_k_kelvin = T_k + 273.15
             T_inf = params.t_ambient + 273.15
@@ -788,6 +898,7 @@ def create_ode_system(
             + conductances.G_ms * (T_m - T_si)
             + G_sl_intact * (T_li - T_si)
             - Q_evap_si
+            - Q_skin_out_i
             + conductances.G_lat_s * (T_sl - T_si)
         ) / C_skin_intact
 
@@ -797,6 +908,7 @@ def create_ode_system(
             + conductances.G_ms_loc * (T_m - T_sl)
             + G_sl_loc * (T_ll - T_sl)
             - Q_evap_sl
+            - Q_skin_out_l
             + conductances.G_lat_s * (T_si - T_sl)
         ) / C_skin_loc
 
@@ -804,12 +916,14 @@ def create_ode_system(
             G_sl_intact * (T_si - T_li)
             + G_lk_intact * (T_k - T_li)
             + conductances.G_lat_l * (T_ll - T_li)
+            - Q_liner_in_i
         ) / C_liner_intact
 
         dT_ll = (
             G_sl_loc * (T_sl - T_ll)
             + G_lk_loc * (T_k - T_ll)
             + conductances.G_lat_l * (T_li - T_ll)
+            - Q_liner_in_l
         ) / C_liner_loc
 
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
@@ -831,6 +945,7 @@ def create_ode_system(
                 Q_perf_si + Q_perf_sl,
                 Q_evap_si + Q_evap_sl,
             )
+            q_exposed = Q_skin_out_i + Q_skin_out_l + Q_liner_in_i + Q_liner_in_l
         else:
             # 4-node model: the single skin node is the intact-zone equation,
             # whose terms scale with (1 - α); the full-ring values are /(1 - α).
@@ -838,13 +953,19 @@ def create_ode_system(
             # enforces for has_localized=False.
             f = 1.0 / (1.0 - params.localized_fraction)
             q_skin_met, q_perf_skin, q_evap = Q_skin_intact * f, Q_perf_si * f, Q_evap_si * f
+            q_exposed = (Q_skin_out_i + Q_liner_in_i) * f
         terms = {
             "Q_metabolic": Q_muscle + q_skin_met,
             "Q_perfusion": Q_perf_m + q_perf_skin,
             "Q_evaporation": q_evap,
-            "Q_ambient": Q_amb,
+            # Socket surface, plus exposed skin and liner faces while doffed (P1.4)
+            "Q_ambient": Q_amb + q_exposed,
             "T_arterial": T_art,
             "muscle_flow_multiplier": F_m,
+            # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
+            "T_interface_intact": T_surf_i,
+            "T_interface_loc": T_surf_l,
+            "doffed": doffed,
         }
         return np.array(dydt), terms
 
@@ -886,8 +1007,10 @@ def create_ode_system(
         if getattr(params, "moisture_model", "vapour") != "vapour":
             nan = float("nan")
             return {"rh_mc_intact": nan, "rh_mc_loc": nan, "sweat_kg_s": nan, "escape_kg_s": nan}
-        mi = microclimate_moisture(T_si, activity, M_i, params)
-        ml = microclimate_moisture(T_sl, activity, M_l, params, params.loc_moisture_boost)
+        bare = bool(doffed_fn(t)) and doffing_model == "bare_limb"
+        mp = params_open if bare else params
+        mi = microclimate_moisture(T_si, activity, M_i, mp)
+        ml = microclimate_moisture(T_sl, activity, M_l, mp, params.loc_moisture_boost)
         return {
             "rh_mc_intact": mi["rh_mc"],
             "rh_mc_loc": ml["rh_mc"],
@@ -937,6 +1060,9 @@ class SimulationResult:
     T_interface_intact: np.ndarray | None = None
     T_interface_loc: np.ndarray | None = None
     initial_state: str = "uniform"
+    # v0.2.0 P1.4: True where the prosthesis is off (T_interface_* is then the
+    # exposed skin surface temperature).
+    doffed: np.ndarray | None = None
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -969,15 +1095,14 @@ def _segment_boundaries(
     """Times at which the right-hand side is discontinuous, plus the span ends."""
     t0, t1 = float(t_span[0]), float(t_span[1])
     points = set(activity.breakpoints_sec(t0, t1))
-    if getattr(params, "doffing_active", False):
-        start = params.doffing_start_min * 60.0
-        end = start + params.doffing_duration_min * 60.0
-        points.update(t for t in (start, end) if t0 < t < t1)
+    window = doffing_window(params)
+    if window is not None:
+        points.update(t for t in window if t0 < t < t1)
     return [t0, *sorted(points), t1]
 
 
 def _integrate_piecewise(
-    make_ode: Callable[[Callable[[float], float]], Callable],
+    make_ode: Callable[[Callable[[float], float], Callable[[float], bool]], Callable],
     activity: ActivityProfile,
     params: ThermalParameters,
     t_span: tuple[float, float],
@@ -991,9 +1116,13 @@ def _integrate_piecewise(
     its error-control guarantee. Splitting the span at every activity (and
     doffing) breakpoint keeps each segment smooth. For step profiles the
     activity is held at the segment's own level, so the solver's evaluations at
-    a segment's end point do not see the next segment's value.
+    a segment's end point do not see the next segment's value. The same holds
+    for the prosthesis topology (worn or doffed, v0.2.0 P1.4): it is fixed per
+    segment from the segment midpoint. ``params.solver_method`` selects the
+    solve_ivp method.
     """
     bounds = _segment_boundaries(activity, params, t_span)
+    window = doffing_window(params)
     t_out: list[np.ndarray] = []
     y_out: list[np.ndarray] = []
     y = np.asarray(y0, dtype=float)
@@ -1013,14 +1142,20 @@ def _integrate_piecewise(
 
         else:
             activity_fn = activity.activity_at
+        mid = 0.5 * (a + b)
+        seg_doffed = window is not None and window[0] <= mid < window[1]
+
+        def doffed_fn(_t: float, _d: bool = seg_doffed) -> bool:
+            return _d
+
         # Always request the segment end so the state can be carried forward.
         req = np.unique(np.append(seg_eval, b))
         sol = solve_ivp(
-            make_ode(activity_fn),
+            make_ode(activity_fn, doffed_fn),
             (a, b),
             y,
             t_eval=req,
-            method="RK45",
+            method=getattr(params, "solver_method", "RK45"),
             rtol=params.rtol,
             atol=params.atol,
             max_step=params.max_step,
@@ -1051,72 +1186,60 @@ def bare_limb_heat_balance(
     v0.2.0 P1.3). Each skin zone loses heat through the outer half of the skin
     layer and then by convection (``h_base``) plus linearised radiation
     (emissivity 0.98) from the skin surface, and by transepidermal diffusion
-    to the room air (dry skin; sweating is not included).
+    to the room air (dry skin; sweating is not included). The ulcer dressing
+    layer stays on the localized zone (v0.2.0 P1.4). Uses the same exposed-
+    surface law as the doffed phase of the ODE.
     """
     T_m, T_si, T_sl = T
-    alpha = params.localized_fraction
-    L = geometry.length
-    taper = geometry.distal_taper_ratio
-    r_m = geometry.r_muscle_out * (1 + taper) / 2
-    r_s = geometry.r_skin_out * (1 + taper) / 2
-    slant = np.sqrt((geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2)
-    A_skin = np.pi * (geometry.r_skin_out + geometry.r_skin_out_distal) * slant
-
-    def half(k: float) -> float:
-        return np.log(r_s / r_m) / (4 * np.pi * k * L)
-
+    c = conductances
     open_air = replace(params, liner_seal_factor=1.0)
-    Q_m, Q_s = metabolic_heat_rate(
-        activity,
-        params,
-        conductances.V_muscle,
-        conductances.V_skin_intact + conductances.V_skin_loc,
-    )
+    Q_m, Q_s = metabolic_heat_rate(activity, params, c.V_muscle, c.V_skin_intact + c.V_skin_loc)
     F_m = muscle_flow_multiplier(activity, params)
     T_art = arterial_temperature(F_m, params)
+    h_conv = convective_coefficient(params, activity)
+    alpha = params.localized_fraction
     out = [
         Q_m
-        + perfusion_heat_rate(
-            T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
-        )
-        + conductances.G_ms * (T_si - T_m)
-        + conductances.G_ms_loc * (T_sl - T_m)
+        + perfusion_heat_rate(T_m, params.perfusion_muscle, c.V_muscle, params, T_art, F_m)
+        + c.G_ms * (T_si - T_m)
+        + c.G_ms_loc * (T_sl - T_m)
     ]
     zones = (
         (
             T_si,
             T_sl,
             1 - alpha,
-            MATERIAL_PROPERTIES["skin"].k,
-            conductances.V_skin_intact,
+            c.R_skin_surf_intact,
+            c.A_skin_intact,
+            c.V_skin_intact,
             1.0,
             0.0,
-            conductances.G_ms,
+            c.G_ms,
+            1.0,
         ),
         (
             T_sl,
             T_si,
             alpha,
-            params.k_skin_loc,
-            conductances.V_skin_loc,
+            c.R_skin_surf_loc + c.R_dressing_loc,
+            c.A_skin_loc,
+            c.V_skin_loc,
             params.loc_perfusion_scale,
             params.hotspot_heat_w,
-            conductances.G_ms_loc,
+            c.G_ms_loc,
+            params.loc_moisture_boost,
         ),
     )
-    for T_z, T_other, frac, k_z, V_z, perf_scale, extra, G_mz in zones:
-        A_z = frac * A_skin
-        T_mean_k = 0.5 * (T_z + params.t_ambient) + 273.15
-        h = params.h_base + 4 * SKIN_EMISSIVITY * STEFAN_BOLTZMANN * T_mean_k**3
-        R_surf = half(k_z) / frac + 1.0 / (h * A_z)
-        E = microclimate_moisture(T_z, activity, 0.0, open_air)["E"]
+    for T_z, T_other, frac, R_in, A_z, V_z, perf_scale, extra, G_mz, boost in zones:
+        Q_out, _ = exposed_surface_loss(T_z, R_in, A_z, h_conv, params, SKIN_EMISSIVITY)
+        E = microclimate_moisture(T_z, activity, 0.0, open_air, boost)["E"]
         out.append(
             Q_s * frac
             + extra
             + perfusion_heat_rate(T_z, params.perfusion_skin * perf_scale, V_z, params, T_art)
             + G_mz * (T_m - T_z)
-            + conductances.G_lat_s * (T_other - T_z)
-            - (T_z - params.t_ambient) / R_surf
+            + c.G_lat_s * (T_other - T_z)
+            - Q_out
             - E * LATENT_HEAT_VAPORIZATION_J_KG * A_z
         )
     return np.array(out)
@@ -1195,6 +1318,19 @@ def simulate_subject(
     if initial_state not in INITIAL_STATES:
         raise ValueError(f"initial_state must be one of {INITIAL_STATES}, got {initial_state!r}")
     geometry = geometry.with_liner(liner)
+    if (
+        getattr(params, "doffing_active", False)
+        and getattr(params, "doffing_model", "bare_limb") == "legacy"
+        and getattr(params, "solver_method", "RK45") == "RK45"
+    ):
+        # v0.2.0 P1.4: the legacy doffing model (1e10 W/K conductances) is
+        # stiff; the explicit solver stalls (more than 120 s for one run).
+        warnings.warn(
+            "doffing_model='legacy' is stiff; using solver_method='LSODA'",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        params = replace(params, solver_method="LSODA")
     if not has_localized:
         # The 4-node model represents a uniform limb: both zones must be
         # identical for the single skin/liner node to be consistent. v0.1.x let
@@ -1239,13 +1375,14 @@ def simulate_subject(
     t_eval = np.asarray(t_eval, dtype=float)
 
     sol_t, sol_y = _integrate_piecewise(
-        lambda activity_fn: create_ode_system(
+        lambda activity_fn, doffed_fn: create_ode_system(
             conductances,
             liner,
             params,
             activity_fn,
             has_localized,
             geometry=geometry,
+            doffed_fn=doffed_fn,
         ),
         activity,
         params,
@@ -1289,6 +1426,11 @@ def simulate_subject(
         escape_g = float(trapezoid(escape_kg_s, sol_t) * 1e3)
     else:
         sweat_g = escape_g = None
+    # Sensor observable and topology on the output grid (P1.3/P1.4)
+    terms = [diag_ode.heat_terms(t, sol_y[:, k]) for k, t in enumerate(sol_t)]
+    T_if_i = np.array([d["T_interface_intact"] for d in terms])
+    T_if_l = np.array([d["T_interface_loc"] for d in terms])
+    doffed = np.array([bool(d["doffed"]) for d in terms])
 
     return SimulationResult(
         time_sec=sol_t,
@@ -1311,11 +1453,8 @@ def simulate_subject(
         microclimate_rh_loc=rh_l,
         sweat_produced_g=sweat_g,
         vapour_escaped_g=escape_g,
-        T_interface_intact=T_si + conductances.iface_weight_intact * (T_li - T_si),
-        T_interface_loc=(
-            T_sl + conductances.iface_weight_loc * (T_ll - T_sl)
-            if has_localized
-            else T_si + conductances.iface_weight_intact * (T_li - T_si)
-        ),
+        T_interface_intact=T_if_i,
+        T_interface_loc=T_if_l,
         initial_state=initial_state,
+        doffed=doffed,
     )

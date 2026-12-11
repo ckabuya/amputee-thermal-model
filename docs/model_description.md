@@ -40,7 +40,7 @@ The model represents a transtibial (below-knee) residual limb inside a prostheti
 5. **Radiation** at outer socket surface to surroundings
 6. **Evaporative cooling** at skin surface (humidity-attenuated)
 7. **Moisture accumulation** in liner microclimate (state-variable film model)
-8. **Socket doffing** (temporary removal of liner/socket resistance, enhanced convection)
+8. **Socket doffing** (v0.2.0 P1.4: liner and socket detached; skin exposed to room air)
 
 ### Concentric Cylinder Conduction
 
@@ -122,10 +122,12 @@ When M_film → M_max, evaporative cooling is fully suppressed (liner microclima
 
 ### Socket Doffing Model
 
-During socket doffing (t ∈ [t_doff_start, t_doff_start + t_doff_duration]):
-- Liner-socket conductances → ∞ (no thermal barrier)
-- Outer surface area doubled for convection
-- Convective coefficient multiplied by 3×
+During socket doffing (t ∈ [t_doff_start, t_doff_start + t_doff_duration)), v0.2.0 P1.4:
+- The skin–liner contact is removed. Skin loses heat to room air through the outer half of the skin layer by convection and radiation, and its moisture film evaporates freely.
+- The detached liner and socket cool in air and are reattached at re-donning.
+- The topology is fixed per integration segment.
+
+The v0.1 model, which set liner and socket conductances to 1e10 W/K and applied ×2 area and ×3 h, is available as `doffing_model="legacy"`. It is stiff and runs with LSODA. See [mathematics.md](mathematics.md#socket-doffing-v020-p14).
 
 ### Activity Function A(t)
 

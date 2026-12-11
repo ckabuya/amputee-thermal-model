@@ -18,6 +18,7 @@ from amputee_thermal_model import (
 from amputee_thermal_model.core.solver import (
     LATENT_HEAT_VAPORIZATION_J_KG,
     SKIN_FILM_DRIP_TIME_S,
+    bare_limb_steady_state,
     create_ode_system,
     microclimate_moisture,
     moisture_film_derivative,
@@ -1372,3 +1373,153 @@ class TestInitialStateP13:
         spec.params.loc_gap_resistance = 0.03
         c_gap = compute_conductances(spec.geometry, spec.liner, spec.params)
         assert c_gap.iface_weight_loc < c.iface_weight_loc
+
+
+class TestDoffingP14:
+    """v0.2.0 P1.4: doffing is a topology change, not a 1e10 W/K short circuit."""
+
+    LINER = LINER_LIBRARY["silicone_standard"]
+
+    def _run(self, t_eval=None, **kw):
+        act = ActivityProfile.socket_doffing(walk_min=10, doff_min=5, post_doff_min=10)
+        p = ThermalParameters(
+            doffing_active=True, doffing_start_min=10, doffing_duration_min=5, t_ambient=23.0, **kw
+        )
+        if t_eval is None:
+            t_eval = np.arange(0, 1501, 30.0)
+        return simulate_subject(
+            "D", "healthy", Geometry(), self.LINER, p, activity=act, t_span=(0, 1500), t_eval=t_eval
+        )
+
+    def test_doffing_runs_quickly_with_explicit_solver(self):
+        import time
+
+        t0 = time.perf_counter()
+        r = self._run()
+        assert time.perf_counter() - t0 < 10.0  # v0.1.x: > 120 s (stiff 1e10 W/K)
+        assert np.all(np.isfinite(r.T_skin_intact))
+
+    def test_doffed_flag_marks_half_open_window(self):
+        r = self._run()
+        expected = (r.time_min >= 10.0) & (r.time_min < 15.0)
+        np.testing.assert_array_equal(r.doffed, expected)
+
+    def test_skin_decoupled_from_liner_while_doffed(self):
+        g = Geometry().with_liner(self.LINER)
+        p = ThermalParameters()
+        c = compute_conductances(g, self.LINER, p)
+        ode = create_ode_system(
+            c, self.LINER, p, lambda _t: 0.0, True, geometry=g, doffed_fn=lambda _t: True
+        )
+        y = np.array([36.0, 33.0, 33.0, 30.0, 30.0, 28.0, 0.0, 0.0, 0.0])
+        y2 = y.copy()
+        y2[3:5] = 20.0  # change liner temperatures only
+        np.testing.assert_allclose(ode(0.0, y)[:3], ode(0.0, y2)[:3], rtol=0, atol=1e-15)
+
+    def test_long_doffing_reaches_bare_limb_steady_state(self):
+        """The doffed ODE and the bare-limb root solve (P1.3) share one law."""
+        act = ActivityProfile(times_min=np.array([0.0, 300.0]), activities=np.array([0.0, 0.0]))
+        p = ThermalParameters(
+            doffing_active=True, doffing_start_min=0, doffing_duration_min=300, t_ambient=23.0
+        )
+        r = simulate_subject(
+            "D", "healthy", Geometry(), self.LINER, p, activity=act, t_span=(0, 18000),
+            t_eval=np.array([0.0, 18000.0]),
+        )
+        g = Geometry().with_liner(self.LINER)
+        ss = bare_limb_steady_state(g, compute_conductances(g, self.LINER, p), p)
+        np.testing.assert_allclose(
+            [r.T_muscle[-1], r.T_skin_intact[-1], r.T_skin_localized[-1]], ss, atol=1e-4
+        )
+        # Detached liner and socket relax to room temperature.
+        assert r.T_liner_intact[-1] == pytest.approx(23.0, abs=1e-3)
+        assert r.T_socket[-1] == pytest.approx(23.0, abs=1e-3)
+
+    def test_doffing_cools_skin_and_dries_film(self):
+        r = self._run()
+        at = lambda m: int(np.argmin(np.abs(r.time_min - m)))  # noqa: E731
+        assert r.T_skin_intact[at(14)] < r.T_skin_intact[at(10)]
+        assert r.M_film_intact[at(10)] > 1e-3  # sweat built up while walking in the liner
+        assert r.M_film_intact[at(14)] < 0.1 * r.M_film_intact[at(10)]  # evaporates in air
+        # Detached liner cools; after re-donning the skin rewarms while walking.
+        assert r.T_liner_intact[at(14.5)] < r.T_liner_intact[at(10)]
+        assert r.T_skin_intact[at(25)] > r.T_skin_intact[at(15)]
+
+    def test_interface_is_skin_surface_while_doffed(self):
+        r = self._run()
+        d = r.doffed
+        # Exposed surface lies between skin node and room air.
+        assert np.all(r.T_interface_intact[d] < r.T_skin_intact[d])
+        assert np.all(r.T_interface_intact[d] > 23.0)
+
+    @pytest.mark.parametrize("has_localized", [True, False])
+    def test_energy_identity_while_doffed(self, has_localized):
+        g = Geometry().with_liner(self.LINER)
+        p = ThermalParameters(
+            sweat_onset_skin_c=31.0,
+            loc_gap_resistance=0.03 if has_localized else 0.0,
+            k_skin_loc=0.30 if has_localized else 0.42,
+        )
+        c = compute_conductances(g, self.LINER, p)
+        ode = create_ode_system(
+            c, self.LINER, p, lambda _t: 0.5, has_localized, geometry=g, doffed_fn=lambda _t: True
+        )
+        rng = np.random.default_rng(1)
+        n = ode.n_temp
+        for _ in range(20):
+            y = np.concatenate([rng.uniform(25, 37, n), rng.uniform(0, 0.02, 2), [0.5]])
+            terms = ode.heat_terms(0.0, y)
+            lhs = float(ode.capacitances @ ode(0.0, y)[:n])
+            rhs = (
+                terms["Q_metabolic"]
+                + terms["Q_perfusion"]
+                - terms["Q_evaporation"]
+                - terms["Q_ambient"]
+            )
+            assert lhs == pytest.approx(rhs, rel=1e-9, abs=1e-9)
+
+    def test_stiff_solver_cross_check(self):
+        t_eval = np.arange(0, 1501, 60.0)
+        a = self._run(t_eval=t_eval)
+        b = self._run(t_eval=t_eval, solver_method="Radau")
+        np.testing.assert_allclose(a.T_skin_intact, b.T_skin_intact, atol=1e-3)
+        np.testing.assert_allclose(a.T_socket, b.T_socket, atol=1e-3)
+
+    def test_legacy_doffing_available_and_switches_to_stiff_solver(self):
+        with pytest.warns(RuntimeWarning, match="LSODA"):
+            legacy = self._run(doffing_model="legacy")
+        new = self._run()
+        at = lambda m: int(np.argmin(np.abs(legacy.time_min - m)))  # noqa: E731
+        # v0.1.x short-circuits skin to the cold socket: much deeper cooling.
+        assert legacy.T_skin_intact[at(14.5)] < new.T_skin_intact[at(14.5)] - 1.0
+
+    def test_invalid_doffing_model_raises(self):
+        with pytest.raises(ValueError):
+            self._run(doffing_model="magic")
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "v0.2.0 P1.4: bare residual-limb skin surface after > 30 min seated at 23 °C "
+            "was 27.7 ± 0.8 °C (Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070, "
+            "n = 8); the model gives 30.6 °C. Same direction as the Klute rest-end excess: "
+            "resting tissue too warm. Not tuned; calibration question for P2.1. Strict: "
+            "remove this marker once it passes."
+        ),
+    )
+    def test_bare_limb_surface_matches_ghoseiri_2021(self):
+        from amputee_thermal_model.core.solver import (
+            SKIN_EMISSIVITY,
+            convective_coefficient,
+            exposed_surface_loss,
+        )
+
+        p = ThermalParameters(t_ambient=23.0)
+        g = Geometry().with_liner(self.LINER)
+        c = compute_conductances(g, self.LINER, p)
+        _, T_s, _ = bare_limb_steady_state(g, c, p)
+        _, T_surf = exposed_surface_loss(
+            T_s, c.R_skin_surf_intact, c.A_skin_intact, convective_coefficient(p, 0.0), p,
+            SKIN_EMISSIVITY,
+        )
+        assert abs(T_surf - 27.7) <= 1.6  # 2 SD between subjects

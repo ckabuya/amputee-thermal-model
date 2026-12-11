@@ -40,6 +40,7 @@ tracked as pending can be exempted explicitly, e.g.
 | | `TestExerciseHyperemiaP05` (P0.5) | Flow multiplier and arterial temperature limits, perfusion warms muscle, perfusion lag time constant, H = 1 independent of τ, hyperemia increases the walking rise, **instantaneous energy identity (6- and 4-node, rel 1e-9)**, **integrated energy budget (0.2 % of throughput)** |
 | | `test_four_node_model_ignores_localized_parameters` (P0.5) | Localized-zone parameters cannot leak into the 4-node model |
 | | `TestPublishedProtocolsP05` (P0.5, donning start and interface since P1.3) | Peery 2005 rest-after-donning rise and 10-min walk rise; Klute 2014 rest-end level, walk rise sign and recovery drop; Klute rise within the published CI (strict xfail) |
+| | `TestDoffingP14` (P1.4) | Doffing finishes fast with RK45 (v0.1 hung); half-open `doffed` flag; **skin decoupled from liner while doffed**; **long doffing reaches the bare-limb steady state**; film dries and skin cools, liner cools detached, rewarming after re-donning; exposed-surface observable; **energy identity while doffed (6/4-node)**; RK45 vs Radau; legacy opt-in with automatic stiff solver; invalid model raises |
 | | `TestInitialStateP13` (P1.3) | Steady-state start does not drift; donning puts liner and socket at ambient and the sensor reading rises; uniform reproduces v0.1; invalid state raises; **skin warms during a 10 °C walk** (v0.1 artefact removed); interface lies between skin and liner nodes; interface weight and gap effect |
 | `test_subjects.py` | All | Condition priors, subject generation, reproducibility with seeds |
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
@@ -53,6 +54,7 @@ tracked as pending can be exempted explicitly, e.g.
 | Test | Marker | Reason | Resolved by |
 |---|---|---|---|
 | `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.4 (interface, donning start; P1.3). P1.1 showed sealed-liner sweat cannot close it | A model of thermoregulatory skin vasodilation (not yet scheduled); remove the marker when it passes (strict) |
+| `test_solver.py::TestDoffingP14::test_bare_limb_surface_matches_ghoseiri_2021` | strict xfail | Bare residual limb at 23 °C measured 27.7 ± 0.8 °C (Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070); the model gives 30.6 °C (resting tissue too warm, same direction as Klute rest end) | P2.1 calibration of resting perfusion; remove the marker when it passes (strict) |
 | `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 until P1.2; since P1.2 it passes (p = 0.025, XPASS) but partly because healthy hotspots are exactly zero with noise-free sensors | P2.4 (sensor noise, overlapping priors), then remove the marker |
 
 Resolved (P1.1): `validation.tests.test_rh_effect_on_evaporation` is now strict with a minimum effect size (it used to pass with identical outputs at every RH).

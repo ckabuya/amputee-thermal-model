@@ -69,7 +69,7 @@ While healthy tissue and liner conductivities ($k, \rho, c_p$) come from solid e
 
 The default rest–walk–rest protocol matches Mathur et al. (2016), which is great for calibration, but real prosthesis users wear sockets for **8–14 hours** with irregular walking bursts, sitting, standing, and occasional socket doffing.
 
-> **Available extension:** `ActivityProfile` supports arbitrary piecewise-constant profiles, and `ThermalParameters.doff_min` / `doff_interval` model periodic socket removal, but long-duration validation data is not available.
+> **Available extension:** `ActivityProfile` supports arbitrary piecewise-constant profiles, and `ThermalParameters.doffing_active` / `doffing_start_min` / `doffing_duration_min` model one socket removal (a topology change since v0.2.0 P1.4; periodic removal is not built in), but long-duration validation data is not available.
 
 ---
 

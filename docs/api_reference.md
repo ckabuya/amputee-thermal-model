@@ -57,8 +57,10 @@ class ThermalParameters:
     doffing_active: bool = False
     doffing_start_min: float = 20.0
     doffing_duration_min: float = 5.0
+    doffing_model: str = "bare_limb"          # or "legacy" (v0.1.x 1e10 W/K; stiff) (P1.4)
     
     # Numerical
+    solver_method: str = "RK45"               # solve_ivp method; "LSODA"/"BDF"/"Radau" (P1.4)
     rtol: float = 1e-6
     atol: float = 1e-8
     max_step: float = 30.0
@@ -162,6 +164,7 @@ class SimulationResult:
     T_interface_intact: np.ndarray | None = None  # skin-liner interface = sensor reading (P1.3)
     T_interface_loc: np.ndarray | None = None
     initial_state: str = "uniform"          # start actually used (P1.3)
+    doffed: np.ndarray | None = None        # True where the prosthesis is off (P1.4)
 
     def mean_skin(self) -> np.ndarray: ...
     def mean_liner(self) -> np.ndarray: ...
@@ -196,6 +199,11 @@ The caller's `geometry` is not modified; the liner radius is set on a copy.
 - `"steady_state"`: equilibrium with the prosthesis on.
 - `"donning"`: bare-limb equilibrium, with liner and socket at ambient.
 - `"uniform"`: every node at `initial_temp`, default 32.5 (v0.1).
+
+While doffed (P1.4), `T_interface_*` is the exposed skin-surface temperature.
+`create_ode_system(..., doffed_fn=None)` accepts a callable `t -> bool` for the
+topology; by default it is the half-open doffing window. `heat_terms` also
+returns `T_interface_intact`, `T_interface_loc` and `doffed`.
 
 Helpers: `bare_limb_steady_state(geometry, conductances, params, activity=0.0)` returns `(T_muscle, T_skin_intact, T_skin_loc)`, and `prosthesis_steady_state(...)` returns the steady state with the prosthesis on.
 
