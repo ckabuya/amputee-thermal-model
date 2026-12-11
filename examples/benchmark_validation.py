@@ -61,10 +61,16 @@ def main():
 
     # Visualize benchmark comparison
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    # One panel per benchmark (v0.2.0: the list grew beyond four).
+    names = list_benchmarks()
+    ncols = min(3, len(names))
+    nrows = -(-len(names) // ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5 * ncols, 4.5 * nrows), squeeze=False)
     axes = axes.flatten()
+    for ax in axes[len(names) :]:
+        ax.set_visible(False)
 
-    for idx, bench_name in enumerate(list_benchmarks()):
+    for idx, bench_name in enumerate(names):
         ax = axes[idx]
 
         # Run simulation with default params

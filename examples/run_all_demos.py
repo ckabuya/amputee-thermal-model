@@ -8,7 +8,7 @@ publication-ready figures to ./assets/demos/
 Usage:
     python examples/run_all_demos.py
 
-Expected runtime: ~30-60 seconds (depends on virtual cohort generation)
+Expected runtime: several minutes (see docs/changes/metrics/release_v0.2.0/manifest.json)
 Output: ./assets/demos/01_physics_fidelity.png
         ./assets/demos/02_liner_fit_tradeoff.png
         ./assets/demos/03_early_hotspot_sensor_placement.png
@@ -41,7 +41,7 @@ def run_example(script_name: str, description: str) -> bool:
             [sys.executable, str(script_path)],
             capture_output=True,
             text=True,
-            timeout=180,  # 3 minute timeout per example
+            timeout=900,  # 15 min per example (demo 03 simulates 40 subjects)
         )
         elapsed = time.time() - start
 
@@ -58,7 +58,7 @@ def run_example(script_name: str, description: str) -> bool:
         return False
 
     except subprocess.TimeoutExpired:
-        print("FAIL (timeout after 180s)", flush=True)
+        print("FAIL (timeout after 900s)", flush=True)
         return False
     except Exception as exc:
         print(f"FAIL ({exc})", flush=True)
