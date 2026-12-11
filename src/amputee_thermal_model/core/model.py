@@ -5,7 +5,8 @@ Provides high-level ThermalSimulator class for running simulations
 on virtual subjects and cohorts.
 """
 
-from dataclasses import dataclass
+import warnings
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -34,22 +35,45 @@ class ThermalSimulator:
         activity: ActivityProfile = DEFAULT_ACTIVITY,
         t_span: tuple[float, float] = (0, 35 * 60),
         t_eval: np.ndarray | None = None,
-        initial_temp: float = 32.5,
+        initial_temp: float | None = None,
         has_localized: bool = True,
         show_progress: bool = True,
-        rtol: float = 1e-6,
-        atol: float = 1e-8,
-        max_step: float = 30.0,
+        initial_state: str | None = None,
+        rtol: float | None = None,
+        atol: float | None = None,
+        max_step: float | None = None,
     ):
+        """
+        Args:
+            initial_temp, initial_state: see ``simulate_subject``. Default since
+                v0.2.0 (P1.3): resting steady state with the prosthesis on
+                (v0.1.x: every node at 32.5 °C).
+            rtol, atol, max_step: Solver settings. When given, they override the
+                values in each subject's ``ThermalParameters`` (on a copy). When
+                None (default), the parameter values are used. v0.1.x accepted
+                these arguments but never passed them to the solver.
+        """
         self.activity = activity
         self.t_span = t_span
         self.t_eval = t_eval
         self.initial_temp = initial_temp
+        self.initial_state = initial_state
         self.has_localized = has_localized
         self.show_progress = show_progress
         self.rtol = rtol
         self.atol = atol
         self.max_step = max_step
+        # (subject_id, error message) for each spec that failed in the last
+        # simulate_cohort call.
+        self.failures: list[tuple[str, str]] = []
+
+    def _solver_params(self, params: ThermalParameters) -> ThermalParameters:
+        overrides = {
+            k: v
+            for k, v in (("rtol", self.rtol), ("atol", self.atol), ("max_step", self.max_step))
+            if v is not None
+        }
+        return replace(params, **overrides) if overrides else params
 
     def simulate(self, spec: SubjectSpec) -> SimulationResult:
         """Simulate a single subject."""
@@ -58,32 +82,79 @@ class ThermalSimulator:
             condition=spec.condition,
             geometry=spec.geometry,
             liner=spec.liner,
-            params=spec.params,
+            params=self._solver_params(spec.params),
             activity=self.activity,
             t_span=self.t_span,
             t_eval=self.t_eval,
             initial_temp=self.initial_temp,
             has_localized=self.has_localized,
+            initial_state=self.initial_state,
         )
 
-    def simulate_cohort(self, specs: list[SubjectSpec]) -> list[SimulationResult]:
-        """Simulate a cohort of subjects."""
+    def simulate_cohort(
+        self, specs: list[SubjectSpec], on_error: str = "warn"
+    ) -> list[SimulationResult]:
+        """Simulate a cohort of subjects.
+
+        Args:
+            specs: Subjects to simulate.
+            on_error: ``"warn"`` (default) skips a failing subject, records it in
+                ``self.failures`` and issues a warning; ``"raise"`` re-raises.
+
+        Each returned result carries its ``subject_id``. Pair results with
+        their specs via ``successful_specs(specs)``, not by position: v0.1.x
+        dropped failures silently and ``results_to_dataframe(results, specs)``
+        then mislabelled every later row.
+        """
+        if on_error not in ("warn", "raise"):
+            raise ValueError("on_error must be 'warn' or 'raise'")
+        self.failures = []
+        self._failed_ids: set[int] = set()
         results = []
         iterator = tqdm(specs, desc="Simulating subjects") if self.show_progress else specs
         for spec in iterator:
             try:
-                result = self.simulate(spec)
-                results.append(result)
-            except Exception:
-                pass
+                results.append(self.simulate(spec))
+            except Exception as exc:
+                if on_error == "raise":
+                    raise
+                self.failures.append((spec.subject_id, f"{type(exc).__name__}: {exc}"))
+                self._failed_ids.add(id(spec))
+        if self.failures:
+            warnings.warn(
+                f"{len(self.failures)} of {len(specs)} subjects failed to simulate and were "
+                f"skipped: {[sid for sid, _ in self.failures]}. See ThermalSimulator.failures.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
         return results
+
+    def successful_specs(self, specs: list[SubjectSpec]) -> list[SubjectSpec]:
+        """The specs from the last ``simulate_cohort`` call that produced a result."""
+        failed = getattr(self, "_failed_ids", set())
+        return [s for s in specs if id(s) not in failed]
 
     def results_to_dataframe(
         self, results: list[SimulationResult], specs: list[SubjectSpec]
     ) -> pd.DataFrame:
-        """Convert simulation results to a long-format DataFrame."""
+        """Convert simulation results to a long-format DataFrame.
+
+        ``results`` and ``specs`` must be aligned one-to-one. A length or
+        subject-id mismatch raises ``ValueError`` instead of silently
+        mislabelling rows (v0.1.x used ``zip(strict=False)``).
+        """
+        if len(results) != len(specs):
+            raise ValueError(
+                f"results ({len(results)}) and specs ({len(specs)}) differ in length; "
+                "after simulate_cohort use ThermalSimulator.successful_specs(specs)"
+            )
+        for result, spec in zip(results, specs, strict=True):
+            if result.subject_id and result.subject_id != spec.subject_id:
+                raise ValueError(
+                    f"result for {result.subject_id!r} paired with spec {spec.subject_id!r}"
+                )
         rows = []
-        for result, spec in zip(results, specs, strict=False):
+        for result, spec in zip(results, specs, strict=True):
             n_points = len(result.time_sec)
             alpha = spec.params.localized_fraction if self.has_localized else 0.0
 
@@ -130,6 +201,7 @@ class ThermalSimulator:
                     "hotspot_heat_w": spec.params.hotspot_heat_w,
                     "loc_gap_resistance": spec.params.loc_gap_resistance,
                     "loc_moisture_boost": spec.params.loc_moisture_boost,
+                    "loc_perfusion_scale": spec.params.loc_perfusion_scale,
                     "localized_fraction": spec.params.localized_fraction,
                 }
                 rows.append(row)

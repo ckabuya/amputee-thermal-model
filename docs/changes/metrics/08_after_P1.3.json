@@ -1,0 +1,74 @@
+{
+  "activity": {
+    "5min": 0.0,
+    "12min": 1.0,
+    "15min": 1.0,
+    "18min": 1.0,
+    "20min": 0.0,
+    "25min": 0.0,
+    "30min": 0.0
+  },
+  "resistances": {
+    "R_muscle_skin_K_W": 0.7316783086415548,
+    "R_skin_liner_K_W": 0.6078944003148309,
+    "R_liner_socket_K_W": 0.7307788645383748,
+    "G_lat_skin_W_K": 0.00429649843503171
+  },
+  "walk_25C": {
+    "skin_t0": 32.90261410815527,
+    "skin_10": 32.902689902916855,
+    "skin_20": 33.503412818725906,
+    "skin_35": 33.53656883849066,
+    "walk_rise": 0.600722915809051,
+    "rest_drift_0_10": 7.579476158525722e-05,
+    "muscle_20": 35.71937773417833,
+    "socket_10": 29.81766573394781,
+    "initial_state": "steady_state",
+    "iface_walk_rise": 0.45664590170898833
+  },
+  "walk_10C": {
+    "skin_t0": 29.530393924570056,
+    "skin_10": 29.530468727675068,
+    "skin_20": 30.260667696202024,
+    "skin_35": 30.3776163036787,
+    "walk_rise": 0.7301989685269561,
+    "rest_drift_0_10": 7.480310501151166e-05,
+    "muscle_20": 34.802753553857976,
+    "socket_10": 22.11815054527701,
+    "initial_state": "steady_state",
+    "iface_walk_rise": 0.4690304623700179
+  },
+  "benchmarks": {
+    "mathur_10c_subject1": {
+      "walk_rise": 0.4469436123361916,
+      "rmse_excluding_initial": 1.6752578768022877
+    },
+    "mathur_25c_subject1": {
+      "walk_rise": 0.45408111555353514,
+      "rmse_excluding_initial": 1.7948127437657402
+    },
+    "klute_2014_baseline": {
+      "walk_rise": 1.5271633261950797,
+      "rmse_excluding_initial": 0.8102015829385941
+    }
+  },
+  "cohort": {
+    "runs": 40,
+    "runs_with_sweat": 20,
+    "mean_max_hotspot_diff_by_condition": {
+      "healthy": -0.0013685975411288354,
+      "diabetic_vascular": 0.0005669180478584223,
+      "pre_ulcer_hotspot": 0.6610386623710468,
+      "ulcer_wound": 0.7589814310208528
+    },
+    "mean_sweat_produced_g_by_ambient": {
+      "10.0": 0.00014660666070350213,
+      "30.0": 1.0355717722088205
+    },
+    "mean_microclimate_rh_by_ambient": {
+      "10.0": 0.8688591972889613,
+      "30.0": 0.9984556739153365
+    },
+    "seconds_per_run": 0.02385728359222412
+  }
+}

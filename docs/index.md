@@ -14,6 +14,7 @@ This package implements a physics-inspired lumped-parameter thermal model of tra
 6. [References](references.md)
 7. [API Reference](api_reference.md)
 8. [Physics vs. ML Generation](physics_vs_ml_generation.md)
+9. [Roadmap, December 2026 – December 2027](roadmap.md)
 
 ## Quick Links
 - [Installation](#installation)
@@ -169,35 +170,19 @@ amputee-thermal-web
 ### Python API
 
 ```python
-from amputee_thermal_model import (
-    VirtualSubjectGenerator,
-    ThermalSimulator,
-    DatasetGenerator,
-    ThermalClassifier,
-)
+from amputee_thermal_model import DatasetConfig, DatasetGenerator, ModelConfig, ThermalClassifier
+from amputee_thermal_model.data.features import get_feature_set
 
-# Create virtual subjects
-gen = VirtualSubjectGenerator(seed=42)
-subjects = gen.generate_cohort(n_per_condition=12)  # 48 subjects total
+# Simulate a cohort across climates; features come from simulated interface
+# thermistors with realistic sensor error (v0.2.0 defaults).
+config = DatasetConfig(n_per_condition=4, ambient_temps=[10, 25], humidities=[0.5],
+                       t_eval_points=100, output_dir="./data")
+timeseries, features = DatasetGenerator(config, seed=42).generate()
 
-# Run simulations
-sim = ThermalSimulator()
-timeseries = sim.simulate_cohort(
-    subjects,
-    ambient_temps=[10, 20, 25, 30],
-    humidities=[0.35, 0.60, 0.85],
-    protocol="rest_walk_rest"
-)
-
-# Extract features
-data_gen = DatasetGenerator()
-features = data_gen.extract_features(timeseries)
-compact_features = data_gen.extract_compact_sensor_features(timeseries)
-
-# Train classifier
-clf = ThermalClassifier(model_type="rf")
-results = clf.cross_validate(compact_features, group_col="subject_id")
-print(f"CV Accuracy: {results['accuracy']:.2%}")
+# Subject-wise cross-validation (no subject appears in both train and test).
+clf = ThermalClassifier(ModelConfig(model_type="rf", n_splits=4))
+results = clf.cross_validate(features, get_feature_set("sensor_only"), compute_permutation=False)
+print(f"GroupKFold accuracy: {results.accuracy:.2f} (chance 0.25)")
 ```
 
 ### Web API

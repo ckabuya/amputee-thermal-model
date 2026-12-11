@@ -6,20 +6,22 @@ and inference.
 """
 
 import json
+import sys
 from pathlib import Path
 
 import click
 import pandas as pd
 
+from .. import __version__
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import ModelConfig, ThermalClassifier, compare_models
 from ..ml.evaluation import domain_shift_test, liner_generalization_test
-from ..validation.tests import run_all_validations
+from ..validation.tests import VALIDATION_CHECK_NAMES, run_all_validations
 
 
 @click.group()
-@click.version_option(version="0.1.0")
+@click.version_option(version=__version__)
 def cli():
     """Amputee Thermal Model - Physics-based residual limb temperature simulation."""
     pass
@@ -242,8 +244,24 @@ def validate_liner(
 
 @cli.command()
 @click.option("--output", "-o", default="./validation_results.json", help="Output file for results")
-def validate(output: str):
-    """Run all validation tests."""
+@click.option(
+    "--allow-fail",
+    multiple=True,
+    help="Name of a check whose failure does not fail the command (repeatable). "
+    "Use only for checks tracked as pending in docs/testing.md.",
+)
+def validate(output: str, allow_fail: tuple[str, ...]):
+    """Run all validation tests. Exits with status 1 if any check fails.
+
+    v0.1.x always exited 0, so CI could not detect a failed check.
+    """
+    unknown = set(allow_fail) - set(VALIDATION_CHECK_NAMES)
+    if unknown:
+        raise click.BadParameter(
+            f"unknown check(s): {sorted(unknown)}; valid: {list(VALIDATION_CHECK_NAMES)}",
+            param_hint="--allow-fail",
+        )
+
     click.echo("Running validation tests...")
     results = run_all_validations()
 
@@ -254,12 +272,24 @@ def validate(output: str):
     click.echo(f"\nValidation complete. Results saved to {output}")
 
     # Print summary
+    blocking = []
     for test_name, result in results.items():
-        status = "PASS" if result.get("passed", False) else "FAIL"
+        passed = result.get("passed", False)
+        if passed:
+            status = "PASS"
+        elif test_name in allow_fail:
+            status = "FAIL (allowed: pending)"
+        else:
+            status = "FAIL"
+            blocking.append(test_name)
         click.echo(f"  {test_name}: {status}")
         if "details" in result:
             for k, v in result["details"].items():
                 click.echo(f"    {k}: {v}")
+
+    if blocking:
+        click.echo(f"\n{len(blocking)} blocking check(s) failed: {', '.join(blocking)}", err=True)
+        sys.exit(1)
 
 
 @cli.command()

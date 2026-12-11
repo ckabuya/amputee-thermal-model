@@ -159,8 +159,20 @@ class TestFeatureExtractor:
         assert features.liner_t0_c > 0
         assert features.liner_max_c >= features.liner_t0_c
 
-        # Check dynamic features
-        assert features.walk_ramp_c_per_min >= 0  # Should warm during walk
+    # v0.2.0: was a strict xfail after P0.2; passes since P0.5 (exercise hyperemia).
+    def test_skin_warms_during_walk(self):
+        """Physiological expectation: skin warms during a 10-min walk (Peery 2005: ≈ +0.9 °C)."""
+        geom = Geometry()
+        liner = LINER_LIBRARY["silicone_standard"]
+        spec = SubjectSpec(
+            subject_id="FEAT_WALK",
+            condition="healthy",
+            geometry=geom,
+            liner=liner,
+            params=ThermalParameters(t_ambient=25.0, rh=0.5),
+        )
+        features = self.feat_extractor.extract(self.sim.simulate(spec), spec)
+        assert features.walk_ramp_c_per_min > 0
 
     def test_extract_features_hotspot(self):
         geom = Geometry()
@@ -180,7 +192,12 @@ class TestFeatureExtractor:
 
         assert features.max_hotspot_diff_c > 0
         assert features.mean_hotspot_diff_c > 0
-        assert features.hotspot_diff_walk_change > 0
+        # v0.2.0 P1.3: the run starts in steady state, so a constant hotspot
+        # source is already fully expressed at walk onset. v0.1 asserted that the
+        # difference grew during the walk; that growth was the uniform-start
+        # transient, not a response to walking.
+        assert features.hotspot_diff_10m_c > 0
+        assert abs(features.hotspot_diff_walk_change) < 0.5 * features.hotspot_diff_10m_c
 
     def test_extract_batch(self):
         geom = Geometry()
@@ -243,7 +260,7 @@ class TestFeatureSets:
     def test_all_features(self):
         features = get_feature_set("all")
         assert features == ALL_FEATURES
-        assert len(features) == 30
+        assert len(features) == 31  # v0.2.0 P1.2 adds loc_perfusion_scale
 
     def test_hidden_params(self):
         assert HIDDEN_PARAMS == [
@@ -251,8 +268,9 @@ class TestFeatureSets:
             "hotspot_heat_w",
             "loc_gap_resistance",
             "loc_moisture_boost",
+            "loc_perfusion_scale",
         ]
-        assert len(HIDDEN_PARAMS) == 4
+        assert len(HIDDEN_PARAMS) == 5
 
     def test_invalid_feature_set(self):
         with pytest.raises(ValueError):
@@ -264,7 +282,7 @@ class TestFeatureSets:
         assert len(get_feature_set("liner_only")) == 11
         assert len(get_feature_set("basic_sensor")) == 10
         assert len(get_feature_set("extended_sensor")) == 23
-        assert len(get_feature_set("all")) == 30
+        assert len(get_feature_set("all")) == 31  # + loc_perfusion_scale (P1.2)
 
     def test_generate_all_feature_sets(self):
         config = DatasetConfig(n_per_condition=1, ambient_temps=[25], humidities=[0.5])
@@ -281,7 +299,7 @@ class TestFeatureSets:
 
         assert len(feature_sets["sensor_only"].columns) == 12  # 9 + 3 metadata
         assert len(feature_sets["liner_only"].columns) == 14  # 11 + 3 metadata
-        assert len(feature_sets["all"].columns) == 33  # 30 + 3 metadata
+        assert len(feature_sets["all"].columns) == 34  # 31 + 3 metadata
         for df in feature_sets.values():
             assert not df.columns.duplicated().any()
             assert df.columns[:3].tolist() == ["subject_id", "condition", "liner_type"]

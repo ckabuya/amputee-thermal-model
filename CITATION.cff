@@ -4,10 +4,10 @@ authors:
   - family-names: Kabuya
     given-names: Chrispin
     email: chrispin.kabuya@gmail.com
-    orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0002-1797-9812"
 title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
-version: 0.1.0
-date-released: 2026-12-09
+version: 0.2.0
+date-released: 2026-12-11
 url: "https://github.com/ckabuya/amputee-thermal-model"
 repository-code: "https://github.com/ckabuya/amputee-thermal-model"
 license: MIT
@@ -23,41 +23,88 @@ keywords:
   - pre-ulcer
   - skin-integrity
 references:
-  - type: software
-    title: "Mathur et al. (2016) - Temperature Profile of the Residual Limb"
-    url: "https://doi.org/10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8"
+  - type: dataset
+    title: "Temperature Profile of the Residual Limb for two Trans-tibial Amputee Subjects"
+    authors:
+      - family-names: Mathur
+        given-names: Neha
+    institution:
+      name: "University of Strathclyde"
+    doi: "10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8"
   - type: article
-    title: "Thermal properties of prosthetic liner materials"
+    title: "Skin Temperature Prediction in Lower Limb Prostheses"
+    authors:
+      - family-names: Mathur
+        given-names: Neha
+      - family-names: Glesk
+        given-names: Ivan
+      - family-names: Buis
+        given-names: Arjan
+    journal: "IEEE Journal of Biomedical and Health Informatics"
+    year: 2016
+    volume: 20
+    issue: 1
+    start: 158
+    end: 165
+    doi: "10.1109/jbhi.2014.2368774"
+  - type: article
+    title: "Does Activity Affect Residual Limb Skin Temperatures?"
     authors:
       - family-names: Klute
-        given-names: G.K.
-      - family-names: et al.
-    journal: "Journal of Rehabilitation Research and Development"
-    year: 2007
-    volume: 44
-    issue: 5
-    pages: 639-648
-  - type: article
-    title: "Residual limb skin temperature and heat flux during prosthetic socket use"
-    authors:
-      - family-names: Klute
-        given-names: G.K.
-      - family-names: et al.
-    journal: "Journal of Rehabilitation Research and Development"
+        given-names: Glenn K.
+      - family-names: Huff
+        given-names: E. A.
+      - family-names: Ledoux
+        given-names: William R.
+    journal: "Clinical Orthopaedics and Related Research"
     year: 2014
-    volume: 51
-    issue: 8
-    pages: 1241-1252
+    volume: 472
+    start: 3062
+    end: 3067
+    doi: "10.1007/s11999-014-3741-4"
+  - type: article
+    title: "The thermal conductivity of prosthetic sockets and liners"
+    authors:
+      - family-names: Klute
+        given-names: Glenn K.
+      - family-names: Rowe
+        given-names: G. I.
+      - family-names: Mamishev
+        given-names: A. V.
+      - family-names: Ledoux
+        given-names: William R.
+    journal: "Prosthetics and Orthotics International"
+    year: 2007
+    volume: 31
+    issue: 3
+    start: 292
+    end: 299
+    doi: "10.1080/03093640601042554"
+  - type: article
+    title: "Residual-limb skin temperature in transtibial sockets"
+    authors:
+      - family-names: Peery
+        given-names: J. T.
+      - family-names: Ledoux
+        given-names: William R.
+      - family-names: Klute
+        given-names: Glenn K.
+    journal: "Journal of Rehabilitation Research and Development"
+    year: 2005
+    volume: 42
+    issue: 2
+    start: 147
+    end: 154
+    doi: "10.1682/jrrd.2004.01.0013"
   - type: article
     title: "Analysis of tissue and arterial blood temperatures in the resting human forearm"
     authors:
       - family-names: Pennes
-        given-names: H.H.
+        given-names: H. H.
     journal: "Journal of Applied Physiology"
     year: 1948
     volume: 1
     issue: 2
-    pages: 93-122
-  - type: dataset
-    title: "IT'IS Foundation Thermal Tissue Properties Database"
-    url: "https://itis.swiss/virtual-population/tissue-properties/"
+    start: 93
+    end: 122
+    doi: "10.1152/jappl.1948.1.2.93"

@@ -6,20 +6,20 @@ including basic summary features and trajectory/dynamic features.
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy.signal import savgol_filter
 
 from ..core.model import SimulationResult
-from ..core.solver import ThermalConductances
 from ..subjects.generator import SubjectSpec
+from .sensors import SensorModel, observe, session_rng
 
 
 @dataclass
 class RunFeatures:
     """Feature set for a single simulation run."""
+
     # Identifiers
     subject_id: str
     condition: str
@@ -28,57 +28,57 @@ class RunFeatures:
     liner_type: str
 
     # Basic summary features (skin)
-    skin_t0_c: float              # Initial skin temperature
-    skin_pre_walk_10m_c: float    # Skin temp at walk onset (10 min)
-    skin_max_c: float             # Peak skin temperature
-    skin_end_c: float             # Final skin temperature
-    delta_total_c: float          # Net change (end - start)
-    post_walk_recovery_c: float   # Change during post-walk rest (20-35 min)
+    skin_t0_c: float  # Initial skin temperature
+    skin_pre_walk_10m_c: float  # Skin temp at walk onset (10 min)
+    skin_max_c: float  # Peak skin temperature
+    skin_end_c: float  # Final skin temperature
+    delta_total_c: float  # Net change (end - start)
+    post_walk_recovery_c: float  # Change during post-walk rest (20-35 min)
 
     # Liner-only features (no direct skin sensors)
-    liner_t0_c: float             # Initial liner temperature
-    liner_pre_walk_10m_c: float   # Liner temp at walk onset (10 min)
-    liner_max_c: float            # Peak liner temperature
-    liner_end_c: float            # Final liner temperature
-    liner_delta_total_c: float    # Net liner change (end - start)
+    liner_t0_c: float  # Initial liner temperature
+    liner_pre_walk_10m_c: float  # Liner temp at walk onset (10 min)
+    liner_max_c: float  # Peak liner temperature
+    liner_end_c: float  # Final liner temperature
+    liner_delta_total_c: float  # Net liner change (end - start)
     liner_post_walk_recovery_c: float  # Liner change during recovery
-    liner_walk_ramp_c_per_min: float   # Liner temp rise rate during walk
-    liner_rec_slope_c_per_min: float   # Liner temp slope during recovery
+    liner_walk_ramp_c_per_min: float  # Liner temp rise rate during walk
+    liner_rec_slope_c_per_min: float  # Liner temp slope during recovery
 
     # Localized liner features
-    liner_loc_t0_c: float         # Initial localized liner temp
+    liner_loc_t0_c: float  # Initial localized liner temp
     liner_loc_pre_walk_10m_c: float  # Localized liner at walk onset
-    liner_loc_max_c: float        # Peak localized liner temp
-    liner_loc_end_c: float        # Final localized liner temp
-    liner_loc_delta_total_c: float   # Net localized liner change
-    mean_liner_loc_diff_c: float     # Mean localized - intact liner diff
-    max_liner_loc_diff_c: float      # Max localized - intact liner diff
-    liner_loc_diff_10m_c: float      # Localized diff at walk onset
-    liner_loc_diff_20m_c: float      # Localized diff at walk end
-    liner_loc_diff_35m_c: float      # Localized diff at recovery end
+    liner_loc_max_c: float  # Peak localized liner temp
+    liner_loc_end_c: float  # Final localized liner temp
+    liner_loc_delta_total_c: float  # Net localized liner change
+    mean_liner_loc_diff_c: float  # Mean localized - intact liner diff
+    max_liner_loc_diff_c: float  # Max localized - intact liner diff
+    liner_loc_diff_10m_c: float  # Localized diff at walk onset
+    liner_loc_diff_20m_c: float  # Localized diff at walk end
+    liner_loc_diff_35m_c: float  # Localized diff at recovery end
     liner_loc_diff_walk_change: float  # Localized diff change during walk
-    liner_loc_diff_rec_change: float   # Localized diff change during recovery
+    liner_loc_diff_rec_change: float  # Localized diff change during recovery
 
     # Hotspot features (skin)
-    max_hotspot_diff_c: float     # Max localized - intact difference
-    mean_hotspot_diff_c: float    # Mean localized - intact difference
-    hotspot_diff_10m_c: float     # Hotspot diff at walk onset
-    hotspot_diff_20m_c: float     # Hotspot diff at walk end
-    hotspot_diff_35m_c: float     # Hotspot diff at recovery end
+    max_hotspot_diff_c: float  # Max localized - intact difference
+    mean_hotspot_diff_c: float  # Mean localized - intact difference
+    hotspot_diff_10m_c: float  # Hotspot diff at walk onset
+    hotspot_diff_20m_c: float  # Hotspot diff at walk end
+    hotspot_diff_35m_c: float  # Hotspot diff at recovery end
     hotspot_diff_walk_change: float  # Change during walk
-    hotspot_diff_rec_change: float   # Change during recovery
+    hotspot_diff_rec_change: float  # Change during recovery
 
     # Dynamic/trajectory features (skin)
-    walk_ramp_c_per_min: float    # Skin temp rise rate during walk (10-20 min)
-    rec_slope_c_per_min: float    # Skin temp slope during recovery (20-35 min)
-    liner_lag_c: float            # Liner temp lag behind skin at walk end
+    walk_ramp_c_per_min: float  # Skin temp rise rate during walk (10-20 min)
+    rec_slope_c_per_min: float  # Skin temp slope during recovery (20-35 min)
+    liner_lag_c: float  # Liner temp lag behind skin at walk end
 
     # Gradient features (skin-liner)
-    mean_skin_liner_grad_c: float     # Mean skin-liner gradient (intact)
-    skin_liner_grad_10m_c: float      # Gradient at walk onset
-    skin_liner_grad_20m_c: float      # Gradient at walk end
-    skin_liner_grad_35m_c: float      # Gradient at recovery end
-    loc_skin_liner_diff_mean: float   # Localized skin-liner gradient
+    mean_skin_liner_grad_c: float  # Mean skin-liner gradient (intact)
+    skin_liner_grad_10m_c: float  # Gradient at walk onset
+    skin_liner_grad_20m_c: float  # Gradient at walk end
+    skin_liner_grad_35m_c: float  # Gradient at recovery end
+    loc_skin_liner_diff_mean: float  # Localized skin-liner gradient
 
     # Muscle/socket temps
     muscle_mean_c: float
@@ -95,10 +95,20 @@ class RunFeatures:
     hotspot_heat_w: float
     loc_gap_resistance: float
     loc_moisture_boost: float
+    loc_perfusion_scale: float = 1.0  # v0.2.0 P1.2: local inflammatory hyperemia
 
 
 class FeatureExtractor:
-    """Extracts run-level features from simulation time-series."""
+    """Extracts run-level features from simulation time-series.
+
+    v0.2.0 P2.4: features are computed from *measured* channels. By default
+    these are the skin-liner interface temperatures (where a worn thermistor
+    sits) seen through ``SensorModel()`` (offset, drift, white noise,
+    quantisation, partial lesion overlap). Feature names keep their v0.1
+    ``skin_*`` / ``hotspot_*`` spelling but then refer to the interface
+    sensors. ``signal="skin", sensor_model=SensorModel.ideal()`` restores the
+    exact skin-node features used before P2.4.
+    """
 
     def __init__(
         self,
@@ -106,11 +116,19 @@ class FeatureExtractor:
         walk_end_min: float = 20.0,
         recovery_end_min: float = 35.0,
         smooth_window: int = 5,
+        signal: str = "interface",
+        sensor_model: SensorModel | None = None,
+        seed: int = 0,
     ):
+        if signal not in ("interface", "skin"):
+            raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
         self.walk_start_min = walk_start_min
         self.walk_end_min = walk_end_min
         self.recovery_end_min = recovery_end_min
         self.smooth_window = smooth_window
+        self.signal = signal
+        self.sensor_model = SensorModel() if sensor_model is None else sensor_model
+        self.seed = seed
 
     def _find_idx(self, time_min: np.ndarray, target_min: float) -> int:
         """Find index closest to target time."""
@@ -120,24 +138,23 @@ class FeatureExtractor:
         """Apply Savitzky-Golay smoothing."""
         if len(signal) < self.smooth_window:
             return signal
-        return savgol_filter(signal, self.smooth_window, 2, mode='nearest')
+        return savgol_filter(signal, self.smooth_window, 2, mode="nearest")
 
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures:
         """Extract all features from a simulation result."""
         t = result.time_min
-        T_skin = result.T_skin_intact
-        T_skin_loc = result.T_skin_localized
-        T_liner = result.T_liner_intact
-        T_liner_loc = result.T_liner_localized
+        rng = session_rng(self.seed, spec.subject_id, spec.params.t_ambient, spec.params.rh)
+        ch = observe(result, self.sensor_model, rng, self.signal)
+        T_skin = ch["interface_intact"]
+        T_skin_loc = ch["interface_loc"]
+        T_liner = ch["liner_intact"]
+        T_liner_loc = ch["liner_loc"]
         T_muscle = result.T_muscle
         T_socket = result.T_socket
-        activity = result.activity
 
         # Smooth signals for derivative estimation
         T_skin_s = self._smooth(T_skin)
-        T_skin_loc_s = self._smooth(T_skin_loc)
         T_liner_s = self._smooth(T_liner)
-        T_liner_loc_s = self._smooth(T_liner_loc)
 
         # Time indices
         idx_0 = 0
@@ -166,7 +183,6 @@ class FeatureExtractor:
         # Liner localized temperatures
         liner_loc_t0 = T_liner_loc[idx_0]
         liner_loc_10 = T_liner_loc[idx_10]
-        liner_loc_20 = T_liner_loc[idx_20]
         liner_loc_max = np.max(T_liner_loc)
         liner_loc_end = T_liner_loc[idx_35]
         liner_loc_delta_total = liner_loc_end - liner_loc_t0
@@ -300,16 +316,27 @@ class FeatureExtractor:
             hotspot_heat_w=spec.params.hotspot_heat_w,
             loc_gap_resistance=spec.params.loc_gap_resistance,
             loc_moisture_boost=spec.params.loc_moisture_boost,
+            loc_perfusion_scale=spec.params.loc_perfusion_scale,
         )
 
     def extract_batch(
         self,
-        results: List[SimulationResult],
-        specs: List[SubjectSpec],
+        results: list[SimulationResult],
+        specs: list[SubjectSpec],
     ) -> pd.DataFrame:
-        """Extract features for a batch of simulations."""
+        """Extract features for a batch of simulations.
+
+        ``results`` and ``specs`` must be aligned one-to-one; a mismatch raises
+        ``ValueError`` rather than silently mislabelling rows.
+        """
+        if len(results) != len(specs):
+            raise ValueError(f"results ({len(results)}) and specs ({len(specs)}) differ in length")
         features = []
-        for result, spec in zip(results, specs):
+        for result, spec in zip(results, specs, strict=True):
+            if result.subject_id and result.subject_id != spec.subject_id:
+                raise ValueError(
+                    f"result for {result.subject_id!r} paired with spec {spec.subject_id!r}"
+                )
             features.append(self.extract(result, spec))
         return pd.DataFrame([f.__dict__ for f in features])
 
@@ -364,6 +391,7 @@ ALL_FEATURES = EXTENDED_SENSOR_FEATURES + [
     "hotspot_heat_w",
     "loc_gap_resistance",
     "loc_moisture_boost",
+    "loc_perfusion_scale",
 ]
 
 HIDDEN_PARAMS = [
@@ -371,6 +399,7 @@ HIDDEN_PARAMS = [
     "hotspot_heat_w",
     "loc_gap_resistance",
     "loc_moisture_boost",
+    "loc_perfusion_scale",
 ]
 
 
@@ -390,7 +419,7 @@ LINER_ONLY_FEATURES = [
 ]
 
 
-def get_feature_set(name: str) -> List[str]:
+def get_feature_set(name: str) -> list[str]:
     """Get predefined feature set by name."""
     sets = {
         "sensor_only": SENSOR_ONLY_FEATURES,

@@ -1,0 +1,32 @@
+
+=== Running: Physics-Informed Benchmark Comparison - Mathur 2016 & Klute 2014 ===
+    h_base: 20 (Above range; at bound)
+    q_walk_muscle_vol: 2.8e+03 (Within range)
+    perfusion_scale: 0.3 (Below range; at bound)
+  Saved figure: assets\demos\01_physics_fidelity.png
+  Note: Benchmark targets are sparse (three skin-temperature points per subject); boundary-hitting fits indicate limited identifiability, not clinical validation.
+PASS (13.5s)
+
+=== Running: Prosthetic Liner & Socket Fit Design Trade-Offs ===
+PASS (16.4s)
+
+=== Running: Early Hotspot Detection & Wearable Sensor Placement ===
+PASS (239.0s)
+
+=== Running: Streaming Edge / IoT Telemetry Simulation ===
+PASS (90.3s)
+
+=== Summary ===
+  01_physics_proof_mathur_klute.py: PASS
+  02_liner_and_fit_tradeoff.py: PASS
+  03_early_hotspot_and_sensor_placement.py: PASS
+  04_streaming_edge_inference.py: PASS
+
+Generated artifacts:
+  01_physics_fidelity.png (520214 bytes)
+  02_liner_fit_tradeoff.png (606007 bytes)
+  03_early_hotspot_sensor_placement.png (587959 bytes)
+  04_streaming_edge_inference.png (610074 bytes)
+  sample_telemetry.json
+
+All demos completed successfully in 359.2s

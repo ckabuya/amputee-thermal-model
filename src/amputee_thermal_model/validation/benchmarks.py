@@ -5,6 +5,7 @@ Provides tools for comparing model outputs against published
 experimental data (Mathur et al., Klute et al., etc.).
 """
 
+import warnings
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -47,8 +48,11 @@ def simulate_benchmark(
     Args:
         benchmark_name: Registered benchmark identifier.
         params_override: ThermalParameters fields to override for this run.
-        initial_temp: Uniform initial nodal temperature in °C. If omitted, the
-            benchmark's measured rest-start temperature is used.
+        initial_temp: Uniform initial nodal temperature in °C. If given, it
+            forces a uniform start. If omitted, the benchmark's own
+            ``initial_state`` is used (v0.2.0 P1.3).
+
+    Returns the skin-liner interface temperature (the sensor location).
     """
     benchmark = get_benchmark(benchmark_name)
     original = benchmark.subject
@@ -65,33 +69,68 @@ def simulate_benchmark(
         for key, value in params_override.items():
             setattr(spec.params, key, value)
 
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
-    sim = ThermalSimulator(initial_temp=initial_temp)
+    # v0.2.0 P1.3: an explicit initial_temp forces a uniform start (v0.1
+    # behaviour); otherwise the benchmark's own initial state is used.
+    if initial_temp is not None:
+        initial_state = "uniform"
+    else:
+        initial_state = benchmark.initial_state
+        if initial_state == "uniform":
+            initial_temp = benchmark.initial_temp_c
+    # Simulate the benchmark's own protocol, sampled every 10 s.
+    duration_s = benchmark.duration_min * 60.0
+    sim = ThermalSimulator(
+        initial_temp=initial_temp,
+        initial_state=initial_state,
+        activity=benchmark.activity,
+        t_span=(0.0, duration_s),
+        t_eval=np.linspace(0.0, duration_s, int(round(duration_s / 10.0)) + 1),
+        show_progress=False,
+    )
     result = sim.simulate(spec)
 
-    return result.time_min, result.T_skin_intact, benchmark.target_temperatures
+    # v0.2.0 P1.3: compare at the skin-liner interface, which is where the
+    # published in-socket sensors sit (v0.1 compared the skin-layer mean).
+    return result.time_min, result.T_interface_intact, benchmark.target_temperatures
 
 
-def extract_key_temperatures(time_min: np.ndarray, T_skin: np.ndarray) -> dict[str, float]:
-    """Extract key temperatures at protocol time points."""
-    # Rest start (t=0)
-    idx_0 = 0
-    # Walk onset (t=10)
-    idx_10 = np.argmin(np.abs(time_min - 10.0))
-    # Walk end (t=20)
-    idx_20 = np.argmin(np.abs(time_min - 20.0))
-    # Recovery end (t=35)
-    idx_35 = np.argmin(np.abs(time_min - 35.0))
+def walk_window_min(activity) -> tuple[float, float] | None:
+    """(start, end) in minutes of the first walking bout of a step profile."""
+    times = np.asarray(activity.times_min, dtype=float)
+    levels = np.asarray(activity.activities, dtype=float)
+    for i, level in enumerate(levels):
+        if level > 0:
+            end = times[i + 1] if i + 1 < len(times) else times[-1]
+            return float(times[i]), float(end)
+    return None
 
-    return {
-        "skin_rest_start": float(T_skin[idx_0]),
-        "skin_pre_walk": float(T_skin[idx_10]),
-        "skin_walk_end": float(T_skin[idx_20]),
-        "skin_rest_end": float(T_skin[idx_35]),
-        "delta_walk": float(T_skin[idx_20] - T_skin[idx_10]),
-        "delta_recovery": float(T_skin[idx_35] - T_skin[idx_20]),
-    }
+
+def extract_key_temperatures(
+    time_min: np.ndarray,
+    T_skin: np.ndarray,
+    target_times_min: dict[str, float] | None = None,
+    activity=None,
+) -> dict[str, float]:
+    """Skin temperatures at named protocol times, plus walk and recovery deltas.
+
+    ``target_times_min`` maps target names to read-out times (min); the default
+    is the 10 / 10 / 15 min protocol. ``delta_walk`` is the change over the
+    first walking bout of ``activity`` (default protocol if None) and
+    ``delta_recovery`` the change from the end of that bout to the end of the run.
+    """
+    from ..subjects.profiles import DEFAULT_TARGET_TIMES_MIN
+
+    times = target_times_min or DEFAULT_TARGET_TIMES_MIN
+
+    def at(m: float) -> float:
+        return float(T_skin[int(np.argmin(np.abs(time_min - m)))])
+
+    out = {name: at(m) for name, m in times.items()}
+    window = walk_window_min(activity) if activity is not None else (10.0, 20.0)
+    if window is not None:
+        out["delta_walk"] = at(window[1]) - at(window[0])
+        out["delta_recovery"] = float(T_skin[-1]) - at(window[1])
+    return out
 
 
 def compare_to_benchmark(
@@ -106,12 +145,17 @@ def compare_to_benchmark(
     imposed initial temperature; it is not an additive error component.
     """
     benchmark = get_benchmark(benchmark_name)
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
     time_min, T_skin, targets = simulate_benchmark(
         benchmark_name, params_override, initial_temp=initial_temp
     )
-    simulated = extract_key_temperatures(time_min, T_skin)
+    if initial_temp is None:
+        # Report the simulated starting interface temperature for non-uniform starts.
+        initial_temp = (
+            benchmark.initial_temp_c if benchmark.initial_state == "uniform" else float(T_skin[0])
+        )
+    simulated = extract_key_temperatures(
+        time_min, T_skin, benchmark.target_times_min, benchmark.activity
+    )
 
     common_keys = sorted(set(simulated) & set(targets))
     if not common_keys:
@@ -155,13 +199,11 @@ def fit_to_benchmark(
     """Fit thermal parameters with a fixed, explicit initial condition.
 
     ``initial_temp`` is a simulation input, not a fitted physiological parameter.
-    If omitted, the benchmark's measured rest-start temperature is used. The
+    If omitted, the benchmark's own initial state is used. The
     measured initial point remains in ``final_rmse`` for continuity; an RMSE
     excluding that non-independent point is also reported.
     """
     benchmark = get_benchmark(benchmark_name)
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
     target_dict = benchmark.target_temperatures
 
     def objective(params):
@@ -169,7 +211,9 @@ def fit_to_benchmark(
         time_min, T_skin, _ = simulate_benchmark(
             benchmark_name, param_dict, initial_temp=initial_temp
         )
-        simulated = extract_key_temperatures(time_min, T_skin)
+        simulated = extract_key_temperatures(
+            time_min, T_skin, benchmark.target_times_min, benchmark.activity
+        )
 
         common = set(simulated) & set(target_dict)
         if not common:
@@ -187,17 +231,35 @@ def fit_to_benchmark(
     )
 
     fitted_params = dict(zip(param_names, result.x, strict=False))
-    comparison = compare_to_benchmark(
-        benchmark_name, fitted_params, initial_temp=initial_temp
-    )
+    comparison = compare_to_benchmark(benchmark_name, fitted_params, initial_temp=initial_temp)
+    # v0.2.0 P2.1: report degrees of freedom. v0.1.x fitted 3 parameters to
+    # the 3 points of one benchmark (dof = 0) and reported the fit RMSE as
+    # validation; with dof <= 0 the "fit" is an interpolation.
+    n_obs = len(set(comparison.simulated_temps) & set(target_dict))
+    dof = n_obs - len(param_names)
+    at_bound = {
+        name: bool(np.isclose(x, lo) or np.isclose(x, hi))
+        for name, x, (lo, hi) in zip(param_names, result.x, bounds, strict=False)
+    }
+    if dof <= 0:
+        warnings.warn(
+            f"fit_to_benchmark: {len(param_names)} parameters for {n_obs} observations "
+            f"(dof = {dof}); the result is not a validation. Use "
+            "validation.calibration.leave_one_study_out for predictive skill.",
+            UserWarning,
+            stacklevel=2,
+        )
     return {
+        "n_observations": n_obs,
+        "dof": dof,
+        "at_bound": at_bound,
         "success": result.success,
         "message": result.message,
         "fitted_params": fitted_params,
         "final_rmse": result.fun,
         "rmse_excluding_initial_c": comparison.rmse_excluding_initial_c,
         "initial_condition_rmse_floor_c": comparison.initial_condition_rmse_floor_c,
-        "initial_temp_c": float(initial_temp),
+        "initial_temp_c": comparison.initial_temp_c,
         "n_iterations": result.nit,
     }
 
@@ -230,7 +292,7 @@ def print_benchmark_comparison(comp: BenchmarkComparison):
     for key in sorted(set(comp.simulated_temps) & set(comp.target_temps)):
         sim = comp.simulated_temps[key]
         target = comp.target_temps[key]
-        print(f"{key:<25} {sim:>13.2f} {target:>15.2f} {sim-target:>13.2f}")
+        print(f"{key:<25} {sim:>13.2f} {target:>15.2f} {sim - target:>13.2f}")
     print(f"RMSE: {comp.rmse:.3f} °C; max absolute error: {comp.max_abs_error:.3f} °C")
     print(f"RMSE excluding initial condition: {comp.rmse_excluding_initial_c:.3f} °C")
     print(f"Initial-condition RMSE floor: {comp.initial_condition_rmse_floor_c:.3f} °C")

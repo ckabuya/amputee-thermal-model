@@ -40,7 +40,7 @@ The model represents a transtibial (below-knee) residual limb inside a prostheti
 5. **Radiation** at outer socket surface to surroundings
 6. **Evaporative cooling** at skin surface (humidity-attenuated)
 7. **Moisture accumulation** in liner microclimate (state-variable film model)
-8. **Socket doffing** (temporary removal of liner/socket resistance, enhanced convection)
+8. **Socket doffing** (v0.2.0 P1.4: liner and socket detached; skin exposed to room air)
 
 ### Concentric Cylinder Conduction
 
@@ -122,10 +122,12 @@ When M_film → M_max, evaporative cooling is fully suppressed (liner microclima
 
 ### Socket Doffing Model
 
-During socket doffing (t ∈ [t_doff_start, t_doff_start + t_doff_duration]):
-- Liner-socket conductances → ∞ (no thermal barrier)
-- Outer surface area doubled for convection
-- Convective coefficient multiplied by 3×
+During socket doffing (t ∈ [t_doff_start, t_doff_start + t_doff_duration)), v0.2.0 P1.4:
+- The skin–liner contact is removed. Skin loses heat to room air through the outer half of the skin layer by convection and radiation, and its moisture film evaporates freely.
+- The detached liner and socket cool in air and are reattached at re-donning.
+- The topology is fixed per integration segment.
+
+The v0.1 model, which set liner and socket conductances to 1e10 W/K and applied ×2 area and ×3 h, is available as `doffing_model="legacy"`. It is stiff and runs with LSODA. See [mathematics.md](mathematics.md#socket-doffing-v020-p14).
 
 ### Activity Function A(t)
 
@@ -133,6 +135,9 @@ Defines metabolic heat increase during walking:
 - Rest: A = 0
 - Walk: A = 1
 - Standard protocol: 0–10 min rest, 10–20 min walk, 20–35 min rest
+- A(t) is a step function (zero-order hold) since v0.2.0; the solver integrates
+  piecewise between breakpoints. The v0.1.x linear interpolation is available
+  as `interpolation="linear"` for reproducing old results only.
 
 ### Localized Pathology Extension (6-Node Model)
 
@@ -173,8 +178,8 @@ Pathology-specific modifications:
 |-------|-----------|-----------|--------------|--------|
 | Muscle | 0.50 | 1060 | 3600 | IT'IS / Pennes |
 | Skin | 0.42 | 1100 | 3500 | Bioheat literature |
-| Silicone liner | 0.16 | 1120 | 1350 | Klute et al. 2007 |
-| PU gel liner | 0.14 | 1080 | 1450 | Klute et al. 2007 |
+| Silicone liner | 0.16 | 1120 | 1350 | Within the 0.085–0.266 W/m·K liner range of Klute et al. 2007 (doi:10.1080/03093640601042554) |
+| PU gel liner | 0.14 | 1080 | 1450 | As above |
 | TPE liner | 0.18 | 960 | 1600 | Composite data |
 | Foam/fabric | 0.085 | 350 | 1300 | Pelite data |
 | Socket (CF) | 0.15 | 1500 | 1200 | Composite data |
@@ -223,4 +228,4 @@ The coupled ODE system is solved using `scipy.integrate.solve_ivp` with:
 - Time span: 0–35 minutes (2100 seconds) or extended for doffing protocols
 - Output points: 200 (default)
 
-Initial conditions: All nodes at 32.5°C (typical resting skin temperature)
+Initial conditions (v0.2.0 P1.3): steady state with the prosthesis on by default; `donning` (bare-limb equilibrium, liner and socket at ambient) and `uniform` (all nodes at `initial_temp`, the v0.1 behaviour with default 32.5 °C) are available. See [mathematics.md](mathematics.md#initial-conditions-v020-p13).

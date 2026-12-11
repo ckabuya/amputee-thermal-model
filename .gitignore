@@ -26,7 +26,10 @@ Thumbs.db
 *.pkl
 *.png
 *.json
-data/
+# Root-level generated data only. v0.1.x used "data/", which also matched the
+# source package src/amputee_thermal_model/data/ (hiding it from linters and
+# from `git add` for any new file).
+/data/
 test_*/
 example_output/
 test_validation_data/
@@ -43,3 +46,7 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+# v0.2.0 change-record metric snapshots are evidence and are versioned
+!docs/changes/metrics/*.json
+!docs/changes/metrics/release_*/*.json
+!docs/changes/metrics/release_*/*.log

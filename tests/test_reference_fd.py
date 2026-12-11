@@ -1,0 +1,166 @@
+"""v0.2.0 P2.3: 1-D radial finite-volume reference and the lumping error."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from amputee_thermal_model import (
+    LINER_LIBRARY,
+    MATERIAL_PROPERTIES,
+    ActivityProfile,
+    Geometry,
+    ThermalParameters,
+    simulate_subject,
+)
+from amputee_thermal_model.core.solver import muscle_core_resistance
+from amputee_thermal_model.validation.reference_fd import (
+    FDGrid,
+    _rhs,
+    build_model,
+    initial_state,
+    simulate_fd,
+)
+
+GEOM = Geometry(distal_taper_ratio=1.0)
+SILICONE = LINER_LIBRARY["silicone_standard"]
+KLUTE = ActivityProfile(times_min=np.array([0, 60, 90, 150.0]), activities=np.array([0, 1, 0, 0.0]))
+T_EVAL = np.arange(0.0, 9001.0, 60.0)
+# Conduction only: no perfusion, no skin heat, no moisture.
+CONDUCTION = {
+    "perfusion_scale": 0.0,
+    "q_basal_skin_vol": 0.0,
+    "liner_seal_factor": 0.0,
+    "max_sweat_flux_w_m2": 0.0,
+    "skin_dry_vapour_conductance": 0.0,
+}
+
+
+def _lumped(p, liner=SILICONE, init="donning"):
+    return simulate_subject(
+        "L", "h", GEOM, liner, p, activity=KLUTE, t_span=(0, 9000), t_eval=T_EVAL,
+        has_localized=False, initial_state=init,
+    )  # fmt: skip
+
+
+def _walk(series):
+    return series[90] - series[60]  # 60 -> 90 min on the 1-min grid
+
+
+class TestMuscleCoreResistance:
+    def test_unperfused_limit_is_uniform_generation_value(self):
+        k = MATERIAL_PROPERTIES["muscle"].k
+        p = ThermalParameters(perfusion_scale=1e-12)
+        assert muscle_core_resistance(0.04, 0.14, p) == pytest.approx(
+            1 / (8 * np.pi * k * 0.14), rel=1e-6
+        )
+        # Small x: series limit, continuous with the uniform value
+        p_small = ThermalParameters(perfusion_scale=1e-4)
+        assert muscle_core_resistance(0.04, 0.14, p_small) == pytest.approx(
+            1 / (8 * np.pi * k * 0.14), rel=1e-3
+        )
+
+    def test_resistance_falls_with_perfusion(self):
+        p = ThermalParameters()
+        R = [muscle_core_resistance(0.04, 0.14, p, F) for F in (1.0, 2.0, 4.0)]
+        assert R[0] > R[1] > R[2]
+        R_uniform = muscle_core_resistance(0.04, 0.14, replace(p, muscle_core_model="uniform"), 4.0)
+        assert R_uniform / R[0] == pytest.approx(1.23, abs=0.01)  # rest, x = 2.46
+        assert R_uniform / R[2] == pytest.approx(1.72, abs=0.01)  # walking, x = 4.92
+
+    def test_unknown_model_rejected(self):
+        with pytest.raises(ValueError, match="muscle_core_model"):
+            muscle_core_resistance(0.04, 0.14, ThermalParameters(muscle_core_model="x"))
+
+
+class TestReferenceModel:
+    def test_requires_cylinder(self):
+        with pytest.raises(ValueError, match="cylinder"):
+            build_model(Geometry(distal_taper_ratio=0.8), SILICONE, ThermalParameters())
+
+    def test_grid_convergence_is_second_order(self):
+        p = ThermalParameters(t_ambient=23.0)
+        walk = [
+            _walk(
+                simulate_fd(GEOM, SILICONE, p, KLUTE, (0, 9000), T_EVAL, "donning", FDGrid(scale=s))
+                .T_interface
+            )
+            for s in (1, 2, 4)
+        ]  # fmt: skip
+        d1, d2 = abs(walk[1] - walk[0]), abs(walk[2] - walk[1])
+        assert d2 < 0.01
+        assert d1 / d2 > 2.5  # ~4 for second order
+
+    def test_steady_state_conserves_energy(self):
+        p = ThermalParameters(t_ambient=10.0)
+        m = build_model(GEOM, SILICONE, p, FDGrid(scale=2))
+        y = initial_state(m, 0.0, "steady_state")
+        dT = _rhs(m, 0.0, y, 0.0)[: m.n]
+        assert np.max(np.abs(dT)) < 1e-9
+
+    @pytest.mark.parametrize("muscle_core_model", ["uniform", "perfused"])
+    def test_conduction_steady_state_matches_lumped_exactly(self, muscle_core_model):
+        """Without perfusion and skin sources the lumped network is exact in
+        steady state, so both models must agree to grid accuracy."""
+        p = ThermalParameters(t_ambient=15.0, muscle_core_model=muscle_core_model, **CONDUCTION)
+        act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
+        te = np.array([0.0, 300.0])
+        F = simulate_fd(GEOM, SILICONE, p, act, (0, 300), te, "steady_state", FDGrid(scale=4))
+        L = simulate_subject(
+            "L", "h", GEOM, SILICONE, p, activity=act, t_span=(0, 300), t_eval=te,
+            has_localized=False, initial_state="steady_state",
+        )  # fmt: skip
+        assert F.T_muscle[0] == pytest.approx(L.T_muscle[0], abs=2e-3)
+        assert F.T_interface[0] == pytest.approx(L.T_interface_intact[0], abs=2e-3)
+        # Socket: the lumped node is the value at the log-mean radius, the
+        # reference reports the layer mean; they differ by a few mK.
+        assert F.T_socket[0] == pytest.approx(L.T_socket[0], abs=5e-3)
+
+    def test_perfused_steady_state_matches_bessel_conductance(self):
+        """Muscle perfusion only: the lumped 'perfused' core resistance gives the
+        resolved steady state; the parabolic 'uniform' value does not."""
+        base = {**CONDUCTION, "perfusion_scale": 1.0, "perfusion_skin": 0.0}
+        act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
+        te = np.array([0.0, 300.0])
+        p = ThermalParameters(t_ambient=10.0, **base)
+        F = simulate_fd(GEOM, SILICONE, p, act, (0, 300), te, "steady_state", FDGrid(scale=4))
+        err = {}
+        for model in ("perfused", "uniform"):
+            L = simulate_subject(
+                "L", "h", GEOM, SILICONE, replace(p, muscle_core_model=model), activity=act,
+                t_span=(0, 300), t_eval=te, has_localized=False, initial_state="steady_state",
+            )  # fmt: skip
+            err[model] = abs(L.T_interface_intact[0] - F.T_interface[0])
+        assert err["perfused"] < 0.01
+        assert err["uniform"] > 10 * err["perfused"]
+
+
+class TestLumpingError:
+    """The P2.3 result: with the perfused core resistance, the lumped model
+    reproduces the resolved walking response."""
+
+    @pytest.mark.parametrize("liner_name", ["silicone_standard", "pelite_foam_fabric"])
+    def test_klute_walk_response_matches_reference(self, liner_name):
+        liner = LINER_LIBRARY[liner_name]
+        p = ThermalParameters(t_ambient=23.0)
+        F = simulate_fd(GEOM, liner, p, KLUTE, (0, 9000), T_EVAL, "donning", FDGrid(scale=2))
+        L = _lumped(p, liner)
+        assert _walk(L.T_interface_intact) == pytest.approx(_walk(F.T_interface), abs=0.03)
+        late = T_EVAL >= 600
+        assert np.max(np.abs(L.T_interface_intact - F.T_interface)[late]) < 0.1
+
+    def test_uniform_core_under_predicts_walk_response(self):
+        """Behaviour before P2.3, kept as an opt-in, and the size of its error."""
+        p = ThermalParameters(t_ambient=23.0, muscle_core_model="uniform")
+        F = simulate_fd(GEOM, SILICONE, p, KLUTE, (0, 9000), T_EVAL, "donning", FDGrid(scale=2))
+        gap = _walk(F.T_interface) - _walk(_lumped(p).T_interface_intact)
+        assert 0.3 < gap < 0.6
+
+    def test_donning_transient_is_the_remaining_lumping_error(self):
+        """A single liner node cannot resolve the step of a cold liner on warm
+        skin: the interface error is large at donning and decays within minutes."""
+        p = ThermalParameters(t_ambient=23.0)
+        F = simulate_fd(GEOM, SILICONE, p, KLUTE, (0, 9000), T_EVAL, "donning", FDGrid(scale=2))
+        e = np.abs(_lumped(p).T_interface_intact - F.T_interface)
+        assert e[0] > 0.3
+        assert e[10] < 0.1  # after 10 min

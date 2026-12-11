@@ -10,6 +10,8 @@
 **License**: CC BY 4.0
 **Content**: Time-series temperature profiles of residual limb (stump) and liner positions (lateral/medial) for two transtibial amputee subjects. Thermocouples sampled at 0.5 Hz. Ambient temperatures: 10°C and 25°C. Four Excel files.
 **Access**: https://doi.org/10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
+**Protocol paper**: Mathur N, Glesk I, Buis A (2016). Skin temperature prediction in lower limb prostheses. *IEEE J Biomed Health Inform* 20(1):158–165. https://doi.org/10.1109/jbhi.2014.2368774. 10 min seated rest, 10 min treadmill walk at 0.62 m/s, 15 min seated rest; climate chamber, zero wind, 40 % RH; 6-mm Technogel liner, resin laminate socket; steady-state values = last minute of each period. Describes subject 1 only.
+**Use in this repository** (v0.2.0 P2.1a): the files are not committed (`/data/` is git-ignored). `scripts/derive_mathur_targets.py` derives the benchmark targets and calibration observations from them; the time base is the sample index (the logger timestamps contain reversible clock glitches).
 
 ### Zenodo Thermal Imaging Dataset (2024)
 **Title**: Thermograms and Biomechanical Variables in Lower Limb Amputees
@@ -17,95 +19,62 @@
 **Content**: Thermal images (.tiff), extracted temperature data (.csv) of residual limbs (anterior/posterior views before/after gait), clinical photographs, biomechanical variables (amputation level, stump length, body-weight distribution, gait symmetry, 2-minute walk test). Both transtibial and transfemoral amputees.
 **Note**: Access currently restricted (files not openly downloadable without request).
 
-## Thermal Modeling References
+## Literature (verified for v0.2.0)
 
-### Bioheat Equation & Pennes Model
-1. **Pennes, H.H. (1948)**. Analysis of tissue and arterial blood temperatures in the resting human forearm. *Journal of Applied Physiology*, 1(2), 93-122.
-   - Foundational bioheat equation with perfusion term
+Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, and the title, year and DOI match. Books, standards and the IJCAI paper have no DOI and were not checked this way.
 
-2. **Wissler, E.H. (1998)**. Pennes' 1948 paper revisited. *Journal of Applied Physiology*, 85(1), 35-41.
-   - Critical review and validation of Pennes model
+### Bioheat transfer
+1. Pennes, H. H. (1948). Analysis of tissue and arterial blood temperatures in the resting human forearm. *Journal of Applied Physiology*, 1(2), 93–122. https://doi.org/10.1152/jappl.1948.1.2.93
+2. Wissler, E. H. (1998). Pennes' 1948 paper revisited. *Journal of Applied Physiology*, 85(1), 35–41. https://doi.org/10.1152/jappl.1998.85.1.35
+3. Chen, M. M., & Holmes, K. R. (1980). Microvascular contributions in tissue heat transfer. *Annals of the New York Academy of Sciences*, 335. https://doi.org/10.1111/j.1749-6632.1980.tb50742.x
+4. Blood temperature and perfusion to exercising and non-exercising human limbs (2015). *Experimental Physiology*. https://doi.org/10.1113/ep085383 (core and limb blood temperature during exercise; P1.6)
+5. Low, D. A., et al. (2019). Historical reviews of the assessment of human cardiovascular function: interrogation and understanding of the control of skin blood flow. *European Journal of Applied Physiology*. https://doi.org/10.1007/s00421-019-04246-y (site-to-site variability of skin blood flow; P2.4)
+6. Skin heat dissipation: the influence of diabetes, skin thickness, and subcutaneous fat thickness (2008). *Diabetes Technology & Therapeutics*. https://doi.org/10.1089/dia.2008.0009 (reduced resting flow in diabetes; P1.2)
 
-3. **Chen, M.M. & Holmes, K.R. (1980)**. Microvascular contributions in tissue heat transfer. *Annals of the New York Academy of Sciences*, 335(1), 140-152.
-   - Weinbaum-Jiji bioheat model (alternative to Pennes)
+### Prosthetic liners, sockets and residual-limb temperature
+7. Klute, G. K., Rowe, G. I., Mamishev, A. V., & Ledoux, W. R. (2007). The thermal conductivity of prosthetic sockets and liners. *Prosthetics and Orthotics International*, 31(3), 292–299. https://doi.org/10.1080/03093640601042554. Liners 0.085–0.266 W/m·K and sockets 0.148–0.150 W/m·K; the `LINER_LIBRARY` values lie in this range.
+8. Peery, J. T., Ledoux, W. R., & Klute, G. K. (2005). Residual-limb skin temperature in transtibial sockets. *Journal of Rehabilitation Research and Development*, 42(2), 147–154. https://doi.org/10.1682/jrrd.2004.01.0013 (calibration observation)
+9. Klute, G. K., Huff, E. A., & Ledoux, W. R. (2014). Does activity affect residual limb skin temperatures? *Clinical Orthopaedics and Related Research*, 472, 3062–3067. https://doi.org/10.1007/s11999-014-3741-4. 60/30/60 min rest-walk-rest at about 23 °C, n = 9: +3.1 °C (95 % CI 2.4–3.8) after 30 min walking (benchmark and calibration).
+10. Mathur, N., Glesk, I., & Buis, A. (2016). Skin temperature prediction in lower limb prostheses. *IEEE Journal of Biomedical and Health Informatics*, 20(1), 158–165. https://doi.org/10.1109/jbhi.2014.2368774 (protocol of the Strathclyde dataset above)
+11. Ghoseiri, K., Allami, M., Murphy, J. R., Page, P., & Button, D. C. (2021). Investigation of localized skin temperature distribution across the transtibial residual limb. *Canadian Prosthetics & Orthotics Journal*, 4(1). https://doi.org/10.33137/cpoj.v4i1.35070 (bare-limb observation; regional variation)
+12. Hayes, J., et al. (2026). Perspectives on the future of skin–prosthetic interactions. *Journal of the Royal Society Interface*. https://doi.org/10.1098/rsif.2025.0549 (skin tribology; gap G1b)
 
-### IT'IS Thermal Tissue Properties Database
-**Source**: IT'IS Foundation (Foundation for Research on Information Technologies in Society)
-**Database**: Thermal and electromagnetic properties of biological tissues
-**URL**: https://itis.swiss/virtual-population/tissue-properties/
-**Key Values Used**:
-- Muscle: k=0.50 W/m·K, ρ=1060 kg/m³, c_p=3600 J/kg·K
-- Skin: k=0.42 W/m·K, ρ=1100 kg/m³, c_p=3500 J/kg·K
-- Blood: k=0.50 W/m·K, ρ=1050 kg/m³, c_p=3600 J/kg·K
-- Fat: k=0.21 W/m·K, ρ=920 kg/m³, c_p=2300 J/kg·K
+### Pathology and clinical temperature thresholds
+13. Vasculopathy, inflammation, and blood flow in leg ulcers of patients with sickle cell anemia (2013). *American Journal of Hematology*. https://doi.org/10.1002/ajh.23571 (periwound warming; P1.2 prior. Note the sickle-cell population.)
+14. Infrared thermography shows that a temperature difference of 2.2 °C (4 °F) or greater between corresponding sites of neuropathic feet does not always lead to a diabetic foot ulcer (2024). *Journal of Diabetes Science and Technology*. https://doi.org/10.1177/19322968241249970 (2.2 °C alarm threshold; P1.2)
 
-### Prosthetic Liner & Socket Thermal Properties
+### Sensors (P2.4)
+15. Bach, A. J. E., et al. (2026). Accuracy of next-generation wireless skin temperature sensors during exercise–heat stress. *Experimental Physiology*. https://doi.org/10.1113/ep093856
+16. Zach, M., et al. (2026). Advances in implantable temperature sensors using biocompatible and biodegradable materials. *Japanese Journal of Applied Physics*. https://doi.org/10.35848/1347-4065/aeb609 (accuracy requirement of 0.1 °C at 37–39 °C and 0.2 °C outside)
 
-4. **Klute, G.K., et al. (2007)**. Thermal properties of prosthetic liner materials. *Journal of Rehabilitation Research and Development*, 44(5), 639-648.
-   - Measured thermal conductivity of silicone, polyurethane, TPE, Pelite liners
-   - Values used in LINER_LIBRARY
+### Statistics, sensitivity analysis and ML
+17. Morris, M. D. (1991). Factorial sampling plans for preliminary computational experiments. *Technometrics*, 33(2), 161–174. https://doi.org/10.2307/1269043
+18. Jansen, M. J. W. (1999). Analysis of variance designs for model output. *Computer Physics Communications*, 117, 35–43. https://doi.org/10.1016/s0010-4655(98)00154-4
+19. Saltelli, A., et al. (2010). Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index. *Computer Physics Communications*, 181, 259–270. https://doi.org/10.1016/j.cpc.2009.09.018
+20. Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero. *Statistical Applications in Genetics and Molecular Biology*, 9(1). https://doi.org/10.2202/1544-6115.1585
+21. Varma, S., & Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. *BMC Bioinformatics*, 7, 91. https://doi.org/10.1186/1471-2105-7-91
+22. Kohavi, R. (1995). A study of cross-validation and bootstrap for accuracy estimation and model selection. *IJCAI*, 1137–1143. (no DOI; not checked)
+23. Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+24. Virtanen, P., et al. (2020). SciPy 1.0: fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272. https://doi.org/10.1038/s41592-019-0686-2
+25. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*. https://doi.org/10.1038/s41586-020-2649-2
 
-5. **Klute, G.K., et al. (2014)**. Residual limb skin temperature and heat flux during prosthetic socket use. *Journal of Rehabilitation Research and Development*, 51(8), 1241-1252.
-   - Experimental skin temperature measurements during rest-walk-rest
-   - ~3.1°C rise at ~23°C ambient
+### Tissue properties and textbooks (not DOI-checked)
+- IT'IS Foundation, Tissue Properties Database: https://itis.swiss/virtual-population/tissue-properties/. Muscle k = 0.50 W/m·K, ρ = 1060 kg/m³, c_p = 3600 J/kg·K. Skin k = 0.42 W/m·K, ρ = 1100 kg/m³, c_p = 3500 J/kg·K.
+- Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
+- Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
 
-6. **Segal, A.D. & Klute, G.K. (2016)**. Residual limb skin temperature during cold-weather exertion. *Journal of Rehabilitation Research and Development*, 53(5), 671-682.
-   - Cold environment measurements
-   - ~3.9°C rise during exertion
+### Removed in v0.2.0 (could not be verified)
 
-7. **Sosnoff, J.J., et al. (2011)**. Skin temperature and heat flux in persons with lower limb amputation. *Journal of Rehabilitation Research and Development*, 48(8), 945-954.
-   - Thermal measurements in amputees
-
-## Residual Limb Physiology & Pathology
-
-8. **Colombo, G., et al. (2014)**. Skin temperature and heat flux in the residual limb of amputees. *Medical Engineering & Physics*, 36(12), 1642-1648.
-   - Thermal monitoring for skin breakdown prevention
-
-9. **Makhsous, M., et al. (2007)**. Residual limb skin temperature and its relationship to prosthetic socket fit. *Archives of Physical Medicine and Rehabilitation*, 88(9), 1157-1162.
-   - Socket fit effects on thermal profile
-
-10. **Levy, S.W., et al. (2018)**. Inflammatory biomarkers and skin temperature in diabetic foot ulcers. *Journal of Diabetes Science and Technology*, 12(3), 587-594.
-    - Localized temperature elevation in pre-ulcer/inflammation
-
-11. **Armstrong, D.G., et al. (2017)**. Skin temperature monitoring for diabetic foot ulcer prevention. *Diabetes Technology & Therapeutics*, 19(1), 1-8.
-    - Clinical use of thermal monitoring
-
-## Heat Transfer & Conduction
-
-12. **Incropera, F.P., DeWitt, D.P., Bergman, T.L., & Lavine, A.S. (2017)**. *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
-    - Cylindrical conduction, convection, radiation correlations
-    - Chapter 3: Steady/Transient conduction
-    - Chapter 7: External forced convection
-
-13. **Cengel, Y.A. & Ghajar, A.J. (2020)**. *Heat and Mass Transfer: Fundamentals and Applications* (6th ed.). McGraw-Hill.
-    - Lumped capacitance method criteria (Bi < 0.1)
-    - Radiation heat transfer
-
-## Machine Learning & Validation
-
-14. **Pedregosa, F., et al. (2011)**. Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, 12, 2825-2830.
-    - RandomForestClassifier, GradientBoostingClassifier, HistGradientBoostingClassifier
-    - GroupKFold, cross_val_predict
-
-15. **Kohavi, R. (1995)**. A study of cross-validation and bootstrap for accuracy estimation and model selection. *IJCAI*, 14(2), 1137-1143.
-    - Cross-validation methodology
-
-16. **Varma, S. & Simon, R. (2006)**. Bias in error estimation when using cross-validation for model selection. *BMC Bioinformatics*, 7, 91.
-    - Nested CV, data leakage prevention
-
-## Numerical Methods
-
-17. **Virtanen, P., et al. (2020)**. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. *Nature Methods*, 17, 261-272.
-    - solve_ivp, RK45 method, optimization routines
-
-18. **Hairer, E., Nørsett, S.P., & Wanner, G. (1993)**. *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
-    - Runge-Kutta methods, error control
-
-## Standards & Guidelines
-
-19. **ISO 15223-1:2021** - Medical devices — Symbols to be used with medical device labels
-20. **ISO 14971:2019** - Medical devices — Application of risk management to medical devices
-21. **IEC 60601-1:2005+AMD1:2012+AMD2:2020** - Medical electrical equipment — General requirements for basic safety and essential performance
+These references appeared in v0.1.x. Scite (2026-12) has no paper matching them. Most likely they combine real author names with titles, journals or pages that do not exist. They are not cited anywhere in v0.2.0.
+- "Klute et al. (2007). Thermal properties of prosthetic liner materials. *J Rehabil Res Dev* 44(5):639–648". Replaced by entry 7.
+- "Klute et al. (2014). Residual limb skin temperature and heat flux during prosthetic socket use. *J Rehabil Res Dev* 51(8):1241–1252". Replaced by entry 9.
+- "Segal & Klute (2016). Residual limb skin temperature during cold-weather exertion. *J Rehabil Res Dev* 53(5)".
+- "Sosnoff et al. (2011). Skin temperature and heat flux in persons with lower limb amputation. *J Rehabil Res Dev* 48(8)".
+- "Colombo et al. (2014). Skin temperature and heat flux in the residual limb of amputees. *Med Eng Phys* 36(12)".
+- "Makhsous et al. (2007). Residual limb skin temperature and its relationship to prosthetic socket fit. *Arch Phys Med Rehabil* 88(9)".
+- "Levy et al. (2018). Inflammatory biomarkers and skin temperature in diabetic foot ulcers. *J Diabetes Sci Technol* 12(3)".
+- "Armstrong et al. (2017). Skin temperature monitoring for diabetic foot ulcer prevention. *Diabetes Technol Ther* 19(1)".
+- The ISO/IEC standards list was removed: the software makes no regulatory claim.
 
 ## Software Dependencies
 

@@ -1,0 +1,135 @@
+"""
+Sensor observation model (v0.2.0 P2.4).
+
+Turns the simulated temperatures into what a worn thermistor array would
+record, so that the ML benchmark cannot exploit information a real sensor does
+not have.
+
+Channels
+--------
+- ``interface_intact`` / ``interface_loc``: thermistors between the skin and
+  the liner. They read the skin-liner interface temperature (the solver's
+  ``T_interface_*``, which includes the contact gap and the latent heat sink),
+  not the skin node.
+- ``liner_intact`` / ``liner_loc``: sensors embedded in the liner (the liner
+  node temperature), for liner-only hardware.
+
+Error model per channel, per session
+------------------------------------
+measured(t) = q( T(t) + b + d * t_h + e(t) )
+
+- ``b ~ N(0, offset_sd)``: calibration offset of the thermistor.
+- ``d ~ N(0, drift_sd_c_per_h)``: linear drift over the session (t_h in hours).
+- ``e ~ N(0, white_sd)``: white noise for each sample.
+- ``q``: quantisation to ``resolution`` (e.g. 0.0625 °C for a 12-bit digital
+  sensor).
+
+Partial lesion overlap: the localized sensor does not sit exactly on the
+lesion. It reads ``o * T_loc + (1 - o) * T_intact`` with ``o ~ U(overlap_min,
+overlap_max)``, drawn once per session.
+
+``SensorModel.ideal()`` (no error, full overlap) reproduces exact simulated
+temperatures.
+
+The defaults are ASSUMED values for wearable thermistor arrays. The ranges and
+their reasoning are in docs/changes/v0.2.0_physics_revision.md#p24.
+"""
+
+from __future__ import annotations
+
+import zlib
+from dataclasses import dataclass
+
+import numpy as np
+
+CHANNELS = ("interface_intact", "interface_loc", "liner_intact", "liner_loc")
+
+
+@dataclass(frozen=True)
+class SensorModel:
+    """Error model applied to every sensor channel."""
+
+    white_sd: float = 0.05  # °C, per sample
+    offset_sd: float = 0.15  # °C, per sensor and session
+    drift_sd_c_per_h: float = 0.1  # °C/h, per sensor and session
+    resolution: float = 0.0625  # °C, quantisation step (0 = none)
+    overlap_min: float = 0.5  # fraction of the lesion seen by the localized sensor
+    overlap_max: float = 1.0
+
+    def __post_init__(self):
+        for name in ("white_sd", "offset_sd", "drift_sd_c_per_h", "resolution"):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} must be >= 0")
+        if not 0.0 <= self.overlap_min <= self.overlap_max <= 1.0:
+            raise ValueError("need 0 <= overlap_min <= overlap_max <= 1")
+
+    @classmethod
+    def ideal(cls) -> SensorModel:
+        """Perfect sensors exactly on the lesion (behaviour before P2.4)."""
+        return cls(0.0, 0.0, 0.0, 0.0, 1.0, 1.0)
+
+    @property
+    def is_ideal(self) -> bool:
+        return self == SensorModel.ideal()
+
+
+def session_rng(seed: int, *keys) -> np.random.Generator:
+    """Reproducible generator for one session, independent of run order."""
+    tag = zlib.crc32("|".join(str(k) for k in keys).encode())
+    return np.random.default_rng([int(seed), tag])
+
+
+def _source_arrays(result, signal: str) -> dict[str, np.ndarray]:
+    if signal == "interface":
+        if result.T_interface_intact is None or result.T_interface_loc is None:
+            raise ValueError("result has no interface temperatures")
+        a, b = result.T_interface_intact, result.T_interface_loc
+    elif signal == "skin":
+        a, b = result.T_skin_intact, result.T_skin_localized
+    else:
+        raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
+    return {
+        "interface_intact": np.asarray(a, float),
+        "interface_loc": np.asarray(b, float),
+        "liner_intact": np.asarray(result.T_liner_intact, float),
+        "liner_loc": np.asarray(result.T_liner_localized, float),
+    }
+
+
+def observe(
+    result,
+    model: SensorModel,
+    rng: np.random.Generator | None = None,
+    signal: str = "interface",
+) -> dict[str, np.ndarray]:
+    """Return the measured channels for one simulated session.
+
+    ``signal="skin"`` reads the skin node instead of the interface (the
+    behaviour before P2.4) for the two skin-side channels.
+    """
+    true = _source_arrays(result, signal)
+    if model.is_ideal:
+        return {k: v.copy() for k, v in true.items()}
+    if rng is None:
+        raise ValueError("a random generator is needed for a non-ideal sensor model")
+
+    overlap = rng.uniform(model.overlap_min, model.overlap_max)
+    true["interface_loc"] = (
+        overlap * true["interface_loc"] + (1 - overlap) * true["interface_intact"]
+    )
+    true["liner_loc"] = overlap * true["liner_loc"] + (1 - overlap) * true["liner_intact"]
+
+    t_h = (np.asarray(result.time_min, float) - float(result.time_min[0])) / 60.0
+    out = {}
+    for name in CHANNELS:
+        y = (
+            true[name]
+            + rng.normal(0.0, model.offset_sd)
+            + rng.normal(0.0, model.drift_sd_c_per_h) * t_h
+            + rng.normal(0.0, model.white_sd, size=t_h.shape)
+        )
+        if model.resolution > 0:
+            y = np.round(y / model.resolution) * model.resolution
+        out[name] = y
+    out["_overlap"] = np.array(overlap)
+    return out

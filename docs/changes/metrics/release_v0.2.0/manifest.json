@@ -1,0 +1,174 @@
+{
+  "steps": {
+    "tests": {
+      "command": [
+        "python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "exit_code": 0,
+      "seconds": 370.5,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "validate": {
+      "command": [
+        "python.exe",
+        "-c",
+        "from amputee_thermal_model.cli.main import cli; cli()",
+        "validate",
+        "--output",
+        "validation_results.json",
+        "--allow-fail",
+        "cv_beats_permutation",
+        "--allow-fail",
+        "unseen_climate_shift"
+      ],
+      "exit_code": 0,
+      "seconds": 97.9,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "physics_baseline": {
+      "command": [
+        "python.exe",
+        "scripts/physics_baseline.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\physics_baseline.json"
+      ],
+      "exit_code": 0,
+      "seconds": 10.2,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "calibration": {
+      "command": [
+        "python.exe",
+        "scripts/calibration_report.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\calibration.json"
+      ],
+      "exit_code": 0,
+      "seconds": 83.8,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "lumping": {
+      "command": [
+        "python.exe",
+        "scripts/lumping_error_report.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\lumping.json"
+      ],
+      "exit_code": 0,
+      "seconds": 31.9,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "mathur_targets": {
+      "command": [
+        "python.exe",
+        "scripts/derive_mathur_targets.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\mathur_targets.json"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "ml_holdout": {
+      "command": [
+        "python.exe",
+        "scripts/ml_holdout_report.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\ml_holdout.json"
+      ],
+      "exit_code": 0,
+      "seconds": 1226.8,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "sensitivity": {
+      "command": [
+        "python.exe",
+        "scripts/sensitivity_report.py",
+        "--json",
+        "docs\\changes\\metrics\\release_v0.2.0\\sensitivity.json"
+      ],
+      "exit_code": 0,
+      "seconds": 1617.2,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "basic_simulation": {
+      "command": [
+        "python.exe",
+        "examples/basic_simulation.py"
+      ],
+      "exit_code": 0,
+      "seconds": 7.6,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "generate_virtual_cohort": {
+      "command": [
+        "python.exe",
+        "examples/generate_virtual_cohort.py"
+      ],
+      "exit_code": 0,
+      "seconds": 41.2,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "train_and_evaluate": {
+      "command": [
+        "python.exe",
+        "examples/train_and_evaluate.py"
+      ],
+      "exit_code": 0,
+      "seconds": 268.9,
+      "commit": "c19f70cb39141c36470471fda6514e2a5e5b345f",
+      "dirty": false
+    },
+    "benchmark_validation": {
+      "command": [
+        "python.exe",
+        "examples/benchmark_validation.py"
+      ],
+      "exit_code": 0,
+      "seconds": 16.2,
+      "commit": "4f0549dadc82b546048e8530f6d68276273f81ff",
+      "dirty": false
+    },
+    "demos": {
+      "command": [
+        "python.exe",
+        "examples/run_all_demos.py"
+      ],
+      "exit_code": 0,
+      "seconds": 359.3,
+      "commit": "4f0549dadc82b546048e8530f6d68276273f81ff",
+      "dirty": false
+    }
+  },
+  "version": "0.2.0",
+  "python": "3.13.15",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "commits": {
+    "c19f70c": "pinned code commit: every step except benchmark_validation and demos",
+    "4f0549d": "benchmark_validation and demos (re-run after fixing two broken examples; only examples/ changed)"
+  },
+  "code_identity": "git diff c19f70c 4f0549d -- src scripts pyproject.toml is empty: every model, report and test output is produced by the same code",
+  "note": "Absolute local paths in commands and logs were replaced by '.' after the run."
+}

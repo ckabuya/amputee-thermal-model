@@ -8,8 +8,11 @@ on:
 
 jobs:
   test:
+    # v0.2.0 (P0.4): the pytest suite now runs in CI. v0.1.x ran only
+    # `validate` (which always exited 0) and `quick-test`.
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
 
@@ -20,25 +23,26 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Cache pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-
-      - name: Install dependencies
+      - name: Install package and dev dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -e .[dev]
 
-      - name: Run validation tests
+      - name: Run pytest
         run: |
-          amputee-thermal validate
+          python -m pytest -q --durations=10
 
-      - name: Quick test pipeline
+      - name: Run model validation checks
+        # Exits 1 on any failed check. cv_beats_permutation and
+        # unseen_climate_shift are tracked findings since v0.2.0 P2.4: with
+        # realistic sensors they fail (docs/testing.md).
+        run: |
+          amputee-thermal validate --output validation_results_ci.json --allow-fail cv_beats_permutation --allow-fail unseen_climate_shift
+
+      - name: Quick end-to-end pipeline
         run: |
           amputee-thermal quick-test --n-per-condition 2
 
@@ -55,13 +59,13 @@ jobs:
           pip install ruff black isort
       - name: Run ruff
         run: |
-          ruff check src/ examples/
+          ruff check src/ examples/ scripts/
       - name: Run black (check only)
         run: |
-          black --check src/ examples/
+          black --check src/ examples/ scripts/
       - name: Run isort (check only)
         run: |
-          isort --check-only src/ examples/
+          isort --check-only src/ examples/ scripts/
 
   security:
     runs-on: ubuntu-latest
@@ -73,10 +77,19 @@ jobs:
           python-version: "3.11"
       - name: Install security tools
         run: |
-          pip install bandit safety
-      - name: Run bandit
+          pip install bandit pip-audit
+      - name: Run bandit (fails on high-severity findings)
+        # v0.1.x ended with `|| true`, so findings could never fail CI.
         run: |
-          bandit -r src/ -f json -o bandit-report.json || true
-      - name: Run safety
+          bandit -r src/ --severity-level high --confidence-level medium
+      - name: Bandit full report (informational)
+        if: always()
         run: |
-          safety check -r requirements.txt --json -o safety-report.json || true
+          bandit -r src/ -f txt --exit-zero
+      - name: Dependency audit (informational)
+        # Replaces `safety check`, which now requires an account. Kept
+        # non-blocking because advisories in transitive dependencies are
+        # outside this project's control; results are visible in the log.
+        continue-on-error: true
+        run: |
+          pip-audit -r requirements.txt

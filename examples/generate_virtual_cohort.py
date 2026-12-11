@@ -108,9 +108,7 @@ def main():
             plot_colors = [cond_colors[cond] for cond in plot_labels]
 
             # Box plot with individual points
-            bp = ax.boxplot(
-                plot_data, patch_artist=True, showfliers=True, widths=0.6
-            )
+            bp = ax.boxplot(plot_data, patch_artist=True, showfliers=True, widths=0.6)
             ax.set_xticks(range(1, len(plot_labels) + 1))
             ax.set_xticklabels(plot_labels)
 
@@ -198,7 +196,8 @@ def main():
     # Run a few simulations
     test_subjects = subjects[:4]
     results = sim.simulate_cohort(test_subjects)
-    traj_features = feature_extractor.extract_batch(results, test_subjects)
+    # Pair by success, not by position: failed subjects are skipped.
+    traj_features = feature_extractor.extract_batch(results, sim.successful_specs(test_subjects))
 
     # Show walk ramp vs recovery slope
     if (
