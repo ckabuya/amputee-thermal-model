@@ -101,6 +101,16 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - `core_model="fixed"` restores the earlier behaviour exactly.
   - **Negative result:** the mechanism adds +0.12 °C to Klute's 30-min walk rise (1.38 → 1.50 °C, measured 3.1); even 1 °C adds only +0.41. Calibration χ²/dof goes from 4.07 to 4.06, and a free core rise goes to its 1 °C bound (SE ±13) while the fit worsens to χ²/dof 4.6. The leading candidate from P2.1 is rejected; the missing mechanism is still unidentified.
   ([details](docs/changes/v0.2.0_physics_revision.md#p16-exercise-rise-of-core-temperature))
+- **Global sensitivity analysis** (P2.2).
+  - New `validation.sensitivity`: Morris screening, Sobol S1/ST with bootstrap intervals (verified on the analytic Ishigami function), and the reach of each output over the factor box. NumPy/SciPy only; SALib is not needed.
+  - 13 factors with documented ranges, and the 10 calibration observables as outputs. Report: `scripts/sensitivity_report.py`.
+  - Findings:
+    - Klute's 30-min walk rise is reachable (up to +3.6 °C) but only with every walking lever at its physiological edge.
+    - The walking observables share the same four controlling factors (perfusion, hyperemia, arterial exponent, resting arterial temperature), which explains the unidentifiable fits.
+    - Mathur's 10 °C post-walk cooling is outside the reach of the whole box.
+    - Four factors are negligible: hyperemia lag, basal muscle heat, core time constant and interface gap.
+  - Defaults are unchanged.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p22-global-sensitivity-analysis-morris-and-sobol))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

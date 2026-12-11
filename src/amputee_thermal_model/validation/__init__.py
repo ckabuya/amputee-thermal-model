@@ -19,6 +19,7 @@ from .benchmarks import (
     print_benchmark_comparison,
     run_benchmark_suite,
 )
+from .sensitivity import Factor, run_morris, run_sobol
 from .tests import (
     check_ambient_monotonicity,
     check_energy_budget,
@@ -51,6 +52,9 @@ __all__ = [
     "analytic_linear_response",
     "network_time_constants",
     "dimensionless_groups",
+    "Factor",
+    "run_morris",
+    "run_sobol",
     "run_benchmark_suite",
     "compare_to_benchmark",
     "fit_to_benchmark",

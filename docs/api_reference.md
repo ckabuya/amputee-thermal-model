@@ -633,6 +633,23 @@ def leave_one_study_out(param_names, studies=None, observations=OBSERVATIONS) ->
 
 `fit_to_benchmark` additionally returns `n_observations`, `dof` and `at_bound`, and warns when `dof <= 0`. Report: `python scripts/calibration_report.py --json out.json`.
 
+Study models accept `liner_k_scale` (P2.2), which multiplies the liner conductivity.
+
+### Sensitivity Analysis (`validation.sensitivity`, v0.2.0 P2.2)
+
+```python
+Factor(name, low, high, source)          # uniform factor; ThermalParameters field or "liner_k_scale"
+DEFAULT_FACTORS: tuple[Factor, ...]       # 13 factors with documented ranges
+OUTPUTS: tuple[str, ...]                  # "study:key" for every calibration observation
+def evaluate(theta: dict, outputs=OUTPUTS) -> np.ndarray
+def run_morris(factors=DEFAULT_FACTORS, r=20, seed=0, func=evaluate) -> dict   # mu, mu_star, sigma (per full range)
+def run_sobol(factors=DEFAULT_FACTORS, n=256, seed=0, func=evaluate, n_boot=200) -> dict
+    # S1 (Saltelli 2010), ST (Jansen 1999), bootstrap 95 % CIs; n (k + 2) runs
+def reach(Y, U, factors) -> list[dict]    # min / max of each output over the samples, argmax setting
+```
+
+Implemented with NumPy and `scipy.stats.qmc` (no SALib dependency); verified on the Ishigami function. Report: `python scripts/sensitivity_report.py --json out.json`.
+
 ### Analysis Functions (`validation.analysis`, v0.2.0 P1.5)
 
 ```python

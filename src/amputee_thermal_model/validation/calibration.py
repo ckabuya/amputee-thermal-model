@@ -146,8 +146,15 @@ def _params(theta: dict[str, float], study: str) -> ThermalParameters:
     return replace(ThermalParameters(), t_ambient=cond["t_ambient"], rh=cond["rh"], **theta)
 
 
-def _interface_series(times, levels, params, liner=None, initial_state="donning"):
-    liner = liner or LINER_LIBRARY["silicone_standard"]
+def _scaled_liner(liner, liner_k_scale: float):
+    """Liner with its conductivity scaled (sensitivity analysis, P2.2)."""
+    return liner if liner_k_scale == 1.0 else replace(liner, k=liner.k * liner_k_scale)
+
+
+def _interface_series(
+    times, levels, params, liner=None, initial_state="donning", liner_k_scale=1.0
+):
+    liner = _scaled_liner(liner or LINER_LIBRARY["silicone_standard"], liner_k_scale)
     act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
     end = times[-1] * 60.0
     r = simulate_subject(
@@ -157,8 +164,8 @@ def _interface_series(times, levels, params, liner=None, initial_state="donning"
     return lambda m: float(r.T_interface_intact[int(np.argmin(np.abs(r.time_min - m)))])
 
 
-def _klute(params):
-    at = _interface_series([0, 60, 90, 150], [0, 1, 0, 0], params)
+def _klute(params, liner_k_scale=1.0):
+    at = _interface_series([0, 60, 90, 150], [0, 1, 0, 0], params, liner_k_scale=liner_k_scale)
     return {
         "rest_end_c": at(60),
         "walk_change_c": at(90) - at(60),
@@ -166,12 +173,13 @@ def _klute(params):
     }
 
 
-def _peery(params):
-    at = _interface_series([0, 15, 25], [0, 1, 1], params)
+def _peery(params, liner_k_scale=1.0):
+    at = _interface_series([0, 15, 25], [0, 1, 1], params, liner_k_scale=liner_k_scale)
     return {"rest_change_c": at(15) - at(0), "walk_change_c": at(25) - at(15)}
 
 
-def _ghoseiri(params):
+def _ghoseiri(params, liner_k_scale=1.0):
+    # Bare limb: the liner does not enter the heat balance (argument for symmetry).
     liner = LINER_LIBRARY["silicone_standard"]
     g = Geometry().with_liner(liner)
     c = compute_conductances(g, liner, params)
@@ -186,14 +194,14 @@ def _ghoseiri(params):
 _MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
 
 
-def _mathur(params):
+def _mathur(params, liner_k_scale=1.0):
     # Same start as the benchmark profiles: equilibrium with the prosthesis on
     # (pre-protocol history undocumented).
     out = {}
     for amb in (10, 25):
         at = _interface_series(
             [0, 10, 20, 35], [0, 1, 0, 0], replace(params, t_ambient=float(amb)),
-            liner=_MATHUR_LINER, initial_state="steady_state",
+            liner=_MATHUR_LINER, initial_state="steady_state", liner_k_scale=liner_k_scale,
         )  # fmt: skip
         out[f"walk_change_{amb}c"] = at(20) - at(10)
         out[f"recovery_change_{amb}c"] = at(35) - at(20)
