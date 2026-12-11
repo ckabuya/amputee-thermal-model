@@ -39,11 +39,12 @@ tracked as pending can be exempted explicitly, e.g.
 | | `TestMoistureP11` (P1.1) | Saturation vapour pressure, wettedness direction, TEWL magnitude, deficit-driven evaporation, sealed-liner bound, **water conservation**, **only escaping vapour removes latent heat**, RH effect through permeable vs sealed liner, Klute 2016 sweat amount, legacy model available |
 | | `TestExerciseHyperemiaP05` (P0.5) | Flow multiplier and arterial temperature limits, perfusion warms muscle, perfusion lag time constant, H = 1 independent of τ, hyperemia increases the walking rise, **instantaneous energy identity (6- and 4-node, rel 1e-9)**, **integrated energy budget (0.2 % of throughput)** |
 | | `test_four_node_model_ignores_localized_parameters` (P0.5) | Localized-zone parameters cannot leak into the 4-node model |
-| | `TestPublishedProtocolsP05` (P0.5) | Peery 2005 10-min walk rise; Klute 2014 walk rise sign and recovery drop; Klute rise within the published CI (strict xfail) |
+| | `TestPublishedProtocolsP05` (P0.5, donning start and interface since P1.3) | Peery 2005 rest-after-donning rise and 10-min walk rise; Klute 2014 rest-end level, walk rise sign and recovery drop; Klute rise within the published CI (strict xfail) |
+| | `TestInitialStateP13` (P1.3) | Steady-state start does not drift; donning puts liner and socket at ambient and the sensor reading rises; uniform reproduces v0.1; invalid state raises; **skin warms during a 10 °C walk** (v0.1 artefact removed); interface lies between skin and liner nodes; interface weight and gap effect |
 | `test_subjects.py` | All | Condition priors, subject generation, reproducibility with seeds |
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
 | `test_ml.py` | All | Model factory, grouped CV, subject-aware permutation baseline, classifier persistence, hierarchical classifier |
-| `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor; Klute profile matches the published protocol, each benchmark simulates its own protocol, unverified targets flagged (P0.5) |
+| `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor; Klute profile matches the published protocol, each benchmark simulates its own protocol, unverified targets flagged (P0.5); Klute donning start with uniform override, Mathur steady state predicts t0 (P1.3) |
 | `test_validation.py` | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
 | | Others | Each of the 9 `amputee-thermal validate` checks passes (except pending checks listed below) |
 
@@ -51,7 +52,7 @@ tracked as pending can be exempted explicitly, e.g.
 
 | Test | Marker | Reason | Resolved by |
 |---|---|---|---|
-| `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.6 | P1.1 / P1.3 (remove the marker; strict mode fails once it passes) |
+| `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.4 (interface, donning start; P1.3). P1.1 showed sealed-liner sweat cannot close it | A model of thermoregulatory skin vasodilation (not yet scheduled); remove the marker when it passes (strict) |
 | `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 until P1.2; since P1.2 it passes (p = 0.025, XPASS) but partly because healthy hotspots are exactly zero with noise-free sensors | P2.4 (sensor noise, overlapping priors), then remove the marker |
 
 Resolved (P1.1): `validation.tests.test_rh_effect_on_evaporation` is now strict with a minimum effect size (it used to pass with identical outputs at every RH).

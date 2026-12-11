@@ -262,7 +262,9 @@ class TestThermalSimulator:
     def test_simulator_defaults(self):
         sim = ThermalSimulator()
         assert sim.t_span == (0, 35 * 60)
-        assert sim.initial_temp == 32.5
+        # v0.2.0 P1.3: no imposed temperature; start in steady state.
+        assert sim.initial_temp is None
+        assert sim.initial_state is None
         assert sim.has_localized is True
 
     def test_simulate_subject_spec(self):
@@ -457,7 +459,8 @@ class TestMoistureP11:
         )
         a = 0.15
         film_g = (
-            r.M_film_intact[-1] * (1 - a) * ode.skin_area_m2 + r.M_film_loc[-1] * a * ode.skin_area_m2
+            r.M_film_intact[-1] * (1 - a) * ode.skin_area_m2
+            + r.M_film_loc[-1] * a * ode.skin_area_m2
         ) * 1e3
         assert r.sweat_produced_g > 0.5
         assert film_g == pytest.approx(r.sweat_produced_g, rel=2e-3)
@@ -472,7 +475,9 @@ class TestMoistureP11:
         y = np.array([36.0, 35.0, 35.0, 34.0, 34.0, 30.0, 0.02, 0.02, 1.0])
         assert ode.heat_terms(0.0, y)["Q_evaporation"] == 0.0
         p2 = ThermalParameters(liner_seal_factor=0.05, sweat_onset_skin_c=30.0)
-        ode2 = create_ode_system(c, LINER_LIBRARY["silicone_standard"], p2, lambda t: 1.0, geometry=g)
+        ode2 = create_ode_system(
+            c, LINER_LIBRARY["silicone_standard"], p2, lambda t: 1.0, geometry=g
+        )
         diag = ode2.moisture_diagnostics(0.0, y)
         assert ode2.heat_terms(0.0, y)["Q_evaporation"] == pytest.approx(
             diag["escape_kg_s"] * LATENT_HEAT_VAPORIZATION_J_KG, rel=1e-9
@@ -550,9 +555,10 @@ class TestPathologyPhysicsP12:
         thin = Geometry(skin_thickness=0.002).with_liner(liner)
         thick = Geometry(skin_thickness=0.004).with_liner(liner)
         p = ThermalParameters()
-        ratio = compute_conductances(thick, liner, p).G_lat_s / compute_conductances(
-            thin, liner, p
-        ).G_lat_s
+        ratio = (
+            compute_conductances(thick, liner, p).G_lat_s
+            / compute_conductances(thin, liner, p).G_lat_s
+        )
         assert 1.9 < ratio < 2.1
 
     def test_lateral_coupling_scale_is_a_dimensionless_multiplier(self):
@@ -660,10 +666,11 @@ class TestSimulationResult:
 
         grad = result.skin_liner_grad()
         assert len(grad) == len(result.time_sec)
-        # Skin should be hotter than liner after some time (walk phase)
-        # At t=0, both are at initial_temp, so grad = 0
-        assert grad[0] == 0.0
-        assert np.any(grad > 0)  # Positive gradient during/after walk
+        # v0.2.0 P1.3: the default start is steady state, where heat flows
+        # outward, so the skin is warmer than the liner from t = 0 (v0.1 started
+        # uniform, giving grad[0] == 0).
+        assert grad[0] > 0
+        assert np.all(grad > 0)
 
 
 class TestPiecewiseActivityIntegration:
@@ -1240,7 +1247,11 @@ class TestPublishedProtocolsP05:
     """
 
     @staticmethod
-    def _protocol(times, levels, ic, ta=23.0):
+    def _protocol(times, levels, ta=23.0, initial_state="donning"):
+        """v0.2.0 P1.3: both studies began by donning the prosthesis, and their
+        sensors sat on the skin inside the liner, so start from the donning state
+        and read the skin-liner interface temperature (v0.1/P0.5 used a uniform
+        start at the measured value and the skin-layer mean)."""
         act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
         end = times[-1] * 60
         r = simulate_subject(
@@ -1252,28 +1263,112 @@ class TestPublishedProtocolsP05:
             activity=act,
             t_span=(0, end),
             t_eval=np.linspace(0, end, int(times[-1]) * 6 + 1),
-            initial_temp=ic,
+            initial_state=initial_state,
         )
-        return lambda m: r.T_skin_intact[int(np.argmin(np.abs(r.time_min - m)))]
+        return lambda m: r.T_interface_intact[int(np.argmin(np.abs(r.time_min - m)))]
+
+    def test_peery_rest_after_donning_warms(self):
+        at = self._protocol([0, 15, 25, 40], [0, 1, 0, 0])
+        assert 0.4 <= at(15) - at(0) <= 2.0  # measured +0.8 °C over 15 min seated
 
     def test_peery_10min_walk_rise_plausible(self):
-        at = self._protocol([0, 15, 25, 40], [0, 1, 0, 0], ic=30.0)
+        at = self._protocol([0, 15, 25, 40], [0, 1, 0, 0])
         assert 0.5 <= at(25) - at(15) <= 2.0  # measured walk component ≈ 0.9 °C
 
     def test_klute_30min_walk_warms_and_recovery_matches(self):
-        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0], ic=31.0)
+        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0])
+        assert abs(at(60) - 31.0) <= 1.0  # measured 31.0 °C at end of 60-min rest
         assert at(90) - at(60) >= 1.0
         assert -1.5 <= at(150) - at(90) <= -0.4  # measured -0.9 (CI -1.2 to -0.5)
 
     @pytest.mark.xfail(
         strict=True,
         reason=(
-            "v0.2.0 P0.5: model gives about +1.6 °C for Klute's 30-min walk, below the "
-            "published 95 % CI (2.4-3.8 °C). Candidate missing mechanisms: thermoregulatory "
-            "skin vasodilation and sweat in the liner microclimate (P1.1). Strict: remove "
-            "this marker once it passes."
+            "v0.2.0 P0.5/P1.3: model gives about +1.4 °C (interface, donning start) for "
+            "Klute's 30-min walk, below the published 95 % CI (2.4-3.8 °C). P1.1 showed "
+            "sweat in a sealed liner cannot close it; thermoregulatory skin vasodilation "
+            "is not modelled. Strict: remove this marker once it passes."
         ),
     )
     def test_klute_30min_walk_rise_within_published_ci(self):
-        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0], ic=31.0)
+        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0])
         assert 2.4 <= at(90) - at(60) <= 3.8
+
+
+class TestInitialStateP13:
+    """v0.2.0 P1.3: physically defined initial states and the sensor observable."""
+
+    @staticmethod
+    def _spec(ta=23.0, **kw):
+        return SubjectSpec(
+            subject_id="IC",
+            condition="healthy",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=ThermalParameters(t_ambient=ta, rh=0.5, **kw),
+        )
+
+    @staticmethod
+    def _rest(spec, **kw):
+        act = ActivityProfile(times_min=np.array([0.0, 30.0]), activities=np.array([0.0, 0.0]))
+        return ThermalSimulator(activity=act, t_span=(0, 1800), **kw).simulate(spec)
+
+    def test_steady_state_start_has_no_drift_at_rest(self):
+        r = self._rest(self._spec())
+        assert r.initial_state == "steady_state"
+        for T in (r.T_muscle, r.T_skin_intact, r.T_skin_localized, r.T_socket):
+            assert abs(T[-1] - T[0]) < 0.01
+
+    def test_donning_starts_prosthesis_at_ambient(self):
+        r = self._rest(self._spec(ta=23.0), initial_state="donning")
+        assert r.T_liner_intact[0] == pytest.approx(23.0)
+        assert r.T_socket[0] == pytest.approx(23.0)
+        # Bare-limb skin is cooler than with the prosthesis on but well above ambient.
+        ss = self._rest(self._spec(ta=23.0))
+        assert 26.0 < r.T_skin_intact[0] < ss.T_skin_intact[0]
+        # Sensor reading rises after donning (Peery et al. 2005 sign).
+        assert r.T_interface_intact[-1] > r.T_interface_intact[0] + 0.4
+
+    def test_uniform_start_reproduces_v01(self):
+        r = self._rest(self._spec(), initial_temp=32.5)
+        assert r.initial_state == "uniform"
+        assert r.T_skin_intact[0] == pytest.approx(32.5)
+        assert r.T_socket[0] == pytest.approx(32.5)
+        r2 = self._rest(self._spec(), initial_state="uniform", initial_temp=32.5)
+        np.testing.assert_allclose(r.T_skin_intact, r2.T_skin_intact)
+
+    def test_invalid_initial_state_raises(self):
+        with pytest.raises(ValueError):
+            self._rest(self._spec(), initial_state="hot")
+
+    def test_cold_ambient_walk_warms_skin_from_steady_state(self):
+        """v0.1 showed the skin cooling during a 10 °C walk: an artefact of the
+        uniform 32.5 °C start relaxing towards a colder equilibrium."""
+        spec = self._spec(ta=10.0)
+        r = ThermalSimulator().simulate(spec)
+        at = lambda m: r.T_skin_intact[int(np.argmin(np.abs(r.time_min - m)))]  # noqa: E731
+        assert at(20) - at(10) > 0.3
+
+    def test_interface_between_skin_and_liner_nodes(self):
+        r = ThermalSimulator().simulate(self._spec(hotspot_heat_w=0.5))
+        for s_, l_, i_ in (
+            (r.T_skin_intact, r.T_liner_intact, r.T_interface_intact),
+            (r.T_skin_localized, r.T_liner_localized, r.T_interface_loc),
+        ):
+            lo, hi = np.minimum(s_, l_), np.maximum(s_, l_)
+            assert np.all(i_ >= lo - 1e-9) and np.all(i_ <= hi + 1e-9)
+            assert np.all(np.abs(i_ - s_) > 0)
+
+    def test_interface_weight_matches_resistances(self):
+        from amputee_thermal_model.core.solver import compute_conductances
+
+        spec = self._spec()
+        c = compute_conductances(spec.geometry, spec.liner, spec.params)
+        # Silicone liner: skin half-resistance is about a quarter of the skin-liner path.
+        assert 0.15 < c.iface_weight_intact < 0.4
+        # Localized skin has its own conductivity (k_skin_loc), so its weight differs.
+        assert 0.15 < c.iface_weight_loc < 0.4
+        # A gap (ulcer) sits on the liner side of the sensor: it lowers the weight.
+        spec.params.loc_gap_resistance = 0.03
+        c_gap = compute_conductances(spec.geometry, spec.liner, spec.params)
+        assert c_gap.iface_weight_loc < c.iface_weight_loc

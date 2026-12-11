@@ -51,6 +51,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   1.0). Mean hotspot differences are 0.6–0.7 °C (were 3.5–4.5). Legacy:
   `pathology_priors="legacy"`, `lateral_model="legacy"`.
   ([details](docs/changes/v0.2.0_physics_revision.md#p12-physiological-pathology-priors))
+- **Physical initial state and the sensor observable** (P1.3). Runs start in
+  steady state with the prosthesis on (`initial_state="steady_state"`, the new
+  default), from a bare-limb equilibrium with liner and socket at ambient
+  (`"donning"`), or uniform (`"uniform"`, v0.1; selected by passing
+  `initial_temp`). New outputs `T_interface_intact/_loc` give the skin-liner
+  interface temperature that in-socket sensors measure. Benchmarks compare at
+  the interface; Klute starts from donning and Mathur from steady state. The
+  "skin cools while walking at 10 °C" result was a start-up artefact (now
+  +0.73 °C). All benchmark RMSEs get worse (Klute 0.72 → 0.81 °C) because the
+  start-up relaxation no longer inflates the walk rise; the walking response is
+  too small and the gap is now measured cleanly.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p13-initial-state-and-the-sensor-observable))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

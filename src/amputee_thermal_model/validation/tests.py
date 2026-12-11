@@ -312,7 +312,10 @@ def test_thermal_resistance_slows_transients() -> ValidationResult:
         params=params,
     )
 
-    sim = ThermalSimulator()
+    # Step-response check: an explicit uniform 32.5 °C start is a perturbation
+    # from equilibrium (v0.2.0 P1.3 made steady state the default start, which
+    # has no transient to compare).
+    sim = ThermalSimulator(initial_temp=32.5)
     r1 = sim.simulate(spec1)
     r2 = sim.simulate(spec2)
 

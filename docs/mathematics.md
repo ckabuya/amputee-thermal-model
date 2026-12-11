@@ -405,15 +405,44 @@ def ode_system(t, y):
     return dydt
 ```
 
-### Initial Conditions
+### Initial Conditions (v0.2.0 P1.3)
 
-All nodes initialized to uniform temperature:
-```
-y0 = [T_initial] × N_nodes
-```
-Default: T_initial = 32.5°C (typical resting skin temperature)
+`simulate_subject(initial_state=...)`:
 
-For **benchmark comparisons**, the ``BenchmarkProfile.initial_temp_c`` field stores the measured rest‑start skin temperature for that protocol (e.g. 28 °C for Mathur 10 °C, 32.5 °C for Mathur 25 °C, 31.5 °C for Klute 2014). ``compare_to_benchmark`` and ``fit_to_benchmark`` accept an ``initial_temp`` override; when supplied, it replaces the profile value. The ``initial_condition_rmse_floor_c`` output quantifies the RMSE contribution that would remain if every other target were matched exactly, isolating any imposed initial‑condition bias. The ``rmse_excluding_initial_c`` field omits that non‑independent initial point.
+- **`steady_state`** (default): the temperature vector solves
+  `C⁻¹·f(t0, [T, 0, 0, a0]) = 0` (`scipy.optimize.root`). This is equilibrium with the
+  prosthesis on, at the activity level `a0` at t0, with the moisture film at 0.
+- **`donning`**: liner and socket start at ambient. Muscle and skin start at the
+  **bare-limb equilibrium**, which solves three heat balances (muscle, intact
+  skin, localized skin) with the same metabolism, perfusion and lateral terms
+  as the full model. Each skin zone *z* (area fraction f_z) loses heat by:
+  ```
+  Q_out,z = (T_z − T_amb) / (R_skin_half,z / f_z + 1/(h_z A_z))  +  L_v · E_TEWL,z · A_z
+  h_z     = h_base + 4 ε σ T̄³,   T̄ = (T_z + T_amb)/2 [K],   ε = 0.98
+  ```
+  `E_TEWL` is the P1.1 vapour flux with the liner seal set to 1 (open air).
+- **`uniform`**: `y0 = [T_initial] × N_nodes` (v0.1). Passing `initial_temp`
+  selects it.
+
+Benchmarks store their own `initial_state`: Klute 2014 uses `donning`, and the
+Mathur profiles use `steady_state`. ``compare_to_benchmark`` and
+``fit_to_benchmark`` accept an ``initial_temp`` override, which forces a uniform
+start. ``initial_condition_rmse_floor_c`` quantifies the RMSE contribution of
+an imposed initial temperature, and ``rmse_excluding_initial_c`` omits the
+initial point.
+
+### Observation operator: skin–liner interface (v0.2.0 P1.3)
+
+In-socket sensors sit on the skin surface under the liner. Along the series
+path skin node → skin surface → liner node, the interface temperature is
+```
+T_iface = T_skin + w · (T_liner − T_skin)
+w_intact = R_skin_half / (R_skin_half + R_liner_half)
+w_loc    = (R_skin_half,loc/α) / R_sl,loc         (R_sl,loc includes the gap R_gap/(α·2π r_s L))
+```
+The sensor sits on the skin side of any ulcer dressing layer. Silicone liner:
+w ≈ 0.26. Outputs `T_interface_intact` and `T_interface_loc`. Benchmarks are
+compared on `T_interface_intact`.
 
 Moisture films initialized to zero:
 ```

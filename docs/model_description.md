@@ -226,4 +226,4 @@ The coupled ODE system is solved using `scipy.integrate.solve_ivp` with:
 - Time span: 0–35 minutes (2100 seconds) or extended for doffing protocols
 - Output points: 200 (default)
 
-Initial conditions: All nodes at 32.5°C (typical resting skin temperature)
+Initial conditions (v0.2.0 P1.3): steady state with the prosthesis on by default; `donning` (bare-limb equilibrium, liner and socket at ambient) and `uniform` (all nodes at `initial_temp`, the v0.1 behaviour with default 32.5 °C) are available. See [mathematics.md](mathematics.md#initial-conditions-v020-p13).

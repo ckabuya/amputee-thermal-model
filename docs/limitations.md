@@ -40,6 +40,11 @@ Relative humidity (RH) acts as an instantaneous damping factor $(1 - \text{RH})$
 
 Initializing every run near fixed starting temperatures (e.g., `32.5 °C` skin) ignores pre-donning acclimation—in real life, a limb after sitting in a `10 °C` room starts cooler than after sitting in a `30 °C` room.
 
+> **Addressed in v0.2.0 P1.3:** runs now start in steady state with the prosthesis on, at the run's own ambient (default), or from a bare-limb equilibrium with liner and socket at ambient (`initial_state="donning"`). The uniform start remains available as `initial_state="uniform"`. Remaining limitations:
+> - A real limb rarely sits at either equilibrium, and the history before a protocol is generally unknown.
+> - Sweat or liner moisture carried over from earlier activity is not represented.
+> - ML features still use the skin-layer node rather than the interface temperature (P2.4).
+
 ---
 
 ## 2. Clinical & Pathological Realism Gaps

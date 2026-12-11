@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.integrate import solve_ivp, trapezoid
+from scipy.optimize import root
 
 from .parameters import (
     DEFAULT_ACTIVITY,
@@ -106,6 +107,11 @@ class ThermalConductances:
     # Volumetric heat capacity of the liner actually simulated (J/m³·K).
     # v0.1.x hardcoded silicone (1120 x 1350) in the C_liner properties.
     rho_cp_liner: float = 1120.0 * 1350.0
+    # Skin-liner interface temperature = T_skin + w (T_liner - T_skin), with
+    # w = R(skin node -> interface) / R(skin node -> liner node) (v0.2.0 P1.3).
+    # This is what a sensor on the skin surface inside the liner measures.
+    iface_weight_intact: float = 0.0
+    iface_weight_loc: float = 0.0
 
     @property
     def C_muscle(self) -> float:
@@ -297,6 +303,8 @@ def compute_conductances(
         V_liner_loc=V_liner_loc,
         V_socket=V_socket,
         R_socket_out=R_socket_half,
+        iface_weight_intact=R_skin_half_int / (R_skin_half_int + R_liner_half),
+        iface_weight_loc=(R_skin_half_loc / alpha) / R_sl_loc if alpha > 0 else 0.0,
         rho_cp_liner=liner.rho * liner.cp,
     )
 
@@ -924,6 +932,11 @@ class SimulationResult:
     microclimate_rh_loc: np.ndarray | None = None
     sweat_produced_g: float | None = None  # sweat secreted over the run (both zones)
     vapour_escaped_g: float | None = None  # vapour that left through liner/socket
+    # v0.2.0 P1.3: skin-surface (skin-liner interface) temperature, i.e. what
+    # an in-socket skin sensor measures. T_skin_* are skin-layer means.
+    T_interface_intact: np.ndarray | None = None
+    T_interface_loc: np.ndarray | None = None
+    initial_state: str = "uniform"
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -1021,6 +1034,136 @@ def _integrate_piecewise(
     return np.concatenate(t_out), np.concatenate(y_out, axis=1)
 
 
+SKIN_EMISSIVITY = 0.98  # human skin, long-wave infrared
+INITIAL_STATES = ("steady_state", "donning", "uniform")
+
+
+def bare_limb_heat_balance(
+    T: np.ndarray,
+    geometry: Geometry,
+    conductances: ThermalConductances,
+    params: ThermalParameters,
+    activity: float = 0.0,
+) -> np.ndarray:
+    """Net heat (W) into muscle, intact skin and localized skin of a bare limb.
+
+    "Bare limb" = no liner or socket (before donning / after doffing,
+    v0.2.0 P1.3). Each skin zone loses heat through the outer half of the skin
+    layer and then by convection (``h_base``) plus linearised radiation
+    (emissivity 0.98) from the skin surface, and by transepidermal diffusion
+    to the room air (dry skin; sweating is not included).
+    """
+    T_m, T_si, T_sl = T
+    alpha = params.localized_fraction
+    L = geometry.length
+    taper = geometry.distal_taper_ratio
+    r_m = geometry.r_muscle_out * (1 + taper) / 2
+    r_s = geometry.r_skin_out * (1 + taper) / 2
+    slant = np.sqrt((geometry.r_skin_out - geometry.r_skin_out_distal) ** 2 + L**2)
+    A_skin = np.pi * (geometry.r_skin_out + geometry.r_skin_out_distal) * slant
+
+    def half(k: float) -> float:
+        return np.log(r_s / r_m) / (4 * np.pi * k * L)
+
+    open_air = replace(params, liner_seal_factor=1.0)
+    Q_m, Q_s = metabolic_heat_rate(
+        activity,
+        params,
+        conductances.V_muscle,
+        conductances.V_skin_intact + conductances.V_skin_loc,
+    )
+    F_m = muscle_flow_multiplier(activity, params)
+    T_art = arterial_temperature(F_m, params)
+    out = [
+        Q_m
+        + perfusion_heat_rate(
+            T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
+        )
+        + conductances.G_ms * (T_si - T_m)
+        + conductances.G_ms_loc * (T_sl - T_m)
+    ]
+    zones = (
+        (
+            T_si,
+            T_sl,
+            1 - alpha,
+            MATERIAL_PROPERTIES["skin"].k,
+            conductances.V_skin_intact,
+            1.0,
+            0.0,
+            conductances.G_ms,
+        ),
+        (
+            T_sl,
+            T_si,
+            alpha,
+            params.k_skin_loc,
+            conductances.V_skin_loc,
+            params.loc_perfusion_scale,
+            params.hotspot_heat_w,
+            conductances.G_ms_loc,
+        ),
+    )
+    for T_z, T_other, frac, k_z, V_z, perf_scale, extra, G_mz in zones:
+        A_z = frac * A_skin
+        T_mean_k = 0.5 * (T_z + params.t_ambient) + 273.15
+        h = params.h_base + 4 * SKIN_EMISSIVITY * STEFAN_BOLTZMANN * T_mean_k**3
+        R_surf = half(k_z) / frac + 1.0 / (h * A_z)
+        E = microclimate_moisture(T_z, activity, 0.0, open_air)["E"]
+        out.append(
+            Q_s * frac
+            + extra
+            + perfusion_heat_rate(T_z, params.perfusion_skin * perf_scale, V_z, params, T_art)
+            + G_mz * (T_m - T_z)
+            + conductances.G_lat_s * (T_other - T_z)
+            - (T_z - params.t_ambient) / R_surf
+            - E * LATENT_HEAT_VAPORIZATION_J_KG * A_z
+        )
+    return np.array(out)
+
+
+def bare_limb_steady_state(
+    geometry: Geometry,
+    conductances: ThermalConductances,
+    params: ThermalParameters,
+    activity: float = 0.0,
+) -> np.ndarray:
+    """Steady [T_muscle, T_skin_intact, T_skin_loc] of the bare limb (°C)."""
+    sol = root(
+        bare_limb_heat_balance,
+        x0=np.array([35.0, 32.0, 32.0]),
+        args=(geometry, conductances, params, activity),
+        tol=1e-10,
+    )
+    if not sol.success:
+        raise RuntimeError(f"Bare-limb steady state did not converge: {sol.message}")
+    return sol.x
+
+
+def prosthesis_steady_state(
+    ode_system,
+    n_temp: int,
+    t0: float,
+    a0: float,
+    guess: float = 32.5,
+) -> np.ndarray:
+    """Steady nodal temperatures with the prosthesis on, at activity level ``a0``.
+
+    Moisture films are held at zero and the hyperemia state at ``a0``. Under a
+    sealed liner the latent term is negligible, so the film does not affect
+    the thermal steady state appreciably.
+    """
+
+    def f(T: np.ndarray) -> np.ndarray:
+        y = np.concatenate([T, [0.0, 0.0, a0]])
+        return ode_system(t0, y)[:n_temp] * ode_system.capacitances
+
+    sol = root(f, x0=np.full(n_temp, guess), tol=1e-10)
+    if not sol.success:
+        raise RuntimeError(f"Prosthesis steady state did not converge: {sol.message}")
+    return sol.x
+
+
 def simulate_subject(
     subject_id: str,
     condition: str,
@@ -1030,14 +1173,27 @@ def simulate_subject(
     activity: ActivityProfile = DEFAULT_ACTIVITY,
     t_span: tuple[float, float] = (0, 35 * 60),
     t_eval: np.ndarray | None = None,
-    initial_temp: float = 32.5,
+    initial_temp: float | None = None,
     has_localized: bool = True,
+    initial_state: str | None = None,
 ) -> SimulationResult:
     """Run thermal simulation for a single subject.
 
     The caller's ``geometry`` is not modified: the liner radius is set from
     ``liner.thickness_m`` on a copy (v0.1.x mutated the argument).
+
+    Initial state (v0.2.0 P1.3):
+        "steady_state": resting equilibrium with the prosthesis on, at the
+            initial activity level (default when ``initial_temp`` is None).
+        "donning": tissue at the bare-limb resting equilibrium; liner and
+            socket at ambient temperature (prosthesis just put on).
+        "uniform": every node at ``initial_temp`` (v0.1.x; default when
+            ``initial_temp`` is given; 32.5 °C if it is None).
     """
+    if initial_state is None:
+        initial_state = "uniform" if initial_temp is not None else "steady_state"
+    if initial_state not in INITIAL_STATES:
+        raise ValueError(f"initial_state must be one of {INITIAL_STATES}, got {initial_state!r}")
     geometry = geometry.with_liner(liner)
     if not has_localized:
         # The 4-node model represents a uniform limb: both zones must be
@@ -1059,10 +1215,23 @@ def simulate_subject(
     # Initial conditions: temperatures, two film states (kg/m², initially dry)
     # and the lagged hyperemia activity (starts at the initial activity level).
     a0 = activity.activity_at(float(t_span[0]))
-    if has_localized:
-        y0 = np.array([initial_temp] * 6 + [0.0, 0.0, a0])
-    else:
-        y0 = np.array([initial_temp] * 4 + [0.0, 0.0, a0])
+    n_temp0 = 6 if has_localized else 4
+    if initial_state == "uniform":
+        T0 = np.full(n_temp0, 32.5 if initial_temp is None else float(initial_temp))
+    elif initial_state == "steady_state":
+        ode0 = create_ode_system(
+            conductances, liner, params, lambda _t: a0, has_localized, geometry=geometry
+        )
+        T0 = prosthesis_steady_state(ode0, n_temp0, float(t_span[0]), a0)
+    else:  # donning
+        T_m0, T_si0, T_sl0 = bare_limb_steady_state(geometry, conductances, params, a0)
+        ta = params.t_ambient
+        T0 = (
+            np.array([T_m0, T_si0, T_sl0, ta, ta, ta])
+            if has_localized
+            else np.array([T_m0, T_si0, ta, ta])
+        )
+    y0 = np.concatenate([T0, [0.0, 0.0, a0]])
 
     # Time evaluation points
     if t_eval is None:
@@ -1142,4 +1311,11 @@ def simulate_subject(
         microclimate_rh_loc=rh_l,
         sweat_produced_g=sweat_g,
         vapour_escaped_g=escape_g,
+        T_interface_intact=T_si + conductances.iface_weight_intact * (T_li - T_si),
+        T_interface_loc=(
+            T_sl + conductances.iface_weight_loc * (T_ll - T_sl)
+            if has_localized
+            else T_si + conductances.iface_weight_intact * (T_li - T_si)
+        ),
+        initial_state=initial_state,
     )

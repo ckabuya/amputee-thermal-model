@@ -37,8 +37,8 @@ def test_simulate_benchmark_initial_temp_override():
 
 
 def test_compare_to_benchmark_reports_initial_floor():
-    # With the benchmark's measured initial temperature, the floor is zero.
-    comp = compare_to_benchmark("mathur_10c_subject1")
+    # With a uniform start at the measured initial temperature, the floor is zero.
+    comp = compare_to_benchmark("mathur_10c_subject1", initial_temp=28.0)
     assert comp.initial_temp_c == pytest.approx(28.0)
     assert comp.initial_condition_rmse_floor_c == pytest.approx(0.0, abs=1e-12)
     assert np.isfinite(comp.rmse_excluding_initial_c)
@@ -116,3 +116,27 @@ def test_benchmark_simulates_its_own_protocol():
 def test_unverified_benchmarks_are_flagged():
     for name in ("mathur_10c_subject1", "mathur_25c_subject1"):
         assert "provenance to be confirmed" in get_benchmark(name).provenance
+
+
+def test_klute_benchmark_uses_donning_start_and_interface():
+    """v0.2.0 P1.3: Klute starts from the donning state; an explicit
+    initial_temp still forces the v0.1 uniform start."""
+    from amputee_thermal_model.subjects.profiles import KLUTE_2014_BASELINE
+
+    assert KLUTE_2014_BASELINE.initial_state == "donning"
+    time_min, T_iface, _ = simulate_benchmark("klute_2014_baseline")
+    assert T_iface[0] < 31.0  # liner at ambient pulls the sensor down at donning
+    comp = compare_to_benchmark("klute_2014_baseline")
+    assert comp.initial_temp_c == pytest.approx(float(T_iface[0]))
+    _, T_uniform, _ = simulate_benchmark("klute_2014_baseline", initial_temp=31.0)
+    assert T_uniform[0] == pytest.approx(31.0)
+
+
+def test_mathur_steady_state_start_predicts_measured_t0():
+    """v0.2.0 P1.3: starting in equilibrium, the predicted interface temperature
+    at t0 lands within 0.5 °C of the (approximate) published value at both
+    ambients, without fitting."""
+    for name, t0 in (("mathur_10c_subject1", 28.0), ("mathur_25c_subject1", 32.5)):
+        assert get_benchmark(name).initial_state == "steady_state"
+        comp = compare_to_benchmark(name)
+        assert abs(comp.simulated_temps["skin_rest_start"] - t0) < 0.5

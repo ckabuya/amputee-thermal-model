@@ -159,6 +159,9 @@ class SimulationResult:
     microclimate_rh_loc: np.ndarray | None = None
     sweat_produced_g: float | None = None   # sweat secreted over the run, both zones (P1.1)
     vapour_escaped_g: float | None = None   # vapour that left through liner/socket (P1.1)
+    T_interface_intact: np.ndarray | None = None  # skin-liner interface = sensor reading (P1.3)
+    T_interface_loc: np.ndarray | None = None
+    initial_state: str = "uniform"          # start actually used (P1.3)
 
     def mean_skin(self) -> np.ndarray: ...
     def mean_liner(self) -> np.ndarray: ...
@@ -181,11 +184,20 @@ def simulate_subject(
     activity: ActivityProfile = DEFAULT_ACTIVITY,
     t_span: Tuple[float, float] = (0, 35*60),
     t_eval: Optional[np.ndarray] = None,
-    initial_temp: float = 32.5,
+    initial_temp: float | None = None,
     has_localized: bool = True,
+    initial_state: str | None = None,   # "steady_state" | "donning" | "uniform" (P1.3)
 ) -> SimulationResult: ...
 ```
 The caller's `geometry` is not modified; the liner radius is set on a copy.
+
+`initial_state` (v0.2.0 P1.3):
+- `None` resolves to `"uniform"` when `initial_temp` is given and to `"steady_state"` otherwise.
+- `"steady_state"`: equilibrium with the prosthesis on.
+- `"donning"`: bare-limb equilibrium, with liner and socket at ambient.
+- `"uniform"`: every node at `initial_temp`, default 32.5 (v0.1).
+
+Helpers: `bare_limb_steady_state(geometry, conductances, params, activity=0.0)` returns `(T_muscle, T_skin_intact, T_skin_loc)`, and `prosthesis_steady_state(...)` returns the steady state with the prosthesis on.
 
 #### `compute_conductances()`
 Compute thermal conductances and capacitances.
@@ -210,12 +222,13 @@ class ThermalSimulator:
         activity: ActivityProfile = DEFAULT_ACTIVITY,
         t_span: Tuple[float, float] = (0, 35*60),
         t_eval: Optional[np.ndarray] = None,
-        initial_temp: float = 32.5,
+        initial_temp: float | None = None,   # given -> uniform start (v0.1)
         has_localized: bool = True,
         show_progress: bool = True,
         rtol: float | None = None,      # override params.rtol when given
         atol: float | None = None,
         max_step: float | None = None,
+        initial_state: str | None = None,   # see simulate_subject (P1.3)
     ): ...
 
     failures: list[tuple[str, str]]     # (subject_id, error) from the last cohort run
@@ -348,6 +361,7 @@ Available benchmarks:
 - `target_times_min: dict[str, float]`: the time of each target temperature.
 - `provenance: str`: where the targets come from, or a warning that they are unverified.
 - `duration_min` (property): end of the protocol.
+- `initial_state: str` (P1.3): `"uniform"` (default), `"steady_state"` or `"donning"`. Klute 2014 uses `donning` and the Mathur profiles use `steady_state`.
 
 `simulate_benchmark` runs the profile's own protocol and duration.
 `extract_key_temperatures(time_min, T_skin, target_times_min=None, activity=None)`
@@ -607,7 +621,10 @@ def fit_to_benchmark(
 #   initial_temp_c
 #   initial_condition_rmse_floor_c
 #   rmse_excluding_initial_c
-# BenchmarkProfile includes initial_temp_c (default 32.5).
+# BenchmarkProfile includes initial_temp_c (default 32.5) and initial_state
+# (P1.3). Benchmarks are compared on T_interface_intact; initial_temp=... forces
+# a uniform start. For non-uniform starts, initial_temp_c reports the simulated
+# interface temperature at t0.
 ```
 
 ---

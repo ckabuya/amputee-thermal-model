@@ -34,6 +34,11 @@ class BenchmarkProfile:
     # Uniform nodal temperature used to initialize the benchmark simulation (°C).
     # Set from the measured rest-start skin temperature when available.
     initial_temp_c: float = 32.5
+    # How the simulation starts (v0.2.0 P1.3): "uniform" uses initial_temp_c for
+    # every node; "donning" starts from the bare-limb steady state with liner and
+    # socket at ambient (the experiment began by donning the prosthesis);
+    # "steady_state" starts in equilibrium with the prosthesis on.
+    initial_state: str = "uniform"
     # Protocol actually used in the experiment (v0.2.0). v0.1.x simulated every
     # benchmark with the 10 / 10 / 15 min default protocol.
     activity: ActivityProfile = field(default_factory=ActivityProfile.rest_walk_rest)
@@ -78,6 +83,11 @@ MATHUR_10C_SUBJECT1 = BenchmarkProfile(
         "skin_rest_end": 29.0,
     },
     initial_temp_c=28.0,
+    # v0.2.0 P1.3: the pre-protocol history is undocumented, so start in
+    # equilibrium with the prosthesis on. The measured t0 is then a prediction,
+    # not an input (model: 28.18 °C). initial_temp_c is kept for the
+    # explicit uniform-start override (v0.1 behaviour).
+    initial_state="steady_state",
     provenance=(
         "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
         "source (digitized figure, table or estimate) and the protocol timing are "
@@ -113,6 +123,11 @@ MATHUR_25C_SUBJECT1 = BenchmarkProfile(
         "skin_rest_end": 33.5,
     },
     initial_temp_c=32.5,
+    # v0.2.0 P1.3: the pre-protocol history is undocumented, so start in
+    # equilibrium with the prosthesis on. The measured t0 is then a prediction,
+    # not an input (model: 32.53 °C). initial_temp_c is kept for the
+    # explicit uniform-start override (v0.1 behaviour).
+    initial_state="steady_state",
     provenance=(
         "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
         "source (digitized figure, table or estimate) and the protocol timing are "
@@ -159,9 +174,11 @@ KLUTE_2014_BASELINE = BenchmarkProfile(
         "skin_walk_end": 34.1,
         "skin_final_rest_end": 33.2,
     },
-    # Start-of-protocol skin temperature was not reported; the measured value at
-    # the end of the 60-min initial rest is used as a uniform starting value.
+    # Subjects donned the prosthesis at the start of the 60-min seated rest, so
+    # the simulation starts from the donning state (v0.2.0 P1.3). initial_temp_c
+    # is kept only for the explicit uniform-start override (v0.1 behaviour).
     initial_temp_c=31.0,
+    initial_state="donning",
     activity=ActivityProfile(
         times_min=np.array([0.0, 60.0, 90.0, 150.0]),
         activities=np.array([0.0, 1.0, 0.0, 0.0]),

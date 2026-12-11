@@ -192,7 +192,12 @@ class TestFeatureExtractor:
 
         assert features.max_hotspot_diff_c > 0
         assert features.mean_hotspot_diff_c > 0
-        assert features.hotspot_diff_walk_change > 0
+        # v0.2.0 P1.3: the run starts in steady state, so a constant hotspot
+        # source is already fully expressed at walk onset. v0.1 asserted that the
+        # difference grew during the walk; that growth was the uniform-start
+        # transient, not a response to walking.
+        assert features.hotspot_diff_10m_c > 0
+        assert abs(features.hotspot_diff_walk_change) < 0.5 * features.hotspot_diff_10m_c
 
     def test_extract_batch(self):
         geom = Geometry()

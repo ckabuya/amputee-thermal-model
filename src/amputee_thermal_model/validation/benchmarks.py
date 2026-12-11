@@ -47,8 +47,11 @@ def simulate_benchmark(
     Args:
         benchmark_name: Registered benchmark identifier.
         params_override: ThermalParameters fields to override for this run.
-        initial_temp: Uniform initial nodal temperature in °C. If omitted, the
-            benchmark's measured rest-start temperature is used.
+        initial_temp: Uniform initial nodal temperature in °C. If given, it
+            forces a uniform start. If omitted, the benchmark's own
+            ``initial_state`` is used (v0.2.0 P1.3).
+
+    Returns the skin-liner interface temperature (the sensor location).
     """
     benchmark = get_benchmark(benchmark_name)
     original = benchmark.subject
@@ -65,12 +68,19 @@ def simulate_benchmark(
         for key, value in params_override.items():
             setattr(spec.params, key, value)
 
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
+    # v0.2.0 P1.3: an explicit initial_temp forces a uniform start (v0.1
+    # behaviour); otherwise the benchmark's own initial state is used.
+    if initial_temp is not None:
+        initial_state = "uniform"
+    else:
+        initial_state = benchmark.initial_state
+        if initial_state == "uniform":
+            initial_temp = benchmark.initial_temp_c
     # Simulate the benchmark's own protocol, sampled every 10 s.
     duration_s = benchmark.duration_min * 60.0
     sim = ThermalSimulator(
         initial_temp=initial_temp,
+        initial_state=initial_state,
         activity=benchmark.activity,
         t_span=(0.0, duration_s),
         t_eval=np.linspace(0.0, duration_s, int(round(duration_s / 10.0)) + 1),
@@ -78,7 +88,9 @@ def simulate_benchmark(
     )
     result = sim.simulate(spec)
 
-    return result.time_min, result.T_skin_intact, benchmark.target_temperatures
+    # v0.2.0 P1.3: compare at the skin-liner interface, which is where the
+    # published in-socket sensors sit (v0.1 compared the skin-layer mean).
+    return result.time_min, result.T_interface_intact, benchmark.target_temperatures
 
 
 def walk_window_min(activity) -> tuple[float, float] | None:
@@ -132,11 +144,14 @@ def compare_to_benchmark(
     imposed initial temperature; it is not an additive error component.
     """
     benchmark = get_benchmark(benchmark_name)
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
     time_min, T_skin, targets = simulate_benchmark(
         benchmark_name, params_override, initial_temp=initial_temp
     )
+    if initial_temp is None:
+        # Report the simulated starting interface temperature for non-uniform starts.
+        initial_temp = (
+            benchmark.initial_temp_c if benchmark.initial_state == "uniform" else float(T_skin[0])
+        )
     simulated = extract_key_temperatures(
         time_min, T_skin, benchmark.target_times_min, benchmark.activity
     )
@@ -183,13 +198,11 @@ def fit_to_benchmark(
     """Fit thermal parameters with a fixed, explicit initial condition.
 
     ``initial_temp`` is a simulation input, not a fitted physiological parameter.
-    If omitted, the benchmark's measured rest-start temperature is used. The
+    If omitted, the benchmark's own initial state is used. The
     measured initial point remains in ``final_rmse`` for continuity; an RMSE
     excluding that non-independent point is also reported.
     """
     benchmark = get_benchmark(benchmark_name)
-    if initial_temp is None:
-        initial_temp = benchmark.initial_temp_c
     target_dict = benchmark.target_temperatures
 
     def objective(params):
@@ -225,7 +238,7 @@ def fit_to_benchmark(
         "final_rmse": result.fun,
         "rmse_excluding_initial_c": comparison.rmse_excluding_initial_c,
         "initial_condition_rmse_floor_c": comparison.initial_condition_rmse_floor_c,
-        "initial_temp_c": float(initial_temp),
+        "initial_temp_c": comparison.initial_temp_c,
         "n_iterations": result.nit,
     }
 

@@ -49,6 +49,13 @@ def walk_metrics(t_ambient: float) -> dict:
         "rest_drift_0_10": float(s[_idx(t, 10)] - s[0]),
         "muscle_20": float(r.T_muscle[_idx(t, 20)]),
         "socket_10": float(r.T_socket[_idx(t, 10)]),
+        # v0.2.0 P1.3: default start is steady state; interface = sensor reading.
+        "initial_state": r.initial_state,
+        "iface_walk_rise": (
+            float(r.T_interface_intact[_idx(t, 20)] - r.T_interface_intact[_idx(t, 10)])
+            if r.T_interface_intact is not None
+            else None
+        ),
     }
 
 

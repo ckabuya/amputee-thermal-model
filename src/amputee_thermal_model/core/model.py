@@ -35,15 +35,19 @@ class ThermalSimulator:
         activity: ActivityProfile = DEFAULT_ACTIVITY,
         t_span: tuple[float, float] = (0, 35 * 60),
         t_eval: np.ndarray | None = None,
-        initial_temp: float = 32.5,
+        initial_temp: float | None = None,
         has_localized: bool = True,
         show_progress: bool = True,
+        initial_state: str | None = None,
         rtol: float | None = None,
         atol: float | None = None,
         max_step: float | None = None,
     ):
         """
         Args:
+            initial_temp, initial_state: see ``simulate_subject``. Default since
+                v0.2.0 (P1.3): resting steady state with the prosthesis on
+                (v0.1.x: every node at 32.5 °C).
             rtol, atol, max_step: Solver settings. When given, they override the
                 values in each subject's ``ThermalParameters`` (on a copy). When
                 None (default), the parameter values are used. v0.1.x accepted
@@ -53,6 +57,7 @@ class ThermalSimulator:
         self.t_span = t_span
         self.t_eval = t_eval
         self.initial_temp = initial_temp
+        self.initial_state = initial_state
         self.has_localized = has_localized
         self.show_progress = show_progress
         self.rtol = rtol
@@ -83,6 +88,7 @@ class ThermalSimulator:
             t_eval=self.t_eval,
             initial_temp=self.initial_temp,
             has_localized=self.has_localized,
+            initial_state=self.initial_state,
         )
 
     def simulate_cohort(
