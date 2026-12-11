@@ -13,6 +13,7 @@ import pandas as pd
 from flask import Flask, jsonify, request, send_file
 from jsonschema import ValidationError, validate
 
+from .. import __version__
 from ..core.model import SubjectSpec, create_default_simulator
 from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
 from ..data.features import LINER_ONLY_FEATURES, SENSOR_ONLY_FEATURES, get_feature_set
@@ -117,7 +118,7 @@ def validate_json(data: dict, schema: dict):
 @app.route("/health", methods=["GET"])
 def health():
     """Health check endpoint."""
-    return jsonify({"status": "ok", "version": "0.1.0"})
+    return jsonify({"status": "ok", "version": __version__})
 
 
 @app.route("/api/liners", methods=["GET"])

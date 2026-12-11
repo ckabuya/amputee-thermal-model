@@ -163,34 +163,19 @@ DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
 
 ### 3.2 Klute et al. (2014)
 
-**Reference**: "Residual limb skin temperature and heat flux during prosthetic socket use"
-J Rehabil Res Dev, 2014
+**Reference**: Klute, Huff & Ledoux (2014). Does activity affect residual limb skin temperatures? *Clin Orthop Relat Res* 472, 3062–3067. https://doi.org/10.1007/s11999-014-3741-4
 
-**Finding**: ~3.1°C skin temperature rise during walking at ~23°C ambient with incomplete recovery during rest.
+**Finding**: 60 min rest, 30 min treadmill walk, 60 min rest at about 23 °C (n = 9). Skin was 31.0 ± 1.5 °C at the end of rest, rose by +3.1 °C (95 % CI 2.4–3.8) after 30 min walking, and fell by −0.9 °C in the final rest.
 
-**Model Match**: Achievable with q_walk_muscle_vol ≈ 3000 W/m³, h_base ≈ 7 W/m²·K.
+**Model match (v0.2.0)**: the model gives +1.9 °C (interface, donning start), below the CI. This is a strict expected failure and gap G1 in [limitations.md §6](limitations.md). The value is in `docs/changes/metrics/release_v0.2.0/`.
 
-### 3.3 Segal & Klute (2016)
-
-**Reference**: Cold-weather exertion study
-**Finding**: ~3.9°C rise during cold-weather activity.
-
-**Model Match**: Higher q_walk_muscle_vol and lower T_ambient produce larger ΔT.
+(v0.1.x also listed a "Segal & Klute (2016)" cold-weather study. It could not be verified and was removed; see [references.md](references.md).)
 
 ## 4. Cross-Model Comparison
 
-### 4.1 Lumped vs. Finite Element
+### 4.1 Lumped model vs. 1-D radial finite-volume reference (done, v0.2.0 P2.3)
 
-**Planned**: Compare 4-node lumped model against 1D radial FE model (FEniCS/FEAP) and 3D FE model (COMSOL/ANSYS) for:
-- Transient response to step change in metabolic heat
-- Spatial temperature distribution in liner/socket
-- Effect of localized heat source (hotspot)
-
-**Expected**: Lumped model captures average temperatures well; spatial gradients require FE. These comparisons are future work and are not required for a `v0.1.0` software release.
-
-### 4.2 Multi-Ring Radial Discretization
-
-Intermediate validation: Compare 4-node model against 20-ring radial discretization of same geometry.
+`validation.reference_fd` resolves every layer radially with the same physics (see §1.5a). The lumped model agrees within 0.03 °C on the walking observables and within 0.17 °C after the first 10 min. A 3-D finite-element comparison (bone, proximal-distal gradients) remains future work.
 
 ## 5. ML Pipeline Validation
 

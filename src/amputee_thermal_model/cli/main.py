@@ -12,6 +12,7 @@ from pathlib import Path
 import click
 import pandas as pd
 
+from .. import __version__
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import ModelConfig, ThermalClassifier, compare_models
@@ -20,7 +21,7 @@ from ..validation.tests import VALIDATION_CHECK_NAMES, run_all_validations
 
 
 @click.group()
-@click.version_option(version="0.1.0")
+@click.version_option(version=__version__)
 def cli():
     """Amputee Thermal Model - Physics-based residual limb temperature simulation."""
     pass

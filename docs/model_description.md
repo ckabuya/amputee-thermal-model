@@ -178,8 +178,8 @@ Pathology-specific modifications:
 |-------|-----------|-----------|--------------|--------|
 | Muscle | 0.50 | 1060 | 3600 | IT'IS / Pennes |
 | Skin | 0.42 | 1100 | 3500 | Bioheat literature |
-| Silicone liner | 0.16 | 1120 | 1350 | Klute et al. 2007 |
-| PU gel liner | 0.14 | 1080 | 1450 | Klute et al. 2007 |
+| Silicone liner | 0.16 | 1120 | 1350 | Within the 0.085–0.266 W/m·K liner range of Klute et al. 2007 (doi:10.1080/03093640601042554) |
+| PU gel liner | 0.14 | 1080 | 1450 | As above |
 | TPE liner | 0.18 | 960 | 1600 | Composite data |
 | Foam/fabric | 0.085 | 350 | 1300 | Pelite data |
 | Socket (CF) | 0.15 | 1500 | 1200 | Composite data |

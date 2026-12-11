@@ -5,7 +5,11 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Detailed reasoning and before/after
 evidence for each entry are in [docs/changes/](docs/changes/).
 
-## [Unreleased] (v0.2.0 physics revision)
+## [0.2.0] - 2026-12-11 (physics revision)
+
+Every number quoted for this release is regenerated from one pinned commit by
+`scripts/reproduce_release.py`; outputs and the commit hash are in
+`docs/changes/metrics/release_v0.2.0/` (P2.5).
 
 ### Changed
 - **Activity profiles are step functions by default** (P0.1). A rest-walk-rest
