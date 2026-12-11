@@ -18,7 +18,7 @@ Each milestone ends with a release whose numbers are regenerated from a pinned c
 
 | Item | Why | Done when |
 |---|---|---|
-| Zenodo DOI for v0.2.0; DOI badge and `doi:` in `CITATION.cff` | Citable, archived release | DOI resolves; JOSS prerequisites met |
+| ~~Zenodo DOI for v0.2.0; DOI badge and `doi:` in `CITATION.cff`~~ Done: [10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431) | Citable, archived release | DOI resolves; JOSS prerequisites met |
 | Fix demo 03 panels (placeholder noise panel, mislabelled feature panel) | Flagged in the P2.5 release run | The figure shows the real sensor model and feature names |
 | `train_and_evaluate` and `generate_virtual_cohort` print their metrics | The release run could not check them | Release logs contain the numbers |
 | Per-session sensor zeroing (pre-donning baseline) and offset-cancelling features (left–right difference, rate of change) | Per-session offset is the largest sensor error source in the P2.4 ablation | Ablation row E added; strict xfail `cv_beats_permutation` revisited honestly |
