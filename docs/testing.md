@@ -46,8 +46,11 @@ tracked as pending can be exempted explicitly, e.g.
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
 | `test_ml.py` | All | Model factory, grouped CV, subject-aware permutation baseline, classifier persistence, hierarchical classifier |
 | `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor; Klute profile matches the published protocol, each benchmark simulates its own protocol, unverified targets flagged (P0.5); Klute donning start with uniform override, Mathur steady state predicts t0 (P1.3) |
-| `test_validation.py` | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
-| | Others | Each of the 9 `amputee-thermal validate` checks passes (except pending checks listed below) |
+| `test_analysis.py` (P1.5) | All | Single-node RC closed form; network matrix is a symmetric, grounded conductance Laplacian (6- and 4-node); exact isolated solution conserves energy and relaxes to the capacity-weighted mean; network time constants; dimensionless groups (Fo, Bi, Pf) and their scaling with bout length |
+| `test_validation.py` | `TestSolverConvergence`, `TestEnergyConservation`, `TestLinearNetworkAnalytic` (rewritten in P1.5) | RK45 vs tight RK45 / Radau / LSODA on standard and doffing protocols; isolated network from a 15 °C spread (energy drift, final equilibrium, exact solution); **energy budget with all sources and doffing**; **model vs exact RC-network solution (6/4-node)** |
+| | `TestCheckNaming` (P1.5) | No `test_*` functions in `validation.tests` (nothing collected by pytest); deprecated `test_*` aliases warn and resolve |
+| | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
+| | Others | Each of the 11 `amputee-thermal validate` checks passes (except pending checks listed below) |
 
 ## Expected failures (tracked, not hidden)
 
@@ -57,14 +60,17 @@ tracked as pending can be exempted explicitly, e.g.
 | `test_solver.py::TestDoffingP14::test_bare_limb_surface_matches_ghoseiri_2021` | strict xfail | Bare residual limb at 23 °C measured 27.7 ± 0.8 °C (Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070); the model gives 30.6 °C (resting tissue too warm, same direction as Klute rest end) | P2.1 calibration of resting perfusion; remove the marker when it passes (strict) |
 | `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 until P1.2; since P1.2 it passes (p = 0.025, XPASS) but partly because healthy hotspots are exactly zero with noise-free sensors | P2.4 (sensor noise, overlapping priors), then remove the marker |
 
-Resolved (P1.1): `validation.tests.test_rh_effect_on_evaporation` is now strict with a minimum effect size (it used to pass with identical outputs at every RH).
+Resolved (P1.5): the three "known weaknesses" previously listed here.
+- The isolated energy check now starts from a 15 °C spread, and an energy-budget check with every source on was added.
+- Solver convergence is cross-checked against Radau and LSODA, and an exact RC-network check was added.
+- The validation functions are renamed `check_*`, so pytest no longer collects them and the PytestReturnNotNoneWarning is gone.
+
+Resolved (P1.1): `validation.tests.check_rh_effect_on_evaporation` (then `test_rh_effect_on_evaporation`) is now strict with a minimum effect size (it used to pass with identical outputs at every RH).
 
 Resolved: `test_data.py::TestFeatureExtractor::test_skin_warms_during_walk` was a strict xfail after P0.2 (skin cooled during walking). It passes since P0.5 (exercise hyperemia) and the marker was removed.
 
 ## Known weaknesses (scheduled fixes)
 
-| Test | Weakness | Fix |
+| Area | Weakness | Fix |
 |---|---|---|
-| `validation.tests.test_isolated_energy_conservation` | Uniform initial temperatures with no sources, so nothing changes and the result is exactly 0: trivially true | P1.5: non-uniform initial temperatures and a full energy-budget test with sources |
-| `validation.tests.test_solver_convergence` | Compares RK45 with RK45 only | P1.5: stiff-solver and analytical cross-checks |
-| `validation.tests.*` collected by pytest | Functions named `test_*` in the package are imported into `tests/test_validation.py` and collected; they return values (PytestReturnNotNoneWarning) | P1.5: rename to `check_*` |
+| Lumped layers | One node per layer. The liner (Bi ≈ 0.37, Fo ≈ 1.8 per bout) and the muscle boundary layer below the skin are not resolved ([mathematics.md](mathematics.md#dimensionless-groups-v020-p15)) | P2.3: 1-D radial finite-difference reference to quantify the error |

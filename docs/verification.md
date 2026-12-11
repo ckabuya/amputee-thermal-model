@@ -6,53 +6,65 @@ This document describes the validation framework for the amputee thermal model, 
 
 ## 1. Numerical Verification
 
-### 1.1 Solver Convergence
+Rewritten in v0.2.0 P1.5. The functions are `check_*` in `validation/tests.py` (formerly `test_*`; the old names are deprecated aliases). All values below come from the current code; run `amputee-thermal validate` to reproduce them.
 
-**Test**: Compare solutions at standard vs. tight tolerances.
+> **Correction.** Earlier versions of this page said the energy check started from a 7 °C spread, which equalised to 1.68 °C over 600 s. The v0.1 check actually started every node at a uniform 32.5 °C. Nothing could change, so its result of exactly 0 was trivially true, and those numbers did not come from it.
 
-| Setting | rtol | atol | max_step |
-|---------|------|------|----------|
-| Standard | 1e-6 | 1e-8 | 30 s |
-| Tight | 1e-10 | 1e-12 | 10 s |
+### 1.1 Solver convergence and stiff cross-check (`check_solver_convergence`)
 
-**Result**: Maximum temperature difference across all nodes < 0.01°C (typically ~0.0035°C).
+Compares the default run (RK45, rtol 1e-6, atol 1e-8, max_step 30 s) with three alternatives:
+- tight-tolerance RK45 (1e-10 / 1e-12, max_step 10 s);
+- **Radau** (implicit Runge–Kutta);
+- **LSODA** (adaptive Adams/BDF).
 
-**Code**: `test_solver_convergence()` in `validation/tests.py`
+Each comparison runs on two protocols, the standard 35-min rest–walk–rest and a walk–doff–walk protocol with a topology change (P1.4), and covers all six nodes.
 
-```python
-def test_solver_convergence():
-    # Standard tolerances
-    sim_std = ThermalSimulator(rtol=1e-6, atol=1e-8, max_step=30.0)
-    result_std = sim_std.simulate(spec)
-    
-    # Tight tolerances
-    sim_tight = ThermalSimulator(rtol=1e-10, atol=1e-12, max_step=10.0)
-    result_tight = sim_tight.simulate(spec)
-    
-    max_diff = np.max(np.abs(result_std.T_skin_intact - result_tight.T_skin_intact))
-    assert max_diff < 0.01  # °C
-```
+| Comparison with default RK45 | Standard protocol | Doffing protocol |
+|---|---|---|
+| RK45, tight tolerance | 4.1e-6 °C | 8.7e-6 °C |
+| Radau | 4.1e-6 °C | 8.7e-6 °C |
+| LSODA | 4.1e-6 °C | 8.7e-6 °C |
 
-### 1.2 Energy Conservation
+Pass criterion: < 0.01 °C. An implicit and an explicit method agree, so the solution is not an artefact of the integrator. The network is only mildly stiff: its conduction-only time constants run from 86 s to 4.0 h, a ratio of 169 (`network_time_constants`).
 
-**Test**: Simulate isolated system (all heat sources/sinks disabled) and verify total internal energy conservation.
+### 1.2 Isolated energy conservation (`check_isolated_energy_conservation`)
 
-**Conditions**:
-- Q_gen = 0 (no metabolic heat)
-- Q_perf = 0 (no perfusion)
-- Q_amb = 0 (no ambient exchange)
-- Q_evap = 0 (no evaporation)
-- Initial temperature gradient: 7°C spread across nodes
+Every source and sink is switched off. The nodes start **non-uniform**, at 37, 34, 36, 28, 30 and 22 °C (a 15 °C spread), and the run lasts 48 h. Three properties are checked:
 
-**Result**: 
-- Relative energy change: < 1e-12 (machine precision)
-- Temperature spread reduces from 7.0°C to 1.68°C over 600s (conduction equalization)
+| Property | Result | Criterion |
+|---|---|---|
+| Drift of E = Σ CᵢTᵢ, relative to the energy conduction redistributes | 1.5e-14 | < 1e-6 |
+| Final deviation from the capacity-weighted mean T̄ = ΣCᵢTᵢ₀/ΣCᵢ (34.50 °C) | 1.5e-9 °C | < 1e-3 °C |
+| Maximum deviation from the exact matrix-exponential solution | 6.9e-9 °C | < 1e-4 °C |
 
-**Code**: `test_isolated_energy_conservation()` in `validation/tests.py`
+### 1.3 Energy budget with all sources on (`check_energy_budget`)
 
-### 1.3 Time Step Independence
+Protocol: walk, doff, walk at 30 °C with a vapour-permeable seal (0.05). Metabolism, hyperemic perfusion, sweating, net evaporation (up to 12.9 W while doffed), ambient loss and the doffing topology change are all active.
 
-Verified that max_step = 30s produces equivalent results to max_step = 10s (difference < 0.01°C).
+| Quantity | Value |
+|---|---|
+| Change in stored energy ΔE | −2133.0 J |
+| Integrated net heat ∫(Q_met + Q_perf − Q_evap − Q_amb) dt | −2136.0 J |
+| Mismatch as a fraction of throughput ∫\|net\| dt | **6.6e-4** (criterion < 2e-3) |
+
+The residual comes from trapezoidal quadrature at 0.5 s across the doffing discontinuities. The instantaneous identity Σ Cᵢ dTᵢ/dt = Q_met + Q_perf − Q_evap − Q_amb holds to 1e-9 in both topologies (pytest).
+
+### 1.4 Exact RC-network solution (`check_linear_network_analytic`)
+
+With metabolism, perfusion, evaporation and radiation switched off, the model is the linear network C dT/dt = −K T + b. `validation.analysis.linear_network` assembles K **independently of the ODE code**, from the conductances alone. The exact solution is T(t) = T_ss + expm(−C⁻¹K t)(T₀ − T_ss).
+
+Setup: the full `simulate_subject` pipeline cools a limb from a uniform 34 °C at 20 °C ambient for 2 h. The localized zone differs from the intact zone (k_skin_loc = 0.30, dressing layer 0.02 m²K/W).
+
+| Model | Maximum error vs exact solution |
+|---|---|
+| 6-node | 7.1e-8 °C |
+| 4-node | 7.0e-8 °C |
+
+Criterion: < 1e-4 °C. Together with 1.2, this verifies the assembly of the right-hand side, the network topology and the integrator against a closed-form reference.
+
+### 1.5 Dimensionless groups (`validation.analysis.dimensionless_groups`)
+
+The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.md](mathematics.md#dimensionless-groups-v020-p15) and in every metrics snapshot. They are diagnostics for the lumped-node approximation; P2.3 quantifies the lumping error against a 1-D finite-difference model.
 
 ## 2. Physical Boundary Checks
 
@@ -64,7 +76,7 @@ Verified that max_step = 30s produces equivalent results to max_step = 10s (diff
 
 **Result**: Strictly monotonic increase in both skin and socket final temperatures.
 
-**Code**: `test_ambient_monotonicity()`
+**Code**: `check_ambient_monotonicity()`
 
 ### 2.2 Humidity Effect on Evaporation
 
@@ -74,7 +86,7 @@ Verified that max_step = 30s produces equivalent results to max_step = 10s (diff
 
 **Result**: Skin maximum temperature increases monotonically with RH.
 
-**Code**: `test_rh_effect_on_evaporation()`
+**Code**: `check_rh_effect_on_evaporation()`
 
 ### 2.3 Thermal Resistance Effect
 
@@ -84,9 +96,11 @@ Verified that max_step = 30s produces equivalent results to max_step = 10s (diff
 
 **Result**: Thicker liner shows smaller temperature drop (slower cooling).
 
-**Code**: `test_thermal_resistance_slows_transients()`
+**Code**: `check_thermal_resistance_slows_transients()`
 
 ### 2.4 Activity Response
+
+> The numbers in this subsection predate v0.2.0 and are no longer produced by the code; for current values see the metrics snapshots in [changes/metrics/](changes/metrics/). P2.5 regenerates every published number.
 
 **Test**: Walking activity → increased metabolic heat → temperature rise.
 
@@ -177,7 +191,7 @@ Intermediate validation: Compare 4-node model against 20-ring radial discretizat
 - Permuted labels: 24±3% accuracy
 - Margin: >40 percentage points
 
-**Code**: `test_group_cv_beats_permutation()`
+**Code**: `check_group_cv_beats_permutation()`
 
 ### 5.3 Domain Shift Tests
 
@@ -231,7 +245,7 @@ Overall: 91% accuracy with perfect localized detection.
 
 **Test**: Verify all generated time-series and feature tables contain no NaN or Inf values.
 
-**Code**: `test_no_nan_inf_in_timeseries()`
+**Code**: `check_no_nan_inf_in_timeseries()`
 
 ### 6.2 Feature Table Integrity
 

@@ -24,6 +24,7 @@ from amputee_thermal_model.core.parameters import (
 )
 from amputee_thermal_model.core.solver import compute_conductances, simulate_subject
 from amputee_thermal_model.subjects.generator import VirtualSubjectGenerator
+from amputee_thermal_model.validation.analysis import dimensionless_groups
 from amputee_thermal_model.validation.benchmarks import compare_to_benchmark
 
 warnings.filterwarnings("ignore")
@@ -170,6 +171,7 @@ def main() -> None:
         "walk_10C": walk_metrics(10.0),
         "benchmarks": benchmark_metrics(),
         "doffing": doffing_metrics(),
+        "dimensionless": dimensionless_groups(),
         "cohort": cohort_metrics(),
     }
     text = json.dumps(metrics, indent=2)

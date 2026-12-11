@@ -70,6 +70,17 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
   Doffing protocols now run in 0.06 s; the v0.1 1e10 W/K model hung for more than 120 s with RK45. New: `SimulationResult.doffed`, `ThermalParameters.solver_method` (`solve_ivp` method), and `doffing_model="legacy"` (v0.1, automatically integrated with LSODA). New comparison: the bare-limb skin surface is 30.6 °C against 27.7 ± 0.8 °C measured (Ghoseiri et al. 2021), tracked as a strict xfail.
   ([details](docs/changes/v0.2.0_physics_revision.md#p14-doffing-as-a-topology-change))
+- **Non-trivial numerical verification** (P1.5).
+  - Validation functions are renamed `test_*` → `check_*`. The old names are deprecated aliases. pytest no longer collects them, and the PytestReturnNotNoneWarning is gone.
+  - The isolated energy check starts from a 15 °C spread instead of uniform temperatures, under which it was trivially true. It now checks energy drift (1.5e-14), relaxation to the capacity-weighted mean, and agreement with the exact solution.
+  - New checks:
+    - `energy_budget`: every source on, with doffing; closes to 6.6e-4 of throughput.
+    - `linear_network_analytic`: the model against the exact `expm` solution of an independently assembled RC network, to 7e-8 °C.
+  - `solver_convergence` cross-checks against Radau and LSODA, both within 1e-5 °C.
+  - New `validation.analysis`: `linear_network`, `analytic_linear_response`, `network_time_constants`, `dimensionless_groups` (Fourier, Biot, perfusion numbers). These flag the liner (Bi ≈ 0.37) as the main lumping concern for P2.3.
+  - `amputee-thermal validate` now runs 11 checks.
+  - Corrected `docs/verification.md`, which reported results the old energy check never produced.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p15-non-trivial-numerical-verification))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

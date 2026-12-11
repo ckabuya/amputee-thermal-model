@@ -1,18 +1,32 @@
 """
-Validation tests for the thermal model.
+Validation checks for the thermal model.
 
 Includes numerical verification, physical boundary checks,
-and ML pipeline sanity tests.
+and ML pipeline sanity checks.
+
+v0.2.0 P1.5: the functions are named ``check_*``. As ``test_*`` they were
+collected by pytest when imported into a test module (and returned values,
+PytestReturnNotNoneWarning). The old names still work through a deprecation
+alias (module ``__getattr__``).
 """
 
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
 from ..core.model import SubjectSpec, ThermalSimulator
-from ..core.parameters import LINER_LIBRARY, Geometry, LinerSpec, ThermalParameters
-from ..core.solver import compute_conductances
+from ..core.parameters import (
+    DEFAULT_ACTIVITY,
+    LINER_LIBRARY,
+    MATERIAL_PROPERTIES,
+    ActivityProfile,
+    Geometry,
+    LinerSpec,
+    ThermalParameters,
+)
+from ..core.solver import compute_conductances, create_ode_system, simulate_subject
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import (
@@ -22,6 +36,7 @@ from ..ml.classifier import (
     permutation_baseline,
     prepare_data,
 )
+from .analysis import analytic_linear_response, linear_network
 
 
 @dataclass
@@ -34,145 +49,242 @@ class ValidationResult:
     message: str = ""
 
 
-def test_solver_convergence() -> ValidationResult:
-    """Test solver convergence with tight tolerances."""
-    # Create a standard subject
-    geometry = Geometry()
+# --- v0.2.0 P1.5: numerical verification checks -----------------------------
+
+_ISOLATED = {
+    "q_basal_muscle_vol": 0.0,
+    "q_walk_muscle_vol": 0.0,
+    "q_basal_skin_vol": 0.0,
+    "perfusion_muscle": 0.0,
+    "perfusion_skin": 0.0,
+    "h_base": 0.0,
+    "emissivity": 0.0,
+    "max_sweat_flux_w_m2": 0.0,
+    "liner_seal_factor": 0.0,
+    "t_ambient": 20.0,
+}
+# Linear network: as isolated, but with convective exchange to ambient.
+_LINEAR = {**_ISOLATED, "h_base": 8.0}
+
+
+def _node_matrix(result, has_localized: bool = True) -> np.ndarray:
+    if has_localized:
+        return np.vstack(
+            [
+                result.T_muscle,
+                result.T_skin_intact,
+                result.T_skin_localized,
+                result.T_liner_intact,
+                result.T_liner_localized,
+                result.T_socket,
+            ]
+        )
+    return np.vstack(
+        [result.T_muscle, result.T_skin_intact, result.T_liner_intact, result.T_socket]
+    )
+
+
+def check_solver_convergence() -> ValidationResult:
+    """Explicit vs stiff solvers and tolerance refinement (v0.2.0 P1.5).
+
+    v0.1.x compared RK45 with RK45 at tighter tolerance only. Now the default
+    RK45 run is compared with tight-tolerance RK45, Radau (implicit Runge-Kutta)
+    and LSODA (adaptive Adams/BDF), on the standard protocol and on a
+    walk-doff-walk protocol (topology change, P1.4). All nodes are compared.
+    """
     liner = LINER_LIBRARY["silicone_standard"]
-    params_std = ThermalParameters(rtol=1e-6, atol=1e-8, max_step=30.0)
-    geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
-    # r_socket_out is computed property
+    doff_act = ActivityProfile.socket_doffing(walk_min=10, doff_min=5, post_doff_min=10)
+    cases = {
+        "standard": (DEFAULT_ACTIVITY, {}, (0.0, 35 * 60.0)),
+        "doffing": (
+            doff_act,
+            {"doffing_active": True, "doffing_start_min": 10, "doffing_duration_min": 5},
+            (0.0, 25 * 60.0),
+        ),
+    }
+    variants = {
+        "rk45_tight": {"rtol": 1e-10, "atol": 1e-12, "max_step": 10.0},
+        "radau": {"solver_method": "Radau", "rtol": 1e-9, "atol": 1e-11},
+        "lsoda": {"solver_method": "LSODA", "rtol": 1e-9, "atol": 1e-11},
+    }
+    diffs: dict[str, float] = {}
 
-    spec_std = SubjectSpec(
-        subject_id="TEST_CONV",
-        condition="healthy",
-        geometry=geometry,
-        liner=liner,
-        params=params_std,
-    )
+    def run(act, extra, span, t_eval, **kw):
+        p = ThermalParameters(t_ambient=23.0, **extra, **kw)
+        r = simulate_subject(
+            "CONV", "healthy", Geometry(), liner, p, activity=act, t_span=span, t_eval=t_eval
+        )
+        return _node_matrix(r)
 
-    # Standard tolerances
-    sim_std = ThermalSimulator()
-    result_std = sim_std.simulate(spec_std)
-
-    # Tight tolerances
-    params_tight = ThermalParameters(rtol=1e-10, atol=1e-12, max_step=10.0)
-    spec_tight = SubjectSpec(
-        subject_id="TEST_CONV_TIGHT",
-        condition="healthy",
-        geometry=geometry,
-        liner=liner,
-        params=params_tight,
-    )
-    sim_tight = ThermalSimulator()
-    result_tight = sim_tight.simulate(spec_tight)
-
-    # Compare temperatures
-    max_diff = np.max(np.abs(result_std.T_skin_intact - result_tight.T_skin_intact))
-    max_diff_all = max(
-        np.max(np.abs(result_std.T_muscle - result_tight.T_muscle)),
-        np.max(np.abs(result_std.T_skin_intact - result_tight.T_skin_intact)),
-        np.max(np.abs(result_std.T_skin_localized - result_tight.T_skin_localized)),
-        np.max(np.abs(result_std.T_liner_intact - result_tight.T_liner_intact)),
-        np.max(np.abs(result_std.T_liner_localized - result_tight.T_liner_localized)),
-        np.max(np.abs(result_std.T_socket - result_tight.T_socket)),
-    )
-
-    passed = max_diff_all < 0.01  # 0.01°C threshold
-
+    for case, (act, extra, span) in cases.items():
+        t_eval = np.linspace(span[0], span[1], 101)
+        ref = run(act, extra, span, t_eval)
+        for name, kw in variants.items():
+            diffs[f"{case}_{name}"] = float(
+                np.max(np.abs(run(act, extra, span, t_eval, **kw) - ref))
+            )
+    max_diff = max(diffs.values())
+    passed = max_diff < 0.01
     return ValidationResult(
         name="solver_convergence",
         passed=passed,
-        details={
-            "max_temp_diff_c": float(max_diff_all),
-            "skin_max_diff_c": float(max_diff),
-            "threshold_c": 0.01,
-        },
-        message=f"Max temperature difference: {max_diff_all:.6f}°C ({'PASS' if passed else 'FAIL'})",
+        details={"max_temp_diff_c": max_diff, "threshold_c": 0.01, **diffs},
+        message=f"Max difference vs default RK45: {max_diff:.2e} °C ({'PASS' if passed else 'FAIL'})",
     )
 
 
-def test_isolated_energy_conservation() -> ValidationResult:
-    """Test energy conservation in isolated system (no sources/sinks)."""
-    geometry = Geometry()
+def check_isolated_energy_conservation() -> ValidationResult:
+    """Isolated network from NON-uniform temperatures (v0.2.0 P1.5).
+
+    With every source and sink off, conduction must (1) conserve
+    ``E = Σ C_i T_i`` and (2) relax every node to the capacity-weighted mean
+    ``T̄ = Σ C_i T_i0 / Σ C_i``, and (3) follow the exact matrix-exponential
+    solution throughout. v0.1.x started all nodes at 32.5 °C, so nothing moved
+    and the check was trivially true.
+    """
+    from scipy.integrate import solve_ivp
+
     liner = LINER_LIBRARY["silicone_standard"]
-    geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
-    # r_socket_out is computed property
-
-    # Parameters with ALL heat sources/sinks disabled
-    params = ThermalParameters(
-        q_basal_muscle_vol=0.0,
-        q_walk_muscle_vol=0.0,
-        q_basal_skin_vol=0.0,
-        perfusion_muscle=0.0,
-        perfusion_skin=0.0,
-        perfusion_scale=0.0,
-        t_ambient=20.0,
-        rh=0.0,
-        h_base=0.0,
-        emissivity=0.0,
-        sweat_onset_skin_c=100.0,  # Disable evaporation
-        max_sweat_flux_w_m2=0.0,
-        liner_seal_factor=0.0,
-    )
-
-    spec = SubjectSpec(
-        subject_id="TEST_ENERGY",
-        condition="healthy",
-        geometry=geometry,
-        liner=liner,
-        params=params,
-    )
-
-    # Run simulation with DIFFERENT initial temperatures for each node
-    # to verify conduction equalizes them
-    sim = ThermalSimulator(t_eval=np.linspace(0, 600, 100), initial_temp=32.5)
-
-    # We need to manually set initial conditions - modify the solver call
-    # For now, use the fact that the ODE should conserve energy even with uniform initial temps
-    # The key test is energy conservation (rel_change ~ 0)
-    result = sim.simulate(spec)
-
-    # Compute total internal energy at each time step
-    conductances = compute_conductances(geometry, liner, params)
-
-    C_m = conductances.C_muscle
-    C_si = conductances.C_skin_intact
-    C_sl = conductances.C_skin_loc
-    C_li = conductances.C_liner_intact
-    C_ll = conductances.C_liner_loc
-    C_k = conductances.C_socket
-
-    E_total = (
-        C_m * result.T_muscle
-        + C_si * result.T_skin_intact
-        + C_sl * result.T_skin_localized
-        + C_li * result.T_liner_intact
-        + C_ll * result.T_liner_localized
-        + C_k * result.T_socket
-    )
-
-    # Relative change in total energy
-    rel_change = (E_total[-1] - E_total[0]) / E_total[0]
-
-    # With uniform initial temps, temp spread is 0 and stays 0
-    # Energy should be conserved (rel_change ~ 0)
-    energy_conserved = abs(rel_change) < 1e-12
-
-    passed = energy_conserved
-
+    params = ThermalParameters(**_ISOLATED)
+    g = Geometry().with_liner(liner)
+    c = compute_conductances(g, liner, params)
+    ode = create_ode_system(c, liner, params, lambda _t: 0.0, True, geometry=g)
+    T0 = np.array([37.0, 34.0, 36.0, 28.0, 30.0, 22.0])
+    y0 = np.concatenate([T0, [0.0, 0.0, 0.0]])
+    t_end = 48 * 3600.0
+    times = np.linspace(0.0, t_end, 97)
+    sol = solve_ivp(ode, (0.0, t_end), y0, t_eval=times, method="RK45", rtol=1e-10, atol=1e-12)
+    C = ode.capacitances
+    E = C @ sol.y[:6]
+    scale = float(C @ np.abs(T0 - C @ T0 / C.sum()))  # energy that conduction redistributes
+    drift = float(np.max(np.abs(E - E[0])) / scale)
+    T_bar = float(C @ T0 / C.sum())
+    final_dev = float(np.max(np.abs(sol.y[:6, -1] - T_bar)))
+    C_lin, K, b = linear_network(c, liner, params, True)
+    exact = analytic_linear_response(C_lin, K, b, T0, times)
+    analytic_err = float(np.max(np.abs(sol.y[:6] - exact)))
+    passed = bool(sol.success and drift < 1e-6 and final_dev < 1e-3 and analytic_err < 1e-4)
     return ValidationResult(
         name="energy_conservation",
         passed=passed,
         details={
-            "relative_energy_change": float(rel_change),
-            "energy_conserved": energy_conserved,
+            "relative_energy_change": drift,
+            "initial_spread_c": float(T0.max() - T0.min()),
+            "equilibrium_c": T_bar,
+            "final_deviation_c": final_dev,
+            "max_error_vs_analytic_c": analytic_err,
+            "energy_conserved": drift < 1e-6,
         },
-        message=f"Relative energy change: {rel_change:.2e} ({'PASS' if passed else 'FAIL'})",
+        message=(
+            f"Energy drift {drift:.1e} of redistributed energy; final deviation from "
+            f"capacity-weighted mean {final_dev:.1e} °C; vs exact {analytic_err:.1e} °C "
+            f"({'PASS' if passed else 'FAIL'})"
+        ),
     )
 
 
-def test_ambient_monotonicity() -> ValidationResult:
+def check_energy_budget() -> ValidationResult:
+    """Integrated energy budget with every source and sink on (v0.2.0 P1.5).
+
+    Walk, doff, walk at 30 °C with a vapour-permeable seal, so metabolism,
+    hyperemic perfusion, sweating, net evaporation, ambient loss and the
+    doffing topology change are all active. Requires
+    ``ΔE = ∫ (Q_met + Q_perf − Q_evap − Q_amb) dt`` to within 0.2 % of the
+    heat throughput ``∫ |net| dt``.
+    """
+    from scipy.integrate import trapezoid
+
+    liner = LINER_LIBRARY["silicone_standard"]
+    act = ActivityProfile.socket_doffing(walk_min=10, doff_min=5, post_doff_min=10)
+    params = ThermalParameters(
+        t_ambient=30.0,
+        liner_seal_factor=0.05,
+        doffing_active=True,
+        doffing_start_min=10,
+        doffing_duration_min=5,
+    )
+    t_eval = np.linspace(0.0, 1500.0, 3001)  # 0.5 s
+    r = simulate_subject(
+        "BUDGET",
+        "healthy",
+        Geometry(),
+        liner,
+        params,
+        activity=act,
+        t_span=(0, 1500),
+        t_eval=t_eval,
+    )
+    g = Geometry().with_liner(liner)
+    c = compute_conductances(g, liner, params)
+    ode = create_ode_system(c, liner, params, act.activity_at, True, geometry=g)
+    Y = np.vstack([_node_matrix(r), r.M_film_intact, r.M_film_loc, r.perfusion_activity])
+    E = ode.capacitances @ Y[:6]
+    terms = [ode.heat_terms(t, Y[:, k]) for k, t in enumerate(r.time_sec)]
+    net = np.array(
+        [d["Q_metabolic"] + d["Q_perfusion"] - d["Q_evaporation"] - d["Q_ambient"] for d in terms]
+    )
+    evap = np.array([d["Q_evaporation"] for d in terms])
+    integral = float(trapezoid(net, r.time_sec))
+    throughput = float(trapezoid(np.abs(net), r.time_sec))
+    dE = float(E[-1] - E[0])
+    rel = abs(dE - integral) / throughput
+    passed = bool(rel < 2e-3 and np.max(evap) > 0)
+    return ValidationResult(
+        name="energy_budget",
+        passed=passed,
+        details={
+            "delta_energy_j": dE,
+            "integrated_net_heat_j": integral,
+            "throughput_j": throughput,
+            "relative_error": float(rel),
+            "max_evaporation_w": float(np.max(evap)),
+        },
+        message=f"Energy change vs integrated net heat: {rel:.1e} of throughput ({'PASS' if passed else 'FAIL'})",
+    )
+
+
+def check_linear_network_analytic() -> ValidationResult:
+    """Model vs exact RC-network solution (v0.2.0 P1.5).
+
+    With metabolism, perfusion, evaporation and radiation off, the model is
+    ``C dT/dt = -K T + b``. K is assembled independently from the conductances
+    (validation.analysis.linear_network) and the exact solution is
+    ``T_ss + expm(-C⁻¹K t)(T0 − T_ss)``. Runs the full ``simulate_subject``
+    pipeline (piecewise integration) for the 6- and 4-node models, cooling
+    from a uniform 34 °C at 20 °C ambient for 2 h, with a localized zone that
+    differs (k_skin_loc, dressing layer).
+    """
+    liner = LINER_LIBRARY["silicone_standard"]
+    act = ActivityProfile(times_min=np.array([0.0, 120.0]), activities=np.array([0.0, 0.0]))
+    t_eval = np.linspace(0.0, 7200.0, 49)
+    errors = {}
+    for has_loc in (True, False):
+        params = ThermalParameters(
+            **_LINEAR,
+            k_skin_loc=0.30 if has_loc else MATERIAL_PROPERTIES["skin"].k,
+            loc_gap_resistance=0.02 if has_loc else 0.0,
+        )
+        r = simulate_subject(
+            "RC", "healthy", Geometry(), liner, params, activity=act, t_span=(0, 7200),
+            t_eval=t_eval, initial_temp=34.0, has_localized=has_loc,
+        )  # fmt: skip
+        g = Geometry().with_liner(liner)
+        C, K, b = linear_network(compute_conductances(g, liner, params), liner, params, has_loc)
+        exact = analytic_linear_response(C, K, b, np.full(len(C), 34.0), t_eval)
+        errors["six_node" if has_loc else "four_node"] = float(
+            np.max(np.abs(_node_matrix(r, has_loc) - exact))
+        )
+    max_err = max(errors.values())
+    passed = max_err < 1e-4
+    return ValidationResult(
+        name="linear_network_analytic",
+        passed=passed,
+        details={"max_error_c": max_err, "threshold_c": 1e-4, **errors},
+        message=f"Max error vs exact solution: {max_err:.1e} °C ({'PASS' if passed else 'FAIL'})",
+    )
+
+
+def check_ambient_monotonicity() -> ValidationResult:
     """Test that higher ambient temperature leads to higher equilibrium temperatures."""
     geometry = Geometry()
     liner = LINER_LIBRARY["silicone_standard"]
@@ -217,7 +329,7 @@ def test_ambient_monotonicity() -> ValidationResult:
     )
 
 
-def test_rh_effect_on_evaporation() -> ValidationResult:
+def check_rh_effect_on_evaporation() -> ValidationResult:
     """Higher ambient RH reduces evaporative cooling through a vapour-permeable liner.
 
     v0.2.0 P1.1: strict monotonicity with a minimum effect size. v0.1.x used
@@ -269,7 +381,7 @@ def test_rh_effect_on_evaporation() -> ValidationResult:
     )
 
 
-def test_thermal_resistance_slows_transients() -> ValidationResult:
+def check_thermal_resistance_slows_transients() -> ValidationResult:
     """Test that higher thermal resistance slows temperature transients."""
     geometry = Geometry()
     liner = LINER_LIBRARY["silicone_standard"]
@@ -339,7 +451,7 @@ def test_thermal_resistance_slows_transients() -> ValidationResult:
     )
 
 
-def test_feature_table_integrity() -> ValidationResult:
+def check_feature_table_integrity() -> ValidationResult:
     """Test that generated feature table has expected structure."""
     # Generate small dataset
     config = DatasetConfig(
@@ -383,7 +495,7 @@ def test_feature_table_integrity() -> ValidationResult:
     )
 
 
-def test_group_cv_beats_permutation() -> ValidationResult:
+def check_group_cv_beats_permutation() -> ValidationResult:
     """Test that GroupKFold CV significantly beats permutation baseline."""
     # Generate dataset
     config = DatasetConfig(
@@ -438,7 +550,7 @@ def test_group_cv_beats_permutation() -> ValidationResult:
     )
 
 
-def test_unseen_climate_shift() -> ValidationResult:
+def check_unseen_climate_shift() -> ValidationResult:
     """Test generalization to unseen ambient temperature."""
     config = DatasetConfig(
         n_per_condition=4,
@@ -487,7 +599,7 @@ def test_unseen_climate_shift() -> ValidationResult:
     )
 
 
-def test_no_nan_inf_in_timeseries() -> ValidationResult:
+def check_no_nan_inf_in_timeseries() -> ValidationResult:
     """Test that time-series outputs contain no NaN or Inf."""
     config = DatasetConfig(
         n_per_condition=2,
@@ -521,6 +633,8 @@ def test_no_nan_inf_in_timeseries() -> ValidationResult:
 VALIDATION_CHECK_NAMES = (
     "solver_convergence",
     "energy_conservation",
+    "energy_budget",
+    "linear_network_analytic",
     "ambient_monotonicity",
     "rh_evaporation_effect",
     "thermal_resistance_transients",
@@ -534,28 +648,30 @@ VALIDATION_CHECK_NAMES = (
 def run_all_validations() -> dict[str, Any]:
     """Run all validation tests and return results."""
     tests = [
-        test_solver_convergence,
-        test_isolated_energy_conservation,
-        test_ambient_monotonicity,
-        test_rh_effect_on_evaporation,
-        test_thermal_resistance_slows_transients,
-        test_feature_table_integrity,
-        test_group_cv_beats_permutation,
-        test_unseen_climate_shift,
-        test_no_nan_inf_in_timeseries,
+        check_solver_convergence,
+        check_isolated_energy_conservation,
+        check_energy_budget,
+        check_linear_network_analytic,
+        check_ambient_monotonicity,
+        check_rh_effect_on_evaporation,
+        check_thermal_resistance_slows_transients,
+        check_feature_table_integrity,
+        check_group_cv_beats_permutation,
+        check_unseen_climate_shift,
+        check_no_nan_inf_in_timeseries,
     ]
 
     results = {}
-    for test_fn in tests:
+    for check_fn in tests:
         try:
-            result = test_fn()
+            result = check_fn()
             results[result.name] = {
                 "passed": result.passed,
                 "details": result.details,
                 "message": result.message,
             }
         except Exception as e:
-            results[test_fn.__name__] = {
+            results[check_fn.__name__] = {
                 "passed": False,
                 "details": {},
                 "message": f"Test failed with exception: {e}",
@@ -568,3 +684,13 @@ if __name__ == "__main__":
     results = run_all_validations()
     passed = sum(1 for r in results.values() if r["passed"])
     total = len(results)
+
+
+def __getattr__(name: str):
+    """Deprecated ``test_*`` aliases for the ``check_*`` functions (v0.2.0 P1.5)."""
+    if name.startswith("test_"):
+        target = "check_" + name[len("test_") :]
+        if target in globals():
+            warnings.warn(f"{name} is deprecated; use {target}", DeprecationWarning, stacklevel=2)
+            return globals()[target]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

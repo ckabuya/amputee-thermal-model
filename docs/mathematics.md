@@ -488,36 +488,48 @@ t_min = [0, 10, 15, 25]     # walk → doff → walk
 A     = [1,  0,  1,  1]     # walk 0-10, doffed rest 10-15, walk 15-25
 ```
 
-## Dimensionless Groups
+## Dimensionless Groups (v0.2.0 P1.5)
 
-For analysis, the following dimensionless numbers characterize the system:
+Computed by `validation.analysis.dimensionless_groups` for the default limb and silicone liner at 23 °C. Lengths are layer thicknesses; the muscle uses its radius. The values are also in every metrics snapshot (`dimensionless`).
 
-### Biot Number (Surface Convection vs Internal Conduction)
 ```
-Bi = h L_c / k
-L_c = V/A (characteristic length)
-```
-
-### Fourier Number (Transient Conduction)
-```
-Fo = α t / L_c²
-α = k/(ρ c_p) (thermal diffusivity)
+Fo  = α t_bout / L²                      (t_bout = 600 s walking bout)
+Bi  = R_layer / R_downstream             (layer's radial resistance vs. path from its outer face to ambient)
+Pf  = ω ρ_b c_b L² / k,   δ = sqrt(k / (ω ρ_b c_b))   (perfusion number, perfusion penetration depth)
 ```
 
-### Perfusion Number (Perfusion vs Conduction)
-```
-Pe = ω ρ_b c_p,b L_c² / k
-```
+| Layer | L (mm) | L²/α (s) | Fo (10-min bout) | Bi (layer) | Pf rest / walk | δ rest / walk (mm) |
+|---|---|---|---|---|---|---|
+| Muscle (radius) | 40 | 12 200 | 0.05 | 0.16 | 6.0 / 24 | 16 / 8 |
+| Skin | 5 | 230 | 2.6 | 0.10 | 0.09 | 17 |
+| Liner (silicone) | 6 | 340 | 1.8 | 0.37 | — | — |
+| Socket | 4 | 190 | 3.1 | 0.31 (surface Bi = 0.30) | — | — |
 
-These determine the relative importance of different heat transfer mechanisms and guide model simplification.
+The conduction network alone has time constants from 86 s to 4.0 h, a stiffness ratio of 169.
 
-## Energy Balance Verification
+What the numbers say about one node per layer:
+- **Skin:** Fo > 1 and Bi ≈ 0.1. Its internal profile is quasi-steady within a bout and nearly flat compared with the total drop, so lumping is adequate.
+- **Liner:** Fo ≈ 1.8 and Bi ≈ 0.37. The liner is the main insulator, and its internal profile is neither flat nor fully developed during a 10-min bout. The half-layer resistance split is a one-term approximation, so expect errors in transients on time scales of minutes. This is the largest lumping concern.
+- **Socket:** Bi ≈ 0.3, similar to the liner, but the socket matters less because the liner limits the heat flow.
+- **Muscle:** conduction cannot equilibrate it within a bout (Fo = 0.05). However, Pf ≫ 1 means blood exchange, not conduction, sets the tissue temperature everywhere except a boundary layer of depth δ (8–16 mm) below the skin. The lumped muscle node is a perfusion-dominated mean; how well it represents the sub-skin boundary layer is not known.
 
-For an isolated system (no sources/sinks, no ambient exchange):
+P2.3 quantifies these errors against a 1-D radial finite-difference reference.
+
+## Energy Balance Verification (v0.2.0 P0.5, P1.5)
+
+Internal conduction cancels in the sum over nodes, so
 ```
-d/dt Σ C_i T_i = 0
+Σ_i C_i dT_i/dt = Q_met + Q_perf − Q_evap − Q_amb
 ```
-Total internal energy is conserved. Numerically verified to machine precision (~1e-16 relative error).
+where `Q_amb` includes the exposed skin and liner faces while doffed (P1.4). `ode_system.heat_terms` returns each term.
+
+Verified by:
+- the instantaneous identity, to 1e-9, worn and doffed, 6- and 4-node (pytest);
+- the integrated budget with every source on, to 6.6e-4 of throughput (`check_energy_budget`);
+- an isolated network from a 15 °C spread: energy drift 1.5e-14, relaxation to the capacity-weighted mean, and agreement with the exact solution (`check_isolated_energy_conservation`);
+- the exact linear RC-network solution, to 7e-8 °C (`check_linear_network_analytic`).
+
+See [verification.md](verification.md).
 
 ## Sensitivity Analysis
 

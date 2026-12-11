@@ -3,16 +3,18 @@
 import pytest
 
 from amputee_thermal_model.validation import (
+    check_ambient_monotonicity,
+    check_energy_budget,
+    check_linear_network_analytic,
+    check_feature_table_integrity,
+    check_group_cv_beats_permutation,
+    check_isolated_energy_conservation,
+    check_no_nan_inf_in_timeseries,
+    check_rh_effect_on_evaporation,
+    check_solver_convergence,
+    check_thermal_resistance_slows_transients,
+    check_unseen_climate_shift,
     run_all_validations,
-    test_ambient_monotonicity,
-    test_feature_table_integrity,
-    test_group_cv_beats_permutation,
-    test_isolated_energy_conservation,
-    test_no_nan_inf_in_timeseries,
-    test_rh_effect_on_evaporation,
-    test_solver_convergence,
-    test_thermal_resistance_slows_transients,
-    test_unseen_climate_shift,
 )
 from amputee_thermal_model.validation.tests import ValidationResult
 
@@ -37,31 +39,77 @@ class TestSolverConvergence:
     """Tests for solver convergence validation."""
 
     def test_solver_convergence_passes(self):
-        result = test_solver_convergence()
+        result = check_solver_convergence()
         assert isinstance(result, ValidationResult)
         assert result.name == "solver_convergence"
         assert result.passed
         assert "max_temp_diff_c" in result.details
         assert result.details["max_temp_diff_c"] < 0.01
+        # v0.2.0 P1.5: stiff solvers on the standard and the doffing protocol
+        for key in ("standard_radau", "standard_lsoda", "doffing_radau", "doffing_lsoda"):
+            assert result.details[key] < 1e-3, key
 
 
 class TestEnergyConservation:
     """Tests for energy conservation validation."""
 
     def test_energy_conservation_passes(self):
-        result = test_isolated_energy_conservation()
+        result = check_isolated_energy_conservation()
         assert isinstance(result, ValidationResult)
         assert result.name == "energy_conservation"
         assert result.passed
         assert "relative_energy_change" in result.details
         assert result.details["relative_energy_change"] < 1e-10
+        # v0.2.0 P1.5: non-uniform start, so the check is no longer trivial.
+        assert result.details["initial_spread_c"] >= 10.0
+        assert result.details["final_deviation_c"] < 1e-3
+        assert result.details["max_error_vs_analytic_c"] < 1e-4
+
+    def test_energy_budget_with_all_sources_passes(self):
+        result = check_energy_budget()
+        assert result.name == "energy_budget"
+        assert result.passed
+        assert result.details["relative_error"] < 2e-3
+        assert result.details["max_evaporation_w"] > 0  # latent sink active
+
+
+class TestLinearNetworkAnalytic:
+    """v0.2.0 P1.5: model vs exact RC-network solution."""
+
+    def test_linear_network_matches_exact_solution(self):
+        result = check_linear_network_analytic()
+        assert result.name == "linear_network_analytic"
+        assert result.passed
+        assert result.details["six_node"] < 1e-4
+        assert result.details["four_node"] < 1e-4
+
+
+class TestCheckNaming:
+    """v0.2.0 P1.5: validation functions are check_*, not collected by pytest."""
+
+    def test_module_defines_no_test_functions(self):
+        import amputee_thermal_model.validation.tests as checks
+
+        assert not [n for n in vars(checks) if n.startswith("test_")]
+
+    def test_deprecated_alias_warns_and_resolves(self):
+        import amputee_thermal_model.validation as validation
+        import amputee_thermal_model.validation.tests as checks
+
+        with pytest.warns(DeprecationWarning, match="check_solver_convergence"):
+            fn = checks.test_solver_convergence
+        assert fn is checks.check_solver_convergence
+        with pytest.warns(DeprecationWarning):
+            assert validation.test_ambient_monotonicity is checks.check_ambient_monotonicity
+        with pytest.raises(AttributeError):
+            _ = checks.test_does_not_exist
 
 
 class TestAmbientMonotonicity:
     """Tests for ambient monotonicity validation."""
 
     def test_ambient_monotonicity_passes(self):
-        result = test_ambient_monotonicity()
+        result = check_ambient_monotonicity()
         assert isinstance(result, ValidationResult)
         assert result.name == "ambient_monotonicity"
         assert result.passed
@@ -75,7 +123,7 @@ class TestRHEffectOnEvaporation:
     """Tests for RH effect on evaporation validation."""
 
     def test_rh_effect_passes(self):
-        result = test_rh_effect_on_evaporation()
+        result = check_rh_effect_on_evaporation()
         assert isinstance(result, ValidationResult)
         assert result.name == "rh_evaporation_effect"
         assert result.passed
@@ -90,7 +138,7 @@ class TestThermalResistanceTransients:
     """Tests for thermal resistance transients validation."""
 
     def test_thermal_resistance_passes(self):
-        result = test_thermal_resistance_slows_transients()
+        result = check_thermal_resistance_slows_transients()
         assert isinstance(result, ValidationResult)
         assert result.name == "thermal_resistance_transients"
         assert result.passed
@@ -102,7 +150,7 @@ class TestFeatureTableIntegrity:
     """Tests for feature table integrity validation."""
 
     def test_feature_table_integrity_passes(self):
-        result = test_feature_table_integrity()
+        result = check_feature_table_integrity()
         assert isinstance(result, ValidationResult)
         assert result.name == "feature_table_integrity"
         assert result.passed
@@ -133,7 +181,7 @@ class TestGroupCVBeatsPermutation:
     """Tests for CV vs permutation validation."""
 
     def test_cv_check_reports_permutation_p_value(self):
-        result = test_group_cv_beats_permutation()
+        result = check_group_cv_beats_permutation()
         assert isinstance(result, ValidationResult)
         assert result.name == "cv_beats_permutation"
         assert {"margin", "p_value", "n_permutations"} <= set(result.details)
@@ -143,7 +191,7 @@ class TestGroupCVBeatsPermutation:
 
     @CV_CHECK_XFAIL
     def test_cv_beats_permutation_passes(self):
-        result = test_group_cv_beats_permutation()
+        result = check_group_cv_beats_permutation()
         assert result.passed
 
 
@@ -151,7 +199,7 @@ class TestUnseenClimateShift:
     """Tests for unseen climate shift validation."""
 
     def test_unseen_climate_shift_passes(self):
-        result = test_unseen_climate_shift()
+        result = check_unseen_climate_shift()
         assert isinstance(result, ValidationResult)
         assert result.name == "unseen_climate_shift"
         assert result.passed
@@ -164,7 +212,7 @@ class TestNoNaNInfInTimeseries:
     """Tests for NaN/Inf check validation."""
 
     def test_no_nan_inf_passes(self):
-        result = test_no_nan_inf_in_timeseries()
+        result = check_no_nan_inf_in_timeseries()
         assert isinstance(result, ValidationResult)
         assert result.name == "no_nan_inf_timeseries"
         assert result.passed
@@ -185,7 +233,7 @@ class TestRunAllValidations:
         results = run_all_validations()
 
         assert isinstance(results, dict)
-        assert len(results) == 9
+        assert len(results) == 11
         from amputee_thermal_model.validation.tests import VALIDATION_CHECK_NAMES
 
         assert tuple(results) == VALIDATION_CHECK_NAMES
@@ -193,6 +241,8 @@ class TestRunAllValidations:
         expected_tests = [
             "solver_convergence",
             "energy_conservation",
+            "energy_budget",
+            "linear_network_analytic",
             "ambient_monotonicity",
             "rh_evaporation_effect",
             "thermal_resistance_transients",
