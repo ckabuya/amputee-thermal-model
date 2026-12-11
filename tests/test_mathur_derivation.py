@@ -29,7 +29,9 @@ def _write_xlsx(path, header, rows):
 
     head = row_xml(1, [f'<c r="{cols[j]}1" t="s"><v>{j}</v></c>' for j in range(len(header))])
     body = "".join(
-        row_xml(i + 2, [f'<c r="{cols[j]}{i + 2}"><v>{float(v)!r}</v></c>' for j, v in enumerate(r)])
+        row_xml(
+            i + 2, [f'<c r="{cols[j]}{i + 2}"><v>{float(v)!r}</v></c>' for j, v in enumerate(r)]
+        )
         for i, r in enumerate(rows)
     )
     ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'

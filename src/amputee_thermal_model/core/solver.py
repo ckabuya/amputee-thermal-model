@@ -370,7 +370,19 @@ def muscle_flow_multiplier(a_perf: float, params: ThermalParameters) -> float:
     return 1.0 + (params.hyperemia_factor - 1.0) * min(max(a_perf, 0.0), 1.0)
 
 
-def arterial_temperature(flow_multiplier: float, params: ThermalParameters) -> float:
+CORE_MODELS = ("exercise", "fixed")
+
+
+def core_temperature_offset_steady(activity: float, params: ThermalParameters) -> float:
+    """Steady core-temperature rise (°C) at a constant activity level (P1.6)."""
+    if getattr(params, "core_model", "exercise") == "fixed":
+        return 0.0
+    return float(params.core_rise_walk_c) * float(activity)
+
+
+def arterial_temperature(
+    flow_multiplier: float, params: ThermalParameters, core_offset: float = 0.0
+) -> float:
     """Arterial blood temperature reaching the residual limb (°C) (P0.5).
 
     Counter-current heat exchange between the main artery and its venae
@@ -382,10 +394,13 @@ def arterial_temperature(flow_multiplier: float, params: ThermalParameters) -> f
 
     F = 1 gives the resting value ``t_arterial``. As F grows, T_art approaches
     ``t_core``. n = 0 keeps T_art constant (v0.1.x behaviour).
+
+    ``core_offset`` (v0.2.0 P1.6) is the exercise rise of core temperature:
+    the whole curve shifts by it, ``T_art = t_core + δ − ΔT_rest / F**n``.
     """
     dT_rest = params.t_core - params.t_arterial
     F = max(flow_multiplier, 1e-9)
-    return params.t_core - dT_rest / F**params.arterial_flow_exponent
+    return params.t_core + core_offset - dT_rest / F**params.arterial_flow_exponent
 
 
 def metabolic_heat_rate(
@@ -740,14 +755,19 @@ def create_ode_system(
         )
 
     n_temp = 6 if has_localized else 4
+    core_model = getattr(params, "core_model", "exercise")
+    if core_model not in CORE_MODELS:
+        raise ValueError(f"core_model must be one of {CORE_MODELS}, got {core_model!r}")
 
     def evaluate(t: float, y: np.ndarray) -> tuple[np.ndarray, dict]:
         """Right-hand side plus the individual heat terms (W).
 
-        State layout: temperatures, then [M_film_intact, M_film_loc, a_perf].
-        ``a_perf`` (v0.2.0) is the lagged activity that drives exercise
-        hyperemia. For backward compatibility, a state vector without it
-        (length n_temp + 2) treats a_perf as equal to the current activity.
+        State layout: temperatures, then [M_film_intact, M_film_loc, a_perf,
+        core_offset]. ``a_perf`` (v0.2.0) is the lagged activity that drives
+        exercise hyperemia; ``core_offset`` (P1.6) is the exercise rise of core
+        temperature. For backward compatibility, a state vector without
+        a_perf (length n_temp + 2) treats it as equal to the current activity,
+        and one without core_offset (length n_temp + 3) uses 0.
         """
         activity = activity_fn(t)
         doffed = bool(doffed_fn(t))
@@ -763,6 +783,8 @@ def create_ode_system(
         M_film_intact, M_film_loc = y[n_temp], y[n_temp + 1]
         has_perf_state = len(y) > n_temp + 2
         a_perf = y[n_temp + 2] if has_perf_state else activity
+        has_core_state = len(y) > n_temp + 3
+        core_offset = y[n_temp + 3] if has_core_state else 0.0
 
         if has_localized:
             T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_temp]
@@ -783,7 +805,7 @@ def create_ode_system(
 
         # Perfusion with exercise hyperemia and flow-dependent arterial temperature
         F_m = muscle_flow_multiplier(a_perf, params)
-        T_art = arterial_temperature(F_m, params)
+        T_art = arterial_temperature(F_m, params, core_offset)
         Q_perf_m = perfusion_heat_rate(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
         )
@@ -938,6 +960,13 @@ def create_ode_system(
             dydt = [dT_m, dT_si, dT_li, dT_k, dM_intact, dM_loc]
         if has_perf_state:
             dydt.append(da_perf)
+        if has_core_state:
+            # Core rise driven by whole-body activity (P1.6). One-way coupling:
+            # the residual limb is too small to affect core temperature.
+            d_core = (core_temperature_offset_steady(activity, params) - core_offset) / max(
+                params.core_tau_s, 1e-9
+            )
+            dydt.append(d_core)
 
         if has_localized:
             q_skin_met, q_perf_skin, q_evap = (
@@ -961,6 +990,7 @@ def create_ode_system(
             # Socket surface, plus exposed skin and liner faces while doffed (P1.4)
             "Q_ambient": Q_amb + q_exposed,
             "T_arterial": T_art,
+            "core_offset": core_offset,
             "muscle_flow_multiplier": F_m,
             # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
             "T_interface_intact": T_surf_i,
@@ -1021,6 +1051,7 @@ def create_ode_system(
     ode_system.heat_terms = heat_terms
     ode_system.moisture_diagnostics = moisture_diagnostics
     ode_system.capacitances = np.array(caps)
+    ode_system.params = params
     ode_system.n_temp = n_temp
     ode_system.skin_area_m2 = A_skin_total
 
@@ -1050,6 +1081,8 @@ class SimulationResult:
     localized_fraction: float = 0.15
     # Lagged activity driving exercise hyperemia (v0.2.0, P0.5), in [0, 1].
     perfusion_activity: np.ndarray | None = None
+    # Exercise rise of core temperature (°C) above t_core (v0.2.0 P1.6)
+    core_temperature_offset: np.ndarray | None = None
     # v0.2.0 P1.1 moisture outputs (vapour model; None/NaN for legacy_film)
     microclimate_rh_intact: np.ndarray | None = None
     microclimate_rh_loc: np.ndarray | None = None
@@ -1195,7 +1228,7 @@ def bare_limb_heat_balance(
     open_air = replace(params, liner_seal_factor=1.0)
     Q_m, Q_s = metabolic_heat_rate(activity, params, c.V_muscle, c.V_skin_intact + c.V_skin_loc)
     F_m = muscle_flow_multiplier(activity, params)
-    T_art = arterial_temperature(F_m, params)
+    T_art = arterial_temperature(F_m, params, core_temperature_offset_steady(activity, params))
     h_conv = convective_coefficient(params, activity)
     alpha = params.localized_fraction
     out = [
@@ -1272,13 +1305,15 @@ def prosthesis_steady_state(
 ) -> np.ndarray:
     """Steady nodal temperatures with the prosthesis on, at activity level ``a0``.
 
-    Moisture films are held at zero and the hyperemia state at ``a0``. Under a
-    sealed liner the latent term is negligible, so the film does not affect
-    the thermal steady state appreciably.
+    Moisture films are held at zero, the hyperemia state at ``a0`` and the
+    core rise at its steady value for ``a0`` (P1.6). Under a sealed liner the
+    latent term is negligible, so the film does not affect the thermal steady
+    state appreciably.
     """
+    core0 = core_temperature_offset_steady(a0, ode_system.params)
 
     def f(T: np.ndarray) -> np.ndarray:
-        y = np.concatenate([T, [0.0, 0.0, a0]])
+        y = np.concatenate([T, [0.0, 0.0, a0, core0]])
         return ode_system(t0, y)[:n_temp] * ode_system.capacitances
 
     sol = root(f, x0=np.full(n_temp, guess), tol=1e-10)
@@ -1367,7 +1402,10 @@ def simulate_subject(
             if has_localized
             else np.array([T_m0, T_si0, ta, ta])
         )
-    y0 = np.concatenate([T0, [0.0, 0.0, a0]])
+    # Core rise (P1.6): at its equilibrium for the initial activity, like the
+    # tissue in the steady-state and donning starts; 0 for the v0.1 uniform start.
+    core0 = 0.0 if initial_state == "uniform" else core_temperature_offset_steady(a0, params)
+    y0 = np.concatenate([T0, [0.0, 0.0, a0, core0]])
 
     # Time evaluation points
     if t_eval is None:
@@ -1403,6 +1441,7 @@ def simulate_subject(
     M_film_intact = sol_y[n_temp]
     M_film_loc = sol_y[n_temp + 1]
     a_perf = sol_y[n_temp + 2]
+    core_offset = sol_y[n_temp + 3]
 
     # Activity at each time point
     act = np.array([activity.activity_at(t) for t in sol_t])
@@ -1449,6 +1488,7 @@ def simulate_subject(
         condition=condition,
         localized_fraction=params.localized_fraction if has_localized else 0.0,
         perfusion_activity=a_perf,
+        core_temperature_offset=core_offset,
         microclimate_rh_intact=rh_i,
         microclimate_rh_loc=rh_l,
         sweat_produced_g=sweat_g,

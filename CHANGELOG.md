@@ -95,6 +95,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - Four measured profiles `mathur_{10,25}c_subject{1,2}` (subject 2 new). They use the shared default physiology (the per-profile tuning is removed), 40 % RH and a 6-mm gel liner, and keep the equilibrium start. The measured t0 is not reproduced (strict xfail): the pre-protocol history is undocumented.
   - The calibration registry gains 4 Mathur changes (walk and recovery at 10 and 25 °C). The 2-parameter fit is now inside the bounds but χ²/dof = 4.1: the walking rise is under-predicted (25 °C) and the 1.7 °C post-walk cooling at 10 °C is not reproduced. Defaults are unchanged.
   ([details](docs/changes/v0.2.0_physics_revision.md#p21a-mathur-2016-targets-from-the-raw-data))
+- **Exercise rise of core temperature** (P1.6).
+  - New ODE state δ (`SimulationResult.core_temperature_offset`): dδ/dt = (`core_rise_walk_c` · activity − δ) / `core_tau_s`. The arterial temperature shifts with it: T_art = T_core + δ − ΔT_rest/F^n.
+  - Defaults are 0.3 °C and 15 min. Both are assumptions for slow walking, bounded by González-Alonso et al. 2015 (doi:10.1113/ep085383): central blood temperature rises with limb venous blood temperature, about 0.9 °C per l/min of limb VO2.
+  - `core_model="fixed"` restores the earlier behaviour exactly.
+  - **Negative result:** the mechanism adds +0.12 °C to Klute's 30-min walk rise (1.38 → 1.50 °C, measured 3.1); even 1 °C adds only +0.41. Calibration χ²/dof goes from 4.07 to 4.06, and a free core rise goes to its 1 °C bound (SE ±13) while the fit worsens to χ²/dof 4.6. The leading candidate from P2.1 is rejected; the missing mechanism is still unidentified.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p16-exercise-rise-of-core-temperature))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

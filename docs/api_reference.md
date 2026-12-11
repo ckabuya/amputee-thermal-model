@@ -24,6 +24,9 @@ class ThermalParameters:
     hyperemia_factor: float = 4.0     # Muscle flow multiplier at full activity (v0.2.0; see parameter evidence)
     hyperemia_tau_s: float = 20.0     # Time constant of the hyperemic response, s (MacDonald 1998: 17–28 s)
     arterial_flow_exponent: float = 1.0  # T_art = T_core - (T_core - t_arterial)/F**n; 0 = fixed (assumption)
+    core_model: str = "exercise"      # P1.6: "exercise" (core rises with activity) or "fixed" (pre-P1.6)
+    core_rise_walk_c: float = 0.3     # P1.6: steady core rise at activity 1, °C (assumption)
+    core_tau_s: float = 900.0         # P1.6: time constant of the core response, s (assumption)
     
     # Localized pathology
     hotspot_heat_w: float = 0.0
@@ -157,6 +160,7 @@ class SimulationResult:
     condition: str = ""
     localized_fraction: float = 0.15  # α actually simulated; used by mean_skin/mean_liner
     perfusion_activity: np.ndarray | None = None  # lagged hyperemia state a_perf (v0.2.0)
+    core_temperature_offset: np.ndarray | None = None  # exercise rise of core temperature δ, °C (P1.6)
     microclimate_rh_intact: np.ndarray | None = None  # skin-liner RH / saturation (P1.1)
     microclimate_rh_loc: np.ndarray | None = None
     sweat_produced_g: float | None = None   # sweat secreted over the run, both zones (P1.1)

@@ -28,6 +28,8 @@ warnings.filterwarnings("ignore")
 FITS = {
     "two_param": ["perfusion_scale", "hyperemia_factor"],
     "three_param": ["perfusion_scale", "hyperemia_factor", "h_base"],
+    # P1.6: can a free core-temperature rise close the walking gap?
+    "core_param": ["perfusion_scale", "hyperemia_factor", "core_rise_walk_c"],
 }
 
 

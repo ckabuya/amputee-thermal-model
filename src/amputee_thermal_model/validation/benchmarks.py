@@ -292,7 +292,7 @@ def print_benchmark_comparison(comp: BenchmarkComparison):
     for key in sorted(set(comp.simulated_temps) & set(comp.target_temps)):
         sim = comp.simulated_temps[key]
         target = comp.target_temps[key]
-        print(f"{key:<25} {sim:>13.2f} {target:>15.2f} {sim-target:>13.2f}")
+        print(f"{key:<25} {sim:>13.2f} {target:>15.2f} {sim - target:>13.2f}")
     print(f"RMSE: {comp.rmse:.3f} °C; max absolute error: {comp.max_abs_error:.3f} °C")
     print(f"RMSE excluding initial condition: {comp.rmse_excluding_initial_c:.3f} °C")
     print(f"Initial-condition RMSE floor: {comp.initial_condition_rmse_floor_c:.3f} °C")

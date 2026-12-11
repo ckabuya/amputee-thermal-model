@@ -251,6 +251,19 @@ T_art = T_core − (T_core − T_arterial) / F^n
   T_arterial (v0.1.x behaviour).
 - T_art applies to the muscle and both skin zones.
 
+#### Exercise rise of core temperature (v0.2.0 P1.6)
+
+Central blood warms during exercise, so the whole arterial curve shifts:
+```
+T_art = T_core + δ − (T_core − T_arterial) / F^n
+dδ/dt = (ΔT_walk · activity − δ) / τ_core
+```
+- ΔT_walk = `core_rise_walk_c` = 0.3 °C, τ_core = `core_tau_s` = 900 s (assumptions for slow walking).
+- δ is an ODE state (last entry of the state vector). It is driven only by the prescribed activity: the coupling is one-way, because the residual limb is too small to affect core temperature.
+- δ starts at its equilibrium for the initial activity (0 at rest), or at 0 for the uniform start.
+- `core_model="fixed"` keeps δ = 0 (behaviour before P1.6).
+- Steady state: δ = ΔT_walk · activity, also used for the bare-limb balance.
+
 H, τ and n are modelling assumptions. See the sensitivity table in
 [changes/v0.2.0_physics_revision.md](changes/v0.2.0_physics_revision.md#p05-exercise-hyperemia-flow-dependent-arterial-temperature-energy-closure-published-protocols).
 

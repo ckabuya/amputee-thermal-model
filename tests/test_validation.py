@@ -277,9 +277,7 @@ class TestValidateCommand:
         import amputee_thermal_model.cli.main as cli_main
 
         monkeypatch.setattr(cli_main, "run_all_validations", lambda: self._fake_results(failing))
-        return CliRunner().invoke(
-            cli_main.cli, ["validate", "-o", str(tmp_path / "v.json"), *args]
-        )
+        return CliRunner().invoke(cli_main.cli, ["validate", "-o", str(tmp_path / "v.json"), *args])
 
     def test_all_pass_exits_zero(self, monkeypatch, tmp_path):
         assert self._invoke(monkeypatch, tmp_path, ()).exit_code == 0

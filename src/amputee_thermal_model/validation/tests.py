@@ -217,7 +217,15 @@ def check_energy_budget() -> ValidationResult:
     g = Geometry().with_liner(liner)
     c = compute_conductances(g, liner, params)
     ode = create_ode_system(c, liner, params, act.activity_at, True, geometry=g)
-    Y = np.vstack([_node_matrix(r), r.M_film_intact, r.M_film_loc, r.perfusion_activity])
+    Y = np.vstack(
+        [
+            _node_matrix(r),
+            r.M_film_intact,
+            r.M_film_loc,
+            r.perfusion_activity,
+            r.core_temperature_offset,  # P1.6: the heat terms depend on it
+        ]
+    )
     E = ode.capacitances @ Y[:6]
     terms = [ode.heat_terms(t, Y[:, k]) for k, t in enumerate(r.time_sec)]
     net = np.array(

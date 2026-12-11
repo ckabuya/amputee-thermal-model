@@ -74,9 +74,7 @@ def test_calibration_recovers_known_parameters():
 
 def test_bound_hit_is_flagged():
     truth = {"perfusion_scale": 0.7, "hyperemia_factor": 5.0}
-    cal = calibrate(
-        TWO, observations=_synthetic(truth), bounds={"hyperemia_factor": (1.0, 3.0)}
-    )
+    cal = calibrate(TWO, observations=_synthetic(truth), bounds={"hyperemia_factor": (1.0, 3.0)})
     assert cal.at_bound["hyperemia_factor"]
 
 
@@ -117,8 +115,10 @@ def test_fit_to_benchmark_reports_zero_dof():
         "(x0.41, x4.9) but chi2/dof = 4.1: the model under-predicts the walking "
         "rise (Klute 30 min, Mathur 25 °C) and cannot produce the 1.7 °C "
         "post-walk cooling at 10 °C. Evidence of a missing mechanism, not a "
-        "calibration problem. Strict: remove when a fit is inside the bounds "
-        "with chi2/dof < 2."
+        "calibration problem. P1.6 rejected the leading candidate (exercise rise "
+        "of core temperature): chi2/dof 4.06 with it, and a free core rise goes "
+        "to its 1 °C bound without improving the fit. Strict: remove when a fit "
+        "is inside the bounds with chi2/dof < 2."
     ),
 )
 def test_population_fit_is_physiological_and_adequate():

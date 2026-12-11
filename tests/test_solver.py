@@ -584,7 +584,10 @@ class TestPathologyPhysicsP12:
             ThermalParameters(t_ambient=30.0, loc_perfusion_scale=1000.0, hyperemia_factor=1.0),
             t_eval=np.linspace(0, 2100, 211),
         )
-        assert r.T_skin_localized.max() <= ThermalParameters().t_arterial + 1e-6
+        # With hyperemia_factor = 1 the arterial temperature is t_arterial plus
+        # the exercise rise of core temperature (P1.6).
+        bound = ThermalParameters().t_arterial + r.core_temperature_offset.max()
+        assert r.T_skin_localized.max() <= bound + 1e-6
 
     def test_local_hyperemia_hotspot_in_clinical_range(self):
         """Prior mean (3x) gives a hotspot inside the clinical band at 10 °C.
@@ -1197,6 +1200,7 @@ class TestExerciseHyperemiaP05:
                 r.M_film_intact,
                 r.M_film_loc,
                 r.perfusion_activity,
+                r.core_temperature_offset,
             ]
         )
         E = ode.capacitances @ Y[:6]
@@ -1285,10 +1289,11 @@ class TestPublishedProtocolsP05:
     @pytest.mark.xfail(
         strict=True,
         reason=(
-            "v0.2.0 P0.5/P1.3: model gives about +1.4 °C (interface, donning start) for "
-            "Klute's 30-min walk, below the published 95 % CI (2.4-3.8 °C). P1.1 showed "
-            "sweat in a sealed liner cannot close it; thermoregulatory skin vasodilation "
-            "is not modelled. Strict: remove this marker once it passes."
+            "v0.2.0 P0.5/P1.3/P1.6: model gives about +1.5 °C (interface, donning start) "
+            "for Klute's 30-min walk, below the published 95 % CI (2.4-3.8 °C). P1.1 "
+            "showed sweat in a sealed liner cannot close it; P1.6 showed the exercise "
+            "rise of core temperature cannot either (+0.1 °C at 0.3 °C, +0.4 °C at "
+            "1 °C). Strict: remove this marker once it passes."
         ),
     )
     def test_klute_30min_walk_rise_within_published_ci(self):
@@ -1423,7 +1428,13 @@ class TestDoffingP14:
             doffing_active=True, doffing_start_min=0, doffing_duration_min=300, t_ambient=23.0
         )
         r = simulate_subject(
-            "D", "healthy", Geometry(), self.LINER, p, activity=act, t_span=(0, 18000),
+            "D",
+            "healthy",
+            Geometry(),
+            self.LINER,
+            p,
+            activity=act,
+            t_span=(0, 18000),
             t_eval=np.array([0.0, 18000.0]),
         )
         g = Geometry().with_liner(self.LINER)
@@ -1519,7 +1530,86 @@ class TestDoffingP14:
         c = compute_conductances(g, self.LINER, p)
         _, T_s, _ = bare_limb_steady_state(g, c, p)
         _, T_surf = exposed_surface_loss(
-            T_s, c.R_skin_surf_intact, c.A_skin_intact, convective_coefficient(p, 0.0), p,
+            T_s,
+            c.R_skin_surf_intact,
+            c.A_skin_intact,
+            convective_coefficient(p, 0.0),
+            p,
             SKIN_EMISSIVITY,
         )
         assert abs(T_surf - 27.7) <= 1.6  # 2 SD between subjects
+
+
+class TestCoreTemperatureP16:
+    """v0.2.0 P1.6: exercise rise of core / central blood temperature."""
+
+    LINER = LINER_LIBRARY["silicone_standard"]
+
+    def run(self, params, times=(0, 10, 40, 70), levels=(0, 1, 0, 0), **kw):
+        act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
+        end = times[-1] * 60.0
+        return simulate_subject(
+            "C", "healthy", Geometry(), self.LINER, params, activity=act,
+            t_span=(0.0, end), t_eval=np.arange(0.0, end + 1.0, 60.0), **kw,
+        )  # fmt: skip
+
+    def test_core_offset_follows_first_order_response(self):
+        p = ThermalParameters()
+        r = self.run(p)
+        rise, tau = p.core_rise_walk_c, p.core_tau_s
+        t = r.time_sec
+        walk = (t >= 600) & (t <= 2400)
+        expected = rise * (1 - np.exp(-(t[walk] - 600) / tau))
+        np.testing.assert_allclose(r.core_temperature_offset[walk], expected, atol=1e-4)
+        peak = rise * (1 - np.exp(-1800 / tau))
+        after = t > 2400
+        np.testing.assert_allclose(
+            r.core_temperature_offset[after], peak * np.exp(-(t[after] - 2400) / tau), atol=1e-4
+        )
+        assert np.all(r.core_temperature_offset[t <= 600] == pytest.approx(0.0, abs=1e-12))
+
+    def test_arterial_temperature_shifts_with_core(self):
+        from amputee_thermal_model.core.solver import arterial_temperature
+
+        p = ThermalParameters()
+        for F in (1.0, 2.0, 4.0):
+            assert arterial_temperature(F, p, 0.4) - arterial_temperature(F, p) == pytest.approx(
+                0.4
+            )
+        assert arterial_temperature(1.0, p) == pytest.approx(p.t_arterial)
+
+    def test_fixed_core_reproduces_previous_behaviour(self):
+        fixed = self.run(ThermalParameters(core_model="fixed"))
+        zero = self.run(ThermalParameters(core_rise_walk_c=0.0))
+        np.testing.assert_allclose(fixed.core_temperature_offset, 0.0, atol=1e-12)
+        np.testing.assert_allclose(fixed.T_interface_intact, zero.T_interface_intact, atol=1e-9)
+        np.testing.assert_allclose(fixed.T_muscle, zero.T_muscle, atol=1e-9)
+
+    def test_core_rise_warms_the_limb_during_walking(self):
+        on = self.run(ThermalParameters())
+        off = self.run(ThermalParameters(core_model="fixed"))
+        i40 = int(np.argmin(np.abs(on.time_min - 40)))
+        gain = on.T_interface_intact[i40] - off.T_interface_intact[i40]
+        assert 0.0 < gain < ThermalParameters().core_rise_walk_c
+
+    def test_steady_state_start_includes_core_rise_at_initial_activity(self):
+        r = self.run(
+            ThermalParameters(), times=(0, 20), levels=(1, 1), initial_state="steady_state"
+        )
+        np.testing.assert_allclose(r.core_temperature_offset, ThermalParameters().core_rise_walk_c)
+        # Equilibrium is held; the small drift is the sweat film, which the
+        # steady-state solve keeps dry.
+        assert np.ptp(r.T_interface_intact) < 0.01
+
+    def test_unknown_core_model_rejected(self):
+        with pytest.raises(ValueError, match="core_model"):
+            self.run(ThermalParameters(core_model="dynamic"))
+
+    def test_core_rise_alone_cannot_reach_klute_walk_rise(self):
+        """Negative result of P1.6: even a 1 °C core rise (high for slow walking)
+        leaves the Klute 30-min walk rise below the lower 95 % CI (2.4 °C)."""
+        from amputee_thermal_model.validation.calibration import predict
+
+        rows = predict({"core_rise_walk_c": 1.0}, ["klute_2014"])
+        walk = next(r for r in rows if r["key"] == "walk_change_c")
+        assert walk["model"] < 2.4

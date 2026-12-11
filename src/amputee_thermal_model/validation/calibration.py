@@ -136,6 +136,8 @@ PARAMETER_BOUNDS = {
     "h_base": (3.0, 12.0),  # still-air indoor convection, W/m²K
     "q_walk_muscle_vol": (1000.0, 8000.0),  # W/m³
     "arterial_flow_exponent": (0.0, 2.0),
+    # P1.6: steady core rise at activity 1 (°C); 1 °C is generous for slow walking.
+    "core_rise_walk_c": (0.0, 1.0),
 }
 
 

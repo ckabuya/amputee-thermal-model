@@ -180,6 +180,27 @@ class ThermalParameters:
     # UA / (m_dot c_p), i.e. as 1/flow.
     arterial_flow_exponent: float = 1.0
 
+    # Exercise rise of core / central blood temperature (v0.2.0 P1.6).
+    # core_model = "exercise": T_core = t_core + delta, with
+    #   d delta/dt = (core_rise_walk_c * activity - delta) / core_tau_s,
+    # and the arterial temperature shifts with it (counter-current deficit
+    # t_core - t_arterial unchanged). "fixed" keeps T_core = t_core (v0.1.x to
+    # P2.1a behaviour). Evidence (docs/changes/v0.2.0_physics_revision.md#p16):
+    # - central (pulmonary artery) blood temperature rises at the same rate as
+    #   femoral venous blood during leg exercise, and limb venous blood
+    #   temperature rises ~0.9 °C per l/min of limb VO2 at steady state
+    #   (González-Alonso et al. 2015, doi:10.1113/ep085383);
+    # - core temperature rises in proportion to metabolic rate and reaches a new
+    #   steady state at constant intensity, independent of ambient over a wide
+    #   range (Nielsen 1938 and Saltin & Hermansen 1966, as cited by Tan et al.
+    #   2015, doi:10.1111/sms.12366, and Dougherty et al. 2009,
+    #   doi:10.1007/s00421-009-1290-4).
+    # core_rise_walk_c = 0.3 °C and core_tau_s = 15 min are ASSUMPTIONS for
+    # slow walking (~0.6 m/s), not measured in amputees.
+    core_model: str = "exercise"
+    core_rise_walk_c: float = 0.3
+    core_tau_s: float = 900.0
+
     # Localized pathology
     hotspot_heat_w: float = 0.0  # Extra localized heat (W)
     localized_fraction: float = 0.15  # Fraction of circumference in localized zone

@@ -15,7 +15,7 @@ Because our cylinder has uniform radial thickness along its length, it cannot ca
 
 ### Simplified Pennes Perfusion & Fixed Core Temperature (37 °C)
 
-Standard Pennes perfusion assumes blood enters tissue at systemic core temperature (37 °C), ignoring counter-current heat exchange between major arteries and veins in the lower leg (where arterial blood arrives cooler than 37 °C).
+Standard Pennes perfusion assumes blood enters tissue at systemic core temperature (37 °C), ignoring counter-current heat exchange between major arteries and veins in the lower leg (where arterial blood arrives cooler than 37 °C). Since v0.2.0 the arterial temperature is 35 °C at rest, approaches core temperature as flow rises (P0.5) and follows a first-order exercise rise of core temperature (P1.6, 0.3 °C at walking, an assumption). The core rise is prescribed from activity, not computed from a whole-body heat balance.
 
 As we noticed during calibration, simply multiplying $\omega$ down (`perfusion_scale = 0.4–0.6`) reduces heat inflow from 37 °C blood, making `diabetic_vascular` limbs look cooler rather than modeling impaired vasodilation/heat clearance during thermal stress.
 
