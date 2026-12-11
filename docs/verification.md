@@ -64,7 +64,21 @@ Criterion: < 1e-4 °C. Together with 1.2, this verifies the assembly of the righ
 
 ### 1.5 Dimensionless groups (`validation.analysis.dimensionless_groups`)
 
-The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.md](mathematics.md#dimensionless-groups-v020-p15) and in every metrics snapshot. They are diagnostics for the lumped-node approximation; P2.3 quantifies the lumping error against a 1-D finite-difference model.
+The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.md](mathematics.md#dimensionless-groups-v020-p15) and in every metrics snapshot. They are diagnostics for the lumped-node approximation.
+
+### 1.5a Lumping error against a 1-D finite-volume reference (P2.3)
+
+`validation.reference_fd` resolves the radial temperature profile with the same physics, and `scripts/lumping_error_report.py` compares it with the lumped model.
+
+**Checks on the reference itself (`tests/test_reference_fd.py`):**
+- second-order grid convergence;
+- steady-state energy balance;
+- in pure conduction, agreement with the lumped network, which is exact in that case (2–5 mK);
+- with muscle perfusion only, agreement with the analytic Bessel conductance (9 mK, against 0.37 °C for the old parabolic value).
+
+**Results:**
+- **It found an approximation error in the lumped model.** The muscle mean-to-surface resistance ignored perfusion, which under-predicted the walking response by up to 0.75 °C. The resistance is now the exact perfused-cylinder value.
+- **Remaining lumping error:** at most 0.03 °C in walk responses, at most 0.17 °C after the first 10 min, and up to 1.2 °C only in the first minutes after donning a cold liner.
 
 ### 1.6 Calibration and cross-prediction (P2.1)
 

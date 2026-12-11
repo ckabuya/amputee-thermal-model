@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
+from scipy.special import i0e, i1e
 from scipy.integrate import solve_ivp, trapezoid
 from scipy.optimize import root
 
@@ -123,6 +124,12 @@ class ThermalConductances:
     R_liner_in_loc: float = 0.0
     A_skin_intact: float = 0.0
     A_skin_loc: float = 0.0
+    # Pieces of the muscle -> skin resistance (v0.2.0 P2.3), so that it can be
+    # recomputed as muscle perfusion changes.
+    R_skin_half_intact: float = 0.0
+    R_skin_half_loc: float = 0.0
+    r_muscle_mean: float = 0.0
+    length: float = 0.0
 
     @property
     def C_muscle(self) -> float:
@@ -147,6 +154,57 @@ class ThermalConductances:
     @property
     def C_socket(self) -> float:
         return self.V_socket * MATERIAL_PROPERTIES["socket"].rho * MATERIAL_PROPERTIES["socket"].cp
+
+
+MUSCLE_CORE_MODELS = ("perfused", "uniform")
+
+
+def muscle_core_resistance(
+    r_muscle: float, length: float, params: ThermalParameters, flow_multiplier: float = 1.0
+) -> float:
+    """Resistance (K/W) from the muscle mean temperature to its surface (P2.3).
+
+    For a solid cylinder with uniform heat generation and Pennes perfusion
+    ``β = ω F s ρ_b c_b``, the steady excess temperature is ``A·I0(m r)`` with
+    ``m = sqrt(β/k)``. Equating the surface flux to ``G (T_mean − T_surface)``
+    gives, with ``x = m R``:
+
+        G = 2π k L · x I1(x) / (I0(x) − 2 I1(x)/x)
+
+    which tends to ``8π k L`` (the uniform-generation, unperfused value used
+    since P0.2) as x → 0. Resting muscle has x ≈ 2.5 and walking x ≈ 4.9, so
+    the parabolic-profile value under-estimates the conductance by 23-72 %.
+    ``params.muscle_core_model = "uniform"`` keeps ``1/(8π k L)``.
+    """
+    k = MATERIAL_PROPERTIES["muscle"].k
+    model = getattr(params, "muscle_core_model", "perfused")
+    if model not in MUSCLE_CORE_MODELS:
+        raise ValueError(f"muscle_core_model must be one of {MUSCLE_CORE_MODELS}, got {model!r}")
+    beta = (
+        params.perfusion_muscle
+        * params.perfusion_scale
+        * max(flow_multiplier, 0.0)
+        * MATERIAL_PROPERTIES["blood"].rho
+        * MATERIAL_PROPERTIES["blood"].cp
+    )
+    x = r_muscle * np.sqrt(max(beta, 0.0) / k)
+    if model == "uniform" or x < 1e-3:
+        return 1.0 / (8 * np.pi * k * length)
+    rho = i1e(x) / i0e(x)  # I1/I0 without overflow
+    return (1.0 - 2.0 * rho / x) / (2 * np.pi * k * length * x * rho)
+
+
+def muscle_skin_conductances(
+    c: "ThermalConductances", params: ThermalParameters, flow_multiplier: float
+) -> tuple[float, float]:
+    """(G_ms, G_ms_loc) at the given muscle flow multiplier (P2.3)."""
+    if c.length <= 0.0:  # conductances built by hand: keep the stored values
+        return c.G_ms, c.G_ms_loc
+    alpha = params.localized_fraction
+    R_core = muscle_core_resistance(c.r_muscle_mean, c.length, params, flow_multiplier)
+    G_ms = (1 - alpha) / (R_core + c.R_skin_half_intact)
+    G_ms_loc = alpha / (R_core + c.R_skin_half_loc) if alpha > 0 else 0.0
+    return G_ms, G_ms_loc
 
 
 def compute_conductances(
@@ -220,7 +278,6 @@ def compute_conductances(
     # for liner->socket, i.e. each conductivity was applied to the next layer
     # out. The liner (the main insulator) was ~2.6x too conductive, the
     # socket conductivity was never used, and k_skin_loc changed the liner.
-    k_muscle = MATERIAL_PROPERTIES["muscle"].k
     k_skin_intact = MATERIAL_PROPERTIES["skin"].k
     k_skin_loc = params.k_skin_loc
     k_liner = liner.k
@@ -230,7 +287,8 @@ def compute_conductances(
         """Resistance (K/W) of half of an annular layer, full circumference."""
         return np.log(r_out / r_in) / (4 * np.pi * k * L)
 
-    R_muscle_core = 1.0 / (8 * np.pi * k_muscle * L)
+    # Resting value; recomputed with perfusion in the ODE (P2.3).
+    R_muscle_core = muscle_core_resistance(r_m, L, params, 1.0)
     R_skin_half_int = half_annulus(k_skin_intact, r_m, r_s)
     R_skin_half_loc = half_annulus(k_skin_loc, r_m, r_s)
     R_liner_half = half_annulus(k_liner, r_s, r_l)
@@ -327,6 +385,10 @@ def compute_conductances(
         R_liner_in_loc=R_liner_half / a_safe,
         A_skin_intact=(1 - alpha) * A_skin,
         A_skin_loc=alpha * A_skin,
+        R_skin_half_intact=R_skin_half_int,
+        R_skin_half_loc=R_skin_half_loc,
+        r_muscle_mean=r_m,
+        length=L,
     )
 
 
@@ -806,6 +868,7 @@ def create_ode_system(
         # Perfusion with exercise hyperemia and flow-dependent arterial temperature
         F_m = muscle_flow_multiplier(a_perf, params)
         T_art = arterial_temperature(F_m, params, core_offset)
+        G_ms, G_ms_loc = muscle_skin_conductances(conductances, params, F_m)
         Q_perf_m = perfusion_heat_rate(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
         )
@@ -907,17 +970,12 @@ def create_ode_system(
             )
 
         # ODEs
-        dT_m = (
-            Q_muscle
-            + Q_perf_m
-            + conductances.G_ms * (T_si - T_m)
-            + conductances.G_ms_loc * (T_sl - T_m)
-        ) / C_muscle
+        dT_m = (Q_muscle + Q_perf_m + G_ms * (T_si - T_m) + G_ms_loc * (T_sl - T_m)) / C_muscle
 
         dT_si = (
             Q_skin_intact
             + Q_perf_si
-            + conductances.G_ms * (T_m - T_si)
+            + G_ms * (T_m - T_si)
             + G_sl_intact * (T_li - T_si)
             - Q_evap_si
             - Q_skin_out_i
@@ -927,7 +985,7 @@ def create_ode_system(
         dT_sl = (
             Q_skin_loc
             + Q_perf_sl
-            + conductances.G_ms_loc * (T_m - T_sl)
+            + G_ms_loc * (T_m - T_sl)
             + G_sl_loc * (T_ll - T_sl)
             - Q_evap_sl
             - Q_skin_out_l
@@ -1230,12 +1288,13 @@ def bare_limb_heat_balance(
     F_m = muscle_flow_multiplier(activity, params)
     T_art = arterial_temperature(F_m, params, core_temperature_offset_steady(activity, params))
     h_conv = convective_coefficient(params, activity)
+    G_ms, G_ms_loc = muscle_skin_conductances(c, params, F_m)
     alpha = params.localized_fraction
     out = [
         Q_m
         + perfusion_heat_rate(T_m, params.perfusion_muscle, c.V_muscle, params, T_art, F_m)
-        + c.G_ms * (T_si - T_m)
-        + c.G_ms_loc * (T_sl - T_m)
+        + G_ms * (T_si - T_m)
+        + G_ms_loc * (T_sl - T_m)
     ]
     zones = (
         (
@@ -1247,7 +1306,7 @@ def bare_limb_heat_balance(
             c.V_skin_intact,
             1.0,
             0.0,
-            c.G_ms,
+            G_ms,
             1.0,
         ),
         (
@@ -1259,7 +1318,7 @@ def bare_limb_heat_balance(
             c.V_skin_loc,
             params.loc_perfusion_scale,
             params.hotspot_heat_w,
-            c.G_ms_loc,
+            G_ms_loc,
             params.loc_moisture_boost,
         ),
     )

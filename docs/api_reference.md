@@ -27,6 +27,7 @@ class ThermalParameters:
     core_model: str = "exercise"      # P1.6: "exercise" (core rises with activity) or "fixed" (pre-P1.6)
     core_rise_walk_c: float = 0.3     # P1.6: steady core rise at activity 1, °C (assumption)
     core_tau_s: float = 900.0         # P1.6: time constant of the core response, s (assumption)
+    muscle_core_model: str = "perfused"  # P2.3: exact perfused-cylinder mean-to-surface resistance; "uniform" = 1/(8πkL)
     
     # Localized pathology
     hotspot_heat_w: float = 0.0
@@ -649,6 +650,18 @@ def reach(Y, U, factors) -> list[dict]    # min / max of each output over the sa
 ```
 
 Implemented with NumPy and `scipy.stats.qmc` (no SALib dependency); verified on the Ishigami function. Report: `python scripts/sensitivity_report.py --json out.json`.
+
+### 1-D Reference Model (`validation.reference_fd`, v0.2.0 P2.3)
+
+```python
+FDGrid(muscle=16, skin=8, liner=10, socket=6, scale=1)   # cells per layer
+def build_model(geometry, liner, params, grid=FDGrid()) -> FDModel     # cylinder only
+def simulate_fd(geometry, liner, params, activity, t_span, t_eval,
+                initial="steady_state" | "donning", grid=FDGrid()) -> FDResult
+    # FDResult: time_min, T_interface, T_muscle/T_skin/T_liner/T_socket (layer means), profiles, r_centres
+```
+
+Same physics as `simulate_subject` (4-node, worn prosthesis), with the radial profile resolved. `core.solver.muscle_core_resistance(r, L, params, flow_multiplier)` gives the perfused-cylinder core resistance. Report: `python scripts/lumping_error_report.py --json out.json`.
 
 ### Analysis Functions (`validation.analysis`, v0.2.0 P1.5)
 

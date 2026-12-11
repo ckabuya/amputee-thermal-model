@@ -1,0 +1,366 @@
+{
+  "protocol": "Klute 60/30/60 min",
+  "grid_scale": 2,
+  "rows": [
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.9876678852273173,
+      "max_abs_error_after_10min_c": 0.9876678852273173,
+      "walk_change_lumped_c": 1.8843458408736709,
+      "walk_change_reference_c": 2.626882457222134
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.9741184861950387,
+      "max_abs_error_after_10min_c": 0.9741184861950387,
+      "walk_change_lumped_c": 1.3766505132992037,
+      "walk_change_reference_c": 2.0901750118613336
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.5368191011841077,
+      "max_abs_error_after_10min_c": 0.5368191011841077,
+      "walk_change_lumped_c": 1.5053196224735252,
+      "walk_change_reference_c": 1.9222925322340068
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.5302583089079036,
+      "max_abs_error_after_10min_c": 0.5302583089079036,
+      "walk_change_lumped_c": 1.2559913862770955,
+      "walk_change_reference_c": 1.6593916771039545
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.292404913125921,
+      "max_abs_error_after_10min_c": 0.292404913125921,
+      "walk_change_lumped_c": 1.2855952895903542,
+      "walk_change_reference_c": 1.5260424726867328
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "silicone_standard",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.2893758671434341,
+      "max_abs_error_after_10min_c": 0.2893758671434341,
+      "walk_change_lumped_c": 1.1739404030748162,
+      "walk_change_reference_c": 1.4086547501313689
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.8593775893061952,
+      "max_abs_error_after_10min_c": 0.7719663757999129,
+      "walk_change_lumped_c": 2.228818619777929,
+      "walk_change_reference_c": 2.800669344931027
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.7627068918289268,
+      "max_abs_error_after_10min_c": 0.7627068918289268,
+      "walk_change_lumped_c": 1.791896789512876,
+      "walk_change_reference_c": 2.3418144481260867
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.4323609846417611,
+      "max_abs_error_after_10min_c": 0.42641804003094563,
+      "walk_change_lumped_c": 1.7540554085420226,
+      "walk_change_reference_c": 2.0818719934458727
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.42147818023643424,
+      "max_abs_error_after_10min_c": 0.42147818023643424,
+      "walk_change_lumped_c": 1.5371994254337906,
+      "walk_change_reference_c": 1.8549491844616668
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.24101532389823177,
+      "max_abs_error_after_10min_c": 0.24101532389823177,
+      "walk_change_lumped_c": 1.4883405768546183,
+      "walk_change_reference_c": 1.6803722492107482
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.23742136428681704,
+      "max_abs_error_after_10min_c": 0.23742136428681704,
+      "walk_change_lumped_c": 1.3885314343913748,
+      "walk_change_reference_c": 1.5760980469778616
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.9755016593870174,
+      "max_abs_error_after_10min_c": 0.9755016593870174,
+      "walk_change_lumped_c": 2.0463026083446714,
+      "walk_change_reference_c": 2.7661228128615107
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.9524604121289606,
+      "max_abs_error_after_10min_c": 0.9524604121289606,
+      "walk_change_lumped_c": 1.4187402348287463,
+      "walk_change_reference_c": 2.1119723981265537
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.5325457993008413,
+      "max_abs_error_after_10min_c": 0.5325457993008413,
+      "walk_change_lumped_c": 1.5719303840193177,
+      "walk_change_reference_c": 1.9793603332513179
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.5214592058306025,
+      "max_abs_error_after_10min_c": 0.5214592058306025,
+      "walk_change_lumped_c": 1.2656723792469649,
+      "walk_change_reference_c": 1.6606852495685942
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.2923521399343798,
+      "max_abs_error_after_10min_c": 0.2923521399343798,
+      "walk_change_lumped_c": 1.303583179145157,
+      "walk_change_reference_c": 1.5415424877623565
+    },
+    {
+      "muscle_core_model": "uniform",
+      "liner": "tpe_cushion",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.2873452577880755,
+      "max_abs_error_after_10min_c": 0.2873452577880755,
+      "walk_change_lumped_c": 1.1676795307392283,
+      "walk_change_reference_c": 1.4003606980646737
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 1.1614725689310177,
+      "max_abs_error_after_10min_c": 0.12130076999450878,
+      "walk_change_lumped_c": 2.634446842735631,
+      "walk_change_reference_c": 2.626882457222134
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.11330977593224745,
+      "max_abs_error_after_10min_c": 0.11330977593224745,
+      "walk_change_lumped_c": 2.1075539947118394,
+      "walk_change_reference_c": 2.0901750118613336
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.5785454378781871,
+      "max_abs_error_after_10min_c": 0.05583091656729522,
+      "walk_change_lumped_c": 1.9280132995265618,
+      "walk_change_reference_c": 1.9222925322340068
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.05572347091038665,
+      "max_abs_error_after_10min_c": 0.05572347091038665,
+      "walk_change_lumped_c": 1.6690208198242331,
+      "walk_change_reference_c": 1.6593916771039545
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.25499302396299584,
+      "max_abs_error_after_10min_c": 0.026122605705836577,
+      "walk_change_lumped_c": 1.5293566365492595,
+      "walk_change_reference_c": 1.5260424726867328
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "silicone_standard",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.02600727279890691,
+      "max_abs_error_after_10min_c": 0.02600727279890691,
+      "walk_change_lumped_c": 1.413175363433112,
+      "walk_change_reference_c": 1.4086547501313689
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 1.1062853435783673,
+      "max_abs_error_after_10min_c": 0.09927655649779155,
+      "walk_change_lumped_c": 2.822650709512267,
+      "walk_change_reference_c": 2.800669344931027
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.09981061089120402,
+      "max_abs_error_after_10min_c": 0.09981061089120402,
+      "walk_change_lumped_c": 2.366963285847884,
+      "walk_change_reference_c": 2.3418144481260867
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.557728791103024,
+      "max_abs_error_after_10min_c": 0.048512947345127344,
+      "walk_change_lumped_c": 2.096323558255108,
+      "walk_change_reference_c": 2.0818719934458727
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.0477857269854951,
+      "max_abs_error_after_10min_c": 0.0477857269854951,
+      "walk_change_lumped_c": 1.8700251724789823,
+      "walk_change_reference_c": 1.8549491844616668
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.24879307832672026,
+      "max_abs_error_after_10min_c": 0.024742981142360065,
+      "walk_change_lumped_c": 1.6898949163650983,
+      "walk_change_reference_c": 1.6803722492107482
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "pelite_foam_fabric",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.020399138155532626,
+      "max_abs_error_after_10min_c": 0.020399138155532626,
+      "walk_change_lumped_c": 1.5856771438549586,
+      "walk_change_reference_c": 1.5760980469778616
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 10.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 1.1087644620889847,
+      "max_abs_error_after_10min_c": 0.16943154914383385,
+      "walk_change_lumped_c": 2.7758359208584586,
+      "walk_change_reference_c": 2.7661228128615107
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 10.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.12345593300861069,
+      "max_abs_error_after_10min_c": 0.12345593300861069,
+      "walk_change_lumped_c": 2.1266314722072117,
+      "walk_change_reference_c": 2.1119723981265537
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 23.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.5545315498039471,
+      "max_abs_error_after_10min_c": 0.07342145785772303,
+      "walk_change_lumped_c": 1.9851206424364634,
+      "walk_change_reference_c": 1.9793603332513179
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 23.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.06391561022453374,
+      "max_abs_error_after_10min_c": 0.06391561022453374,
+      "walk_change_lumped_c": 1.6680147053203314,
+      "walk_change_reference_c": 1.6606852495685942
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 30.0,
+      "initial_state": "donning",
+      "max_abs_error_c": 0.245407928388083,
+      "max_abs_error_after_10min_c": 0.03360628497839002,
+      "walk_change_lumped_c": 1.5437546262797497,
+      "walk_change_reference_c": 1.5415424877623565
+    },
+    {
+      "muscle_core_model": "perfused",
+      "liner": "tpe_cushion",
+      "t_ambient": 30.0,
+      "initial_state": "steady_state",
+      "max_abs_error_c": 0.03283480969603403,
+      "max_abs_error_after_10min_c": 0.03283480969603403,
+      "walk_change_lumped_c": 1.4027824460479366,
+      "walk_change_reference_c": 1.4003606980646737
+    }
+  ]
+}

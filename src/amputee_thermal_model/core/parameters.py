@@ -201,6 +201,13 @@ class ThermalParameters:
     core_rise_walk_c: float = 0.3
     core_tau_s: float = 900.0
 
+    # Muscle mean-to-surface resistance (v0.2.0 P2.3). "perfused": exact for a
+    # perfused cylinder (modified Bessel profile), so it falls as perfusion
+    # rises; "uniform": 1/(8 pi k L), exact only without perfusion (P0.2 to
+    # P2.2 behaviour). The 1-D finite-volume reference showed that "uniform"
+    # under-predicts the walking rise (docs/changes/...#p23).
+    muscle_core_model: str = "perfused"
+
     # Localized pathology
     hotspot_heat_w: float = 0.0  # Extra localized heat (W)
     localized_fraction: float = 0.15  # Fraction of circumference in localized zone

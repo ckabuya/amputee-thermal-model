@@ -107,11 +107,20 @@ r_m, r_s, r_l, r_k = (proximal + distal) / 2.
 
 Building blocks (full circumference, length L):
 ```
-R_core      = 1 / (8π k_m L)                 # solid muscle cylinder, mean → surface
+R_core      = 1 / G_core(x)                  # solid muscle cylinder, mean → surface (P2.3)
 R_half(k, a, b) = ln(b/a) / (4π k L)         # half of annulus a..b (node at √(ab))
 ```
-`R_core` follows from the conduction solution for a solid cylinder with uniform
-heat generation q: T_mean − T_surface = q r²/(8k) and Q = qπr²L.
+**Muscle core resistance (revised in P2.3).** With Pennes perfusion
+β = ω·F·s·ρ_b c_b, the steady excess temperature in a solid cylinder with
+uniform generation is A·I₀(m r), m = √(β/k). Equating the surface flux to
+G (T_mean − T_surface) gives, with x = m·R:
+```
+G_core = 2π k_m L · x I₁(x) / (I₀(x) − 2 I₁(x)/x)        → 8π k_m L as x → 0
+```
+- x ≈ 2.5 at rest and 4.9 while walking (F = 4). G_core is then 1.23× and 1.72× the parabolic value 8π k_m L.
+- G_core is re-evaluated in the ODE from the current muscle flow multiplier F (hyperemia), so the muscle → skin conductance rises during walking.
+- `muscle_core_model="uniform"` keeps R_core = 1/(8π k_m L), the P0.2 value. That value is the solution for uniform generation **without** perfusion (T_mean − T_surface = q r²/(8k)).
+- The 1-D finite-volume reference (P2.3) showed that the uniform value under-predicts the interface walking response by 0.4–0.75 °C.
 Placing annular nodes at the log-mean radius √(r_in·r_out) splits the layer
 resistance ln(r_out/r_in)/(2πkL) into two equal halves.
 
@@ -522,11 +531,25 @@ The conduction network alone has time constants from 86 s to 4.0 h, a stiffness 
 
 What the numbers say about one node per layer:
 - **Skin:** Fo > 1 and Bi ≈ 0.1. Its internal profile is quasi-steady within a bout and nearly flat compared with the total drop, so lumping is adequate.
-- **Liner:** Fo ≈ 1.8 and Bi ≈ 0.37. The liner is the main insulator, and its internal profile is neither flat nor fully developed during a 10-min bout. The half-layer resistance split is a one-term approximation, so expect errors in transients on time scales of minutes. This is the largest lumping concern.
+- **Liner:** Fo ≈ 1.8 and Bi ≈ 0.37. The liner is the main insulator, and its internal profile is neither flat nor fully developed during a 10-min bout. P2.3 measured the effect: after the first 10 min the lumped liner adds at most about 0.17 °C of error. Only the donning step (a cold liner on warm skin) gives a large transient error, up to 1.2 °C, which decays within about 10 min.
 - **Socket:** Bi ≈ 0.3, similar to the liner, but the socket matters less because the liner limits the heat flow.
-- **Muscle:** conduction cannot equilibrate it within a bout (Fo = 0.05). However, Pf ≫ 1 means blood exchange, not conduction, sets the tissue temperature everywhere except a boundary layer of depth δ (8–16 mm) below the skin. The lumped muscle node is a perfusion-dominated mean; how well it represents the sub-skin boundary layer is not known.
+- **Muscle:** conduction cannot equilibrate it within a bout (Fo = 0.05). However, Pf ≫ 1 means blood exchange, not conduction, sets the tissue temperature everywhere except a boundary layer of depth δ (8–16 mm) below the skin. P2.3 found that this was **the largest lumping error**. The parabolic mean-to-surface resistance 1/(8πkL) assumes Pf ≪ 1, so it under-estimated the muscle → skin conductance and the walking response. It has been replaced by the exact perfused-cylinder value (see Radial Conductances).
 
-P2.3 quantifies these errors against a 1-D radial finite-difference reference.
+#### Lumping error against the 1-D reference (v0.2.0 P2.3)
+
+`validation.reference_fd` solves the same physics with the radial profile resolved:
+- finite volumes, uniform within each layer;
+- exact annular resistances between cells;
+- the latent heat removed at the skin–liner interface.
+
+It is second-order convergent; refining from 2× to 4× changes the walk response by less than 0.01 °C.
+
+Klute protocol, 3 liners × 3 ambients × 2 start states (`metrics/17_lumping_P2.3.json`):
+
+| Muscle core | Walk-response error | Max interface error after 10 min |
+|---|---|---|
+| uniform 1/(8πkL) (P0.2) | 0.19–0.75 °C (lumped too low) | 0.24–0.99 °C |
+| perfused (P2.3, default) | ≤ 0.03 °C | ≤ 0.17 °C |
 
 ## Energy Balance Verification (v0.2.0 P0.5, P1.5)
 

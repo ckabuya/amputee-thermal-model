@@ -15,6 +15,8 @@ Because our cylinder has uniform radial thickness along its length, it cannot ca
 
 ### Simplified Pennes Perfusion & Fixed Core Temperature (37 °C)
 
+**Lumping (v0.2.0 P2.3).** One temperature per layer is accurate to 0.03 °C in walking responses and to 0.17 °C after the first 10 min, judged against a resolved 1-D reference with the same physics. The exception is the first minutes after donning a cold liner (up to 1.2 °C). The reference is axisymmetric and 1-D: axial conduction and the distal end are not resolved.
+
 Standard Pennes perfusion assumes blood enters tissue at systemic core temperature (37 °C), ignoring counter-current heat exchange between major arteries and veins in the lower leg (where arterial blood arrives cooler than 37 °C). Since v0.2.0 the arterial temperature is 35 °C at rest, approaches core temperature as flow rises (P0.5) and follows a first-order exercise rise of core temperature (P1.6, 0.3 °C at walking, an assumption). The core rise is prescribed from activity, not computed from a whole-body heat balance.
 
 As we noticed during calibration, simply multiplying $\omega$ down (`perfusion_scale = 0.4–0.6`) reduces heat inflow from 37 °C blood, making `diabetic_vascular` limbs look cooler rather than modeling impaired vasodilation/heat clearance during thermal stress.

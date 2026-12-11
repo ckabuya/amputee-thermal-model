@@ -1,5 +1,7 @@
 """Tests for thermal solver and simulation."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -775,23 +777,32 @@ class TestLayerConductances:
         """Muscle node -> socket outer surface = core + skin + liner + socket, each with its own k."""
         from amputee_thermal_model import MATERIAL_PROPERTIES as M
 
+        from amputee_thermal_model.core.solver import muscle_core_resistance
+
         geom, liner, p = self._setup(k_skin_loc=M["skin"].k)
-        c = compute_conductances(geom, liner, p)
         L = geom.length
         r_m, r_s, r_l, r_k = geom.r_muscle_out, geom.r_skin_out, geom.r_liner_out, geom.r_socket_out
-        expected = (
-            1 / (8 * np.pi * M["muscle"].k * L)
-            + self._layer_R(M["skin"].k, r_m, r_s, L)
-            + self._layer_R(liner.k, r_s, r_l, L)
-            + self._layer_R(M["socket"].k, r_l, r_k, L)
-        )
-        model = (
-            1 / (c.G_ms + c.G_ms_loc)
-            + 1 / (c.G_sl_intact + c.G_sl_loc)
-            + 1 / (c.G_lk_intact + c.G_lk_loc)
-            + c.R_socket_out
-        )
-        assert model == pytest.approx(expected, rel=1e-12)
+        # P2.3: the core term is the perfused-cylinder value by default and
+        # 1/(8 pi k L) with muscle_core_model="uniform" (P0.2).
+        for model_name, core in (
+            ("uniform", 1 / (8 * np.pi * M["muscle"].k * L)),
+            ("perfused", muscle_core_resistance(r_m, L, p, 1.0)),
+        ):
+            pm = replace(p, muscle_core_model=model_name)
+            c = compute_conductances(geom, liner, pm)
+            expected = (
+                core
+                + self._layer_R(M["skin"].k, r_m, r_s, L)
+                + self._layer_R(liner.k, r_s, r_l, L)
+                + self._layer_R(M["socket"].k, r_l, r_k, L)
+            )
+            model = (
+                1 / (c.G_ms + c.G_ms_loc)
+                + 1 / (c.G_sl_intact + c.G_sl_loc)
+                + 1 / (c.G_lk_intact + c.G_lk_loc)
+                + c.R_socket_out
+            )
+            assert model == pytest.approx(expected, rel=1e-12), model_name
 
     def test_liner_resistance_uses_liner_conductivity(self):
         """Skin->socket path contains the full liner layer resistance with liner.k."""

@@ -77,7 +77,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
     - `energy_budget`: every source on, with doffing; closes to 6.6e-4 of throughput.
     - `linear_network_analytic`: the model against the exact `expm` solution of an independently assembled RC network, to 7e-8 °C.
   - `solver_convergence` cross-checks against Radau and LSODA, both within 1e-5 °C.
-  - New `validation.analysis`: `linear_network`, `analytic_linear_response`, `network_time_constants`, `dimensionless_groups` (Fourier, Biot, perfusion numbers). These flag the liner (Bi ≈ 0.37) as the main lumping concern for P2.3.
+  - New `validation.analysis`: `linear_network`, `analytic_linear_response`, `network_time_constants`, `dimensionless_groups` (Fourier, Biot, perfusion numbers). These flagged the liner (Bi ≈ 0.37) as the main lumping concern; P2.3 showed the muscle core resistance was the real one.
   - `amputee-thermal validate` now runs 11 checks.
   - Corrected `docs/verification.md`, which reported results the old energy check never produced.
   ([details](docs/changes/v0.2.0_physics_revision.md#p15-non-trivial-numerical-verification))
@@ -111,6 +111,13 @@ evidence for each entry are in [docs/changes/](docs/changes/).
     - Four factors are negligible: hyperemia lag, basal muscle heat, core time constant and interface gap.
   - Defaults are unchanged.
   ([details](docs/changes/v0.2.0_physics_revision.md#p22-global-sensitivity-analysis-morris-and-sobol))
+- **1-D finite-volume reference and perfused muscle core resistance** (P2.3).
+  - New `validation.reference_fd`: a radially resolved finite-volume solution of the same equations (second-order grid convergence, energy closure, agreement with the lumped network and the analytic Bessel solution). Report: `scripts/lumping_error_report.py`.
+  - It found a real lumping error. The muscle core resistance 1/(8πkL) ignores perfusion, which made the lumped model under-predict the walking rise by 0.2–0.75 °C.
+  - The muscle core now uses the perfused-cylinder (Pennes/Bessel) conductance, recomputed with the perfusion state. `muscle_core_model="uniform"` restores P0.2.
+  - Lumped and resolved walking changes now agree within 0.03 °C. Only the first ~10 min after donning differ (up to 1.2 °C at 10 °C).
+  - Klute walk rise 1.50 → 1.93 °C (measured 3.1). Calibration χ²/dof 4.06 → 3.26. The strict xfails remain: the rest of the gap is physics or data, not numerics.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p23-1-d-finite-volume-reference-and-the-lumping-error))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.
