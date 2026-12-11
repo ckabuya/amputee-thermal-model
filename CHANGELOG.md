@@ -24,6 +24,19 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.
 
+### Fixed (P0.3, [details](docs/changes/v0.2.0_physics_revision.md#p03-code-defects))
+- Silent label corruption: `simulate_cohort` skipped failures and results were
+  paired with specs by position. Failures are now reported
+  (`ThermalSimulator.failures`, `on_error=`), results carry `subject_id`, and
+  pairing functions raise on mismatch. Use `successful_specs(specs)`.
+- `ThermalSimulator(rtol=, atol=, max_step=)` are now passed to the solver.
+- `mean_skin()`/`mean_liner()` use the simulated α instead of a hardcoded 0.15.
+- `simulate_subject` no longer mutates the caller's `Geometry`.
+- `Geometry.r_liner_out` defaults to skin radius + 6 mm (was a fixed 0.046 m,
+  i.e. a 1 mm liner). Added `Geometry.with_liner()`.
+- Liner heat capacity uses the simulated liner (was hardcoded silicone).
+- `Geometry(use_axial_segments=True)` raises instead of being ignored.
+
 ### Added
 - `permutation_baseline(..., return_scores=True)` returns the permuted scores.
 - `scripts/physics_baseline.py`: physics metrics used to document every change.

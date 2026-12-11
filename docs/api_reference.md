@@ -64,11 +64,13 @@ class Geometry:
     r_muscle_out: float = 0.040
     skin_thickness: float = 0.005
     socket_thickness: float = 0.004
-    
+    r_liner_out: float | None = None   # None -> r_skin_out + 6 mm (v0.1.x: fixed 0.046 m = 1 mm liner)
+    distal_taper_ratio: float = 1.0
+    use_axial_segments: bool = False   # reserved; True raises NotImplementedError
+
+    def with_liner(self, liner: LinerSpec) -> "Geometry": ...  # copy with r_liner_out from liner
     @property
     def r_skin_out(self) -> float: ...
-    @property
-    def r_liner_out(self) -> float: ...
     @property
     def r_socket_out(self) -> float: ...
 ```
@@ -132,7 +134,10 @@ class SimulationResult:
     M_film_loc: np.ndarray     # kg/m² moisture film on localized skin
     activity: np.ndarray
     has_localized: bool
-    
+    subject_id: str = ""              # provenance (v0.2.0)
+    condition: str = ""
+    localized_fraction: float = 0.15  # α actually simulated; used by mean_skin/mean_liner
+
     def mean_skin(self) -> np.ndarray: ...
     def mean_liner(self) -> np.ndarray: ...
     def hotspot_diff(self) -> np.ndarray: ...
@@ -158,6 +163,7 @@ def simulate_subject(
     has_localized: bool = True,
 ) -> SimulationResult: ...
 ```
+The caller's `geometry` is not modified; the liner radius is set on a copy.
 
 #### `compute_conductances()`
 Compute thermal conductances and capacitances.
@@ -185,12 +191,23 @@ class ThermalSimulator:
         initial_temp: float = 32.5,
         has_localized: bool = True,
         show_progress: bool = True,
+        rtol: float | None = None,      # override params.rtol when given
+        atol: float | None = None,
+        max_step: float | None = None,
     ): ...
-    
+
+    failures: list[tuple[str, str]]     # (subject_id, error) from the last cohort run
+
     def simulate(self, spec: SubjectSpec) -> SimulationResult: ...
-    def simulate_cohort(self, specs: List[SubjectSpec]) -> List[SimulationResult]: ...
+    def simulate_cohort(self, specs, on_error="warn") -> List[SimulationResult]: ...
+    def successful_specs(self, specs) -> List[SubjectSpec]: ...
     def results_to_dataframe(self, results, specs) -> pd.DataFrame: ...
 ```
+`simulate_cohort` skips failing subjects (warning, recorded in `failures`) or
+re-raises with `on_error="raise"`. Pair its results with
+`successful_specs(specs)`. `results_to_dataframe` and
+`FeatureExtractor.extract_batch` raise `ValueError` on a length or subject-id
+mismatch instead of silently mislabelling rows.
 
 #### `SubjectSpec`
 Complete specification for a virtual subject.

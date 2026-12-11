@@ -20,6 +20,7 @@ from ..subjects.generator import SubjectSpec
 @dataclass
 class RunFeatures:
     """Feature set for a single simulation run."""
+
     # Identifiers
     subject_id: str
     condition: str
@@ -28,57 +29,57 @@ class RunFeatures:
     liner_type: str
 
     # Basic summary features (skin)
-    skin_t0_c: float              # Initial skin temperature
-    skin_pre_walk_10m_c: float    # Skin temp at walk onset (10 min)
-    skin_max_c: float             # Peak skin temperature
-    skin_end_c: float             # Final skin temperature
-    delta_total_c: float          # Net change (end - start)
-    post_walk_recovery_c: float   # Change during post-walk rest (20-35 min)
+    skin_t0_c: float  # Initial skin temperature
+    skin_pre_walk_10m_c: float  # Skin temp at walk onset (10 min)
+    skin_max_c: float  # Peak skin temperature
+    skin_end_c: float  # Final skin temperature
+    delta_total_c: float  # Net change (end - start)
+    post_walk_recovery_c: float  # Change during post-walk rest (20-35 min)
 
     # Liner-only features (no direct skin sensors)
-    liner_t0_c: float             # Initial liner temperature
-    liner_pre_walk_10m_c: float   # Liner temp at walk onset (10 min)
-    liner_max_c: float            # Peak liner temperature
-    liner_end_c: float            # Final liner temperature
-    liner_delta_total_c: float    # Net liner change (end - start)
+    liner_t0_c: float  # Initial liner temperature
+    liner_pre_walk_10m_c: float  # Liner temp at walk onset (10 min)
+    liner_max_c: float  # Peak liner temperature
+    liner_end_c: float  # Final liner temperature
+    liner_delta_total_c: float  # Net liner change (end - start)
     liner_post_walk_recovery_c: float  # Liner change during recovery
-    liner_walk_ramp_c_per_min: float   # Liner temp rise rate during walk
-    liner_rec_slope_c_per_min: float   # Liner temp slope during recovery
+    liner_walk_ramp_c_per_min: float  # Liner temp rise rate during walk
+    liner_rec_slope_c_per_min: float  # Liner temp slope during recovery
 
     # Localized liner features
-    liner_loc_t0_c: float         # Initial localized liner temp
+    liner_loc_t0_c: float  # Initial localized liner temp
     liner_loc_pre_walk_10m_c: float  # Localized liner at walk onset
-    liner_loc_max_c: float        # Peak localized liner temp
-    liner_loc_end_c: float        # Final localized liner temp
-    liner_loc_delta_total_c: float   # Net localized liner change
-    mean_liner_loc_diff_c: float     # Mean localized - intact liner diff
-    max_liner_loc_diff_c: float      # Max localized - intact liner diff
-    liner_loc_diff_10m_c: float      # Localized diff at walk onset
-    liner_loc_diff_20m_c: float      # Localized diff at walk end
-    liner_loc_diff_35m_c: float      # Localized diff at recovery end
+    liner_loc_max_c: float  # Peak localized liner temp
+    liner_loc_end_c: float  # Final localized liner temp
+    liner_loc_delta_total_c: float  # Net localized liner change
+    mean_liner_loc_diff_c: float  # Mean localized - intact liner diff
+    max_liner_loc_diff_c: float  # Max localized - intact liner diff
+    liner_loc_diff_10m_c: float  # Localized diff at walk onset
+    liner_loc_diff_20m_c: float  # Localized diff at walk end
+    liner_loc_diff_35m_c: float  # Localized diff at recovery end
     liner_loc_diff_walk_change: float  # Localized diff change during walk
-    liner_loc_diff_rec_change: float   # Localized diff change during recovery
+    liner_loc_diff_rec_change: float  # Localized diff change during recovery
 
     # Hotspot features (skin)
-    max_hotspot_diff_c: float     # Max localized - intact difference
-    mean_hotspot_diff_c: float    # Mean localized - intact difference
-    hotspot_diff_10m_c: float     # Hotspot diff at walk onset
-    hotspot_diff_20m_c: float     # Hotspot diff at walk end
-    hotspot_diff_35m_c: float     # Hotspot diff at recovery end
+    max_hotspot_diff_c: float  # Max localized - intact difference
+    mean_hotspot_diff_c: float  # Mean localized - intact difference
+    hotspot_diff_10m_c: float  # Hotspot diff at walk onset
+    hotspot_diff_20m_c: float  # Hotspot diff at walk end
+    hotspot_diff_35m_c: float  # Hotspot diff at recovery end
     hotspot_diff_walk_change: float  # Change during walk
-    hotspot_diff_rec_change: float   # Change during recovery
+    hotspot_diff_rec_change: float  # Change during recovery
 
     # Dynamic/trajectory features (skin)
-    walk_ramp_c_per_min: float    # Skin temp rise rate during walk (10-20 min)
-    rec_slope_c_per_min: float    # Skin temp slope during recovery (20-35 min)
-    liner_lag_c: float            # Liner temp lag behind skin at walk end
+    walk_ramp_c_per_min: float  # Skin temp rise rate during walk (10-20 min)
+    rec_slope_c_per_min: float  # Skin temp slope during recovery (20-35 min)
+    liner_lag_c: float  # Liner temp lag behind skin at walk end
 
     # Gradient features (skin-liner)
-    mean_skin_liner_grad_c: float     # Mean skin-liner gradient (intact)
-    skin_liner_grad_10m_c: float      # Gradient at walk onset
-    skin_liner_grad_20m_c: float      # Gradient at walk end
-    skin_liner_grad_35m_c: float      # Gradient at recovery end
-    loc_skin_liner_diff_mean: float   # Localized skin-liner gradient
+    mean_skin_liner_grad_c: float  # Mean skin-liner gradient (intact)
+    skin_liner_grad_10m_c: float  # Gradient at walk onset
+    skin_liner_grad_20m_c: float  # Gradient at walk end
+    skin_liner_grad_35m_c: float  # Gradient at recovery end
+    loc_skin_liner_diff_mean: float  # Localized skin-liner gradient
 
     # Muscle/socket temps
     muscle_mean_c: float
@@ -120,7 +121,7 @@ class FeatureExtractor:
         """Apply Savitzky-Golay smoothing."""
         if len(signal) < self.smooth_window:
             return signal
-        return savgol_filter(signal, self.smooth_window, 2, mode='nearest')
+        return savgol_filter(signal, self.smooth_window, 2, mode="nearest")
 
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures:
         """Extract all features from a simulation result."""
@@ -307,9 +308,19 @@ class FeatureExtractor:
         results: List[SimulationResult],
         specs: List[SubjectSpec],
     ) -> pd.DataFrame:
-        """Extract features for a batch of simulations."""
+        """Extract features for a batch of simulations.
+
+        ``results`` and ``specs`` must be aligned one-to-one; a mismatch raises
+        ``ValueError`` rather than silently mislabelling rows.
+        """
+        if len(results) != len(specs):
+            raise ValueError(f"results ({len(results)}) and specs ({len(specs)}) differ in length")
         features = []
-        for result, spec in zip(results, specs):
+        for result, spec in zip(results, specs, strict=True):
+            if result.subject_id and result.subject_id != spec.subject_id:
+                raise ValueError(
+                    f"result for {result.subject_id!r} paired with spec {spec.subject_id!r}"
+                )
             features.append(self.extract(result, spec))
         return pd.DataFrame([f.__dict__ for f in features])
 

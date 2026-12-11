@@ -65,13 +65,34 @@ class TestGeometry:
         assert geom.r_muscle_out == 0.040
         assert geom.skin_thickness == 0.005
         assert geom.socket_thickness == 0.004
-        assert geom.r_liner_out == 0.046
+        # v0.2.0 (P0.3): default liner radius = skin radius + 6 mm liner.
+        # v0.1.x used a fixed 0.046 m, i.e. a 1 mm liner.
+        assert geom.r_liner_out == pytest.approx(0.051)
         assert geom.distal_taper_ratio == 1.0
 
     def test_derived_radii(self):
         geom = Geometry()
         assert geom.r_skin_out == 0.045
-        assert geom.r_socket_out == 0.050
+        assert geom.r_socket_out == pytest.approx(0.055)
+
+    def test_default_liner_follows_skin_radius(self):
+        """The default 6 mm liner tracks the skin radius instead of a fixed outer radius."""
+        geom = Geometry(r_muscle_out=0.035, skin_thickness=0.004)
+        assert geom.r_liner_out - geom.r_skin_out == pytest.approx(0.006)
+
+    def test_explicit_liner_radius_respected(self):
+        assert Geometry(r_liner_out=0.060).r_liner_out == 0.060
+
+    def test_with_liner_returns_copy(self):
+        geom = Geometry()
+        liner = LINER_LIBRARY["pelite_foam_fabric"]
+        g2 = geom.with_liner(liner)
+        assert g2.r_liner_out - g2.r_skin_out == pytest.approx(liner.thickness_m)
+        assert geom.r_liner_out == pytest.approx(0.051)  # original untouched
+
+    def test_axial_segments_not_silently_ignored(self):
+        with pytest.raises(NotImplementedError):
+            Geometry(use_axial_segments=True)
 
     def test_tapered_geometry(self):
         geom = Geometry(
@@ -81,7 +102,6 @@ class TestGeometry:
             r_liner_out=0.046 + 0.005,
             distal_taper_ratio=0.8,
         )
-        # Note: r_liner_out defaults to 0.046, so need to set explicitly for correct distal calc
         # r_skin_out = r_muscle_out + skin_thickness = 0.045 + 0.005 = 0.050
         # r_skin_out_distal = r_skin_out * taper = 0.050 * 0.8 = 0.040
         assert geom.r_skin_out == pytest.approx(0.050)
@@ -97,9 +117,10 @@ class TestGeometry:
         assert geom.length == 0.12
         # r_skin_out = 0.035 + 0.004 = 0.039
         assert geom.r_skin_out == pytest.approx(0.039)
-        assert geom.r_liner_out == 0.046  # default
-        # r_socket_out = r_liner_out + socket_thickness = 0.046 + 0.003 = 0.049
-        assert geom.r_socket_out == pytest.approx(0.049)
+        # v0.2.0: default liner = r_skin_out + 6 mm = 0.045 (v0.1.x: fixed 0.046)
+        assert geom.r_liner_out == pytest.approx(0.045)
+        # r_socket_out = r_liner_out + socket_thickness = 0.045 + 0.003 = 0.048
+        assert geom.r_socket_out == pytest.approx(0.048)
 
 
 class TestThermalParameters:

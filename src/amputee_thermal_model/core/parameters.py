@@ -76,6 +76,9 @@ MATERIAL_PROPERTIES = {
 }
 
 
+DEFAULT_LINER_THICKNESS_M = 0.006
+
+
 @dataclass
 class Geometry:
     """Geometric parameters for the residual limb model."""
@@ -84,13 +87,32 @@ class Geometry:
     r_muscle_out: float = 0.040  # Outer radius of muscle layer at proximal end (m)
     skin_thickness: float = 0.005  # Skin/subcutaneous thickness (m)
     socket_thickness: float = 0.004  # Socket wall thickness (m)
-    r_liner_out: float = 0.046  # Outer radius of liner at proximal end (m) - default 6mm liner
+    # Outer radius of liner at proximal end (m). None (default) derives it from
+    # the skin radius plus a 6 mm liner. simulate_subject always recomputes it
+    # from the LinerSpec actually used, on a copy of the geometry.
+    # v0.1.x used a fixed 0.046 m, i.e. a 1 mm liner for the default skin radius.
+    r_liner_out: float | None = None
     # Frustum/tapered geometry
     distal_taper_ratio: float = (
         1.0  # Ratio of distal/proximal radius (1.0 = cylinder, <1.0 = tapered)
     )
-    # For 2-segment axial model
-    use_axial_segments: bool = False  # If True, split into proximal/distal segments
+    # Reserved for a 2-segment axial model. Not implemented: True raises.
+    use_axial_segments: bool = False
+
+    def __post_init__(self):
+        if self.r_liner_out is None:
+            self.r_liner_out = self.r_skin_out + DEFAULT_LINER_THICKNESS_M
+        if self.use_axial_segments:
+            raise NotImplementedError(
+                "use_axial_segments=True is reserved for a 2-segment axial model that is "
+                "not implemented; v0.1.x silently ignored it."
+            )
+
+    def with_liner(self, liner: "LinerSpec") -> "Geometry":
+        """Copy of this geometry with the liner radius set from ``liner.thickness_m``."""
+        from dataclasses import replace
+
+        return replace(self, r_liner_out=self.r_skin_out + liner.thickness_m)
 
     @property
     def r_skin_out(self) -> float:

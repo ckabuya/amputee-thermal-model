@@ -16,13 +16,14 @@ python scripts/physics_baseline.py       # physics metrics used in the change re
 
 | File | Group | Guards |
 |---|---|---|
-| `test_core_parameters.py` | `TestLinerSpec`, `TestMaterialProperties`, `TestGeometry`, `TestThermalParameters` | Library contents, derived radii, taper, parameter defaults |
+| `test_core_parameters.py` | `TestLinerSpec`, `TestMaterialProperties`, `TestGeometry`, `TestThermalParameters` | Library contents, derived radii (default liner = skin radius + 6 mm since P0.3), `with_liner` copy, `use_axial_segments` rejected, taper, parameter defaults |
 | | `TestActivityProfile` (rewritten in P0.1) | Step semantics: activity = 1 throughout the bout, 0 outside; right-continuity at breakpoints; time-average = walking fraction; `breakpoints_sec`; input validation; each factory; legacy linear ramp reproduced exactly |
 | `test_solver.py` | `TestComputeConductances` | Conductances positive, frustum, gap resistance units (m²·K/W → K/W) |
 | | `TestSimulateSubject`, `TestThermalSimulator` | Output shapes, 4-node vs 6-node, initial temperature, time axis, cohort simulation |
 | | `TestMoistureFilmDynamics` | Film states are integrated (not mutated in the RHS), drying below sweat onset, boundedness, convergence with `max_step` |
 | | `TestPiecewiseActivityIntegration` (P0.1) | Activity output is a bout; outputs at exactly `t_eval`; walking-induced muscle excess (vs. a no-walk run) is 0 before, positive during, and decays after the bout; continuity across breakpoints; agreement with a tight-tolerance solve (< 1e-3 °C); legacy mode runs |
 | | `TestLayerConductances` (P0.2) | Each layer's k on its own annulus (telescoping series identity), liner path = liner layer resistance, locality of `liner.k` and `k_skin_loc`, α-consistency, insulation monotonicity, ambient-loss reduction to the exact surface formula, **analytical steady-state solution matched within 2 mK** |
+| | `TestCodeDefectsP03` (P0.3) | Cohort failure keeps labels aligned (and positional mispairing raises), raise mode, id-mismatch detection in dataframe and feature extraction, simulator tolerances reach the solver, simulated α used for means, provenance recorded, geometry not mutated, liner capacitance per liner |
 | `test_subjects.py` | All | Condition priors, subject generation, reproducibility with seeds |
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
 | `test_ml.py` | All | Model factory, grouped CV, subject-aware permutation baseline, classifier persistence, hierarchical classifier |

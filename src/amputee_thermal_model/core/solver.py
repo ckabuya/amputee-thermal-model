@@ -103,6 +103,9 @@ class ThermalConductances:
     # half of the socket wall, K/W). In series with the surface convection and
     # radiation resistance. 0.0 reproduces a surface-temperature socket node.
     R_socket_out: float = 0.0
+    # Volumetric heat capacity of the liner actually simulated (J/m³·K).
+    # v0.1.x hardcoded silicone (1120 x 1350) in the C_liner properties.
+    rho_cp_liner: float = 1120.0 * 1350.0
 
     @property
     def C_muscle(self) -> float:
@@ -118,12 +121,11 @@ class ThermalConductances:
 
     @property
     def C_liner_intact(self) -> float:
-        # Liner properties will be set per simulation
-        return self.V_liner_intact * 1120.0 * 1350.0  # Default silicone
+        return self.V_liner_intact * self.rho_cp_liner
 
     @property
     def C_liner_loc(self) -> float:
-        return self.V_liner_loc * 1120.0 * 1350.0
+        return self.V_liner_loc * self.rho_cp_liner
 
     @property
     def C_socket(self) -> float:
@@ -278,6 +280,7 @@ def compute_conductances(
         V_liner_loc=V_liner_loc,
         V_socket=V_socket,
         R_socket_out=R_socket_half,
+        rho_cp_liner=liner.rho * liner.cp,
     )
 
 
@@ -520,8 +523,6 @@ def create_ode_system(
             conductances.V_muscle,
             conductances.V_skin_intact + conductances.V_skin_loc,
         )
-        Q_muscle * params.localized_fraction
-        Q_muscle * (1 - params.localized_fraction)
         Q_skin_intact = Q_skin * (1 - params.localized_fraction)
         Q_skin_loc = Q_skin * params.localized_fraction + params.hotspot_heat_w
 
@@ -640,18 +641,23 @@ class SimulationResult:
     M_film_loc: np.ndarray
     activity: np.ndarray
     has_localized: bool
+    # Provenance, set by simulate_subject (v0.2.0). localized_fraction is the
+    # α actually simulated; v0.1.x hardcoded 0.15 in mean_skin/mean_liner.
+    subject_id: str = ""
+    condition: str = ""
+    localized_fraction: float = 0.15
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
         if self.has_localized:
-            alpha = 0.15  # Default, should be passed
+            alpha = self.localized_fraction
             return (1 - alpha) * self.T_skin_intact + alpha * self.T_skin_localized
         return self.T_skin_intact
 
     def mean_liner(self) -> np.ndarray:
         """Area-weighted mean liner temperature."""
         if self.has_localized:
-            alpha = 0.15
+            alpha = self.localized_fraction
             return (1 - alpha) * self.T_liner_intact + alpha * self.T_liner_localized
         return self.T_liner_intact
 
@@ -749,10 +755,12 @@ def simulate_subject(
     initial_temp: float = 32.5,
     has_localized: bool = True,
 ) -> SimulationResult:
-    """Run thermal simulation for a single subject."""
-    # Update geometry with liner thickness
-    geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
-    # r_socket_out is a computed property based on r_liner_out + socket_thickness
+    """Run thermal simulation for a single subject.
+
+    The caller's ``geometry`` is not modified: the liner radius is set from
+    ``liner.thickness_m`` on a copy (v0.1.x mutated the argument).
+    """
+    geometry = geometry.with_liner(liner)
 
     # Compute conductances
     conductances = compute_conductances(geometry, liner, params)
@@ -812,4 +820,7 @@ def simulate_subject(
         M_film_loc=M_film_loc,
         activity=act,
         has_localized=has_localized,
+        subject_id=subject_id,
+        condition=condition,
+        localized_fraction=params.localized_fraction if has_localized else 0.0,
     )

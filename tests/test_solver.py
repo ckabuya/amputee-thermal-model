@@ -681,3 +681,115 @@ class TestLayerConductances:
         assert r.T_skin_intact[-1] == pytest.approx(T_s, abs=2e-3)
         assert r.T_liner_intact[-1] == pytest.approx(T_l, abs=2e-3)
         assert r.T_socket[-1] == pytest.approx(T_k, abs=2e-3)
+
+
+class TestCodeDefectsP03:
+    """v0.2.0 P0.3 regression tests."""
+
+    @staticmethod
+    def _spec(sid, **params):
+        return SubjectSpec(
+            subject_id=sid,
+            condition="healthy",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=ThermalParameters(**params),
+        )
+
+    def test_cohort_failure_does_not_misalign_labels(self, monkeypatch):
+        """A failing subject is reported and its neighbours keep their own labels."""
+        import amputee_thermal_model.core.model as model_mod
+
+        specs = [self._spec(f"S{i}") for i in range(4)]
+        specs[1] = SubjectSpec(
+            subject_id="S1", condition="ulcer_wound", geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"], params=ThermalParameters(),
+        )
+        real = model_mod.simulate_subject
+
+        def flaky(**kw):
+            if kw["subject_id"] == "S1":
+                raise RuntimeError("forced failure")
+            return real(**kw)
+
+        monkeypatch.setattr(model_mod, "simulate_subject", flaky)
+        sim = ThermalSimulator(show_progress=False, t_eval=np.linspace(0, 2100, 8))
+        with pytest.warns(RuntimeWarning, match="1 of 4"):
+            results = sim.simulate_cohort(specs)
+        assert [r.subject_id for r in results] == ["S0", "S2", "S3"]
+        assert sim.failures[0][0] == "S1"
+        ok = sim.successful_specs(specs)
+        df = sim.results_to_dataframe(results, ok)
+        assert set(df["subject_id"]) == {"S0", "S2", "S3"}
+        assert set(df["condition"]) == {"healthy"}
+        # Positional pairing with the full spec list is now an error, not silent corruption
+        with pytest.raises(ValueError):
+            sim.results_to_dataframe(results, specs)
+
+    def test_cohort_raise_mode(self, monkeypatch):
+        import amputee_thermal_model.core.model as model_mod
+
+        monkeypatch.setattr(
+            model_mod, "simulate_subject", lambda **kw: (_ for _ in ()).throw(RuntimeError("x"))
+        )
+        with pytest.raises(RuntimeError):
+            ThermalSimulator(show_progress=False).simulate_cohort([self._spec("A")], on_error="raise")
+
+    def test_mismatched_ids_rejected(self):
+        sim = ThermalSimulator(show_progress=False, t_eval=np.linspace(0, 2100, 5))
+        a, b = self._spec("A"), self._spec("B")
+        results = [sim.simulate(a), sim.simulate(b)]
+        with pytest.raises(ValueError):
+            sim.results_to_dataframe(results, [b, a])
+        from amputee_thermal_model import FeatureExtractor
+
+        with pytest.raises(ValueError):
+            FeatureExtractor().extract_batch(results, [b, a])
+
+    def test_simulator_tolerances_reach_solver(self, monkeypatch):
+        import amputee_thermal_model.core.model as model_mod
+
+        seen = {}
+        real = model_mod.simulate_subject
+
+        def spy(**kw):
+            seen.update(rtol=kw["params"].rtol, atol=kw["params"].atol, max_step=kw["params"].max_step)
+            return real(**kw)
+
+        monkeypatch.setattr(model_mod, "simulate_subject", spy)
+        spec = self._spec("TOL")
+        ThermalSimulator(rtol=1e-9, atol=1e-11, max_step=7.0, t_eval=np.linspace(0, 2100, 5)).simulate(spec)
+        assert seen == {"rtol": 1e-9, "atol": 1e-11, "max_step": 7.0}
+        assert spec.params.rtol == 1e-6  # caller's params not modified
+        ThermalSimulator(t_eval=np.linspace(0, 2100, 5)).simulate(spec)
+        assert seen["rtol"] == 1e-6  # defaults defer to params
+
+    def test_mean_skin_uses_simulated_alpha(self):
+        r = ThermalSimulator(t_eval=np.linspace(0, 2100, 20)).simulate(
+            self._spec("ALPHA", localized_fraction=0.22, hotspot_heat_w=0.5)
+        )
+        assert r.localized_fraction == 0.22
+        expected = 0.78 * r.T_skin_intact + 0.22 * r.T_skin_localized
+        np.testing.assert_allclose(r.mean_skin(), expected)
+        np.testing.assert_allclose(
+            r.mean_liner(), 0.78 * r.T_liner_intact + 0.22 * r.T_liner_localized
+        )
+
+    def test_result_records_provenance(self):
+        r = ThermalSimulator(t_eval=np.linspace(0, 2100, 5)).simulate(self._spec("PROV"))
+        assert r.subject_id == "PROV" and r.condition == "healthy"
+
+    def test_simulate_subject_does_not_mutate_geometry(self):
+        geom = Geometry(r_liner_out=0.070)
+        simulate_subject(
+            "MUT", "healthy", geom, LINER_LIBRARY["pelite_foam_fabric"], ThermalParameters(),
+            t_eval=np.linspace(0, 2100, 5),
+        )
+        assert geom.r_liner_out == 0.070
+
+    def test_liner_capacitance_uses_liner_properties(self):
+        geom = Geometry()
+        for name, liner in LINER_LIBRARY.items():
+            c = compute_conductances(geom.with_liner(liner), liner, ThermalParameters())
+            assert c.C_liner_intact == pytest.approx(c.V_liner_intact * liner.rho * liner.cp), name
+            assert c.C_liner_loc == pytest.approx(c.V_liner_loc * liner.rho * liner.cp), name
