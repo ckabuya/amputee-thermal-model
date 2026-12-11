@@ -29,13 +29,13 @@ from ..core.parameters import (
 from ..core.solver import compute_conductances, create_ode_system, simulate_subject
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
-from ..ml.evaluation import domain_shift_test
 from ..ml.classifier import (
     ModelConfig,
     group_cross_validate,
     permutation_baseline,
     prepare_data,
 )
+from ..ml.evaluation import domain_shift_test
 from .analysis import analytic_linear_response, linear_network
 
 

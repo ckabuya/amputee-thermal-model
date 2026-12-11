@@ -7,7 +7,6 @@ and domain shift testing.
 
 from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, roc_curve
@@ -216,6 +215,8 @@ def plot_feature_importances(
     top_names = [feature_names[i] for i in idx]
     top_vals = importances[idx]
 
+    import matplotlib.pyplot as plt  # optional dependency: pip install .[plot]
+
     plt.figure(figsize=(10, 6))
     plt.barh(range(len(top_names)), top_vals[::-1])
     plt.yticks(range(len(top_names)), top_names[::-1])
@@ -243,6 +244,8 @@ def plot_confusion_matrix_heatmap(
         cm_norm = cm
         fmt = "d"
         vmax = cm.max()
+
+    import matplotlib.pyplot as plt  # optional dependency: pip install .[plot]
 
     plt.figure(figsize=(8, 6))
     im = plt.imshow(cm_norm, interpolation="nearest", cmap=plt.cm.Blues, vmin=0, vmax=vmax)
@@ -283,6 +286,8 @@ def plot_roc_curves(
 
     y_bin = label_binarize(y_true, classes=class_names)
     n_classes = len(class_names)
+
+    import matplotlib.pyplot as plt  # optional dependency: pip install .[plot]
 
     plt.figure(figsize=(8, 6))
     for i in range(n_classes):

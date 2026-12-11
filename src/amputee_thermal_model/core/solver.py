@@ -10,9 +10,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
-from scipy.special import i0e, i1e
 from scipy.integrate import solve_ivp, trapezoid
 from scipy.optimize import root
+from scipy.special import i0e, i1e
 
 from .parameters import (
     DEFAULT_ACTIVITY,
