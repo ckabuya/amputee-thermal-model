@@ -89,6 +89,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - Defaults are unchanged. The gap is attributed to a missing mechanism (exercise rise of core/arterial temperature), not to calibration.
   - Mathur is excluded until its raw data are confirmed (P2.1a).
   ([details](docs/changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction))
+- **Mathur 2016 targets derived from the raw data** (P2.1a).
+  - The v0.1 Mathur targets (10 °C: 28/31/29; 25 °C: 32.5/35.5/33.5 °C) are not supported by the dataset and are replaced by measured values. At 10 °C, subject 1's skin falls from 31.3 to 29.3 °C with no rise during walking.
+  - New `scripts/derive_mathur_targets.py` (stdlib xlsx reader). It uses the published protocol (10/10/15 min, 0.62 m/s, 40 % RH; Mathur, Glesk & Buis 2016, doi:10.1109/jbhi.2014.2368774), takes the sample index as time base (the logger timestamps contain reversible clock glitches), averages the last minute of each period, and reports channel defects.
+  - Four measured profiles `mathur_{10,25}c_subject{1,2}` (subject 2 new). They use the shared default physiology (the per-profile tuning is removed), 40 % RH and a 6-mm gel liner, and keep the equilibrium start. The measured t0 is not reproduced (strict xfail): the pre-protocol history is undocumented.
+  - The calibration registry gains 4 Mathur changes (walk and recovery at 10 and 25 °C). The 2-parameter fit is now inside the bounds but χ²/dof = 4.1: the walking rise is under-predicted (25 °C) and the 1.7 °C post-walk cooling at 10 °C is not reproduced. Defaults are unchanged.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p21a-mathur-2016-targets-from-the-raw-data))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

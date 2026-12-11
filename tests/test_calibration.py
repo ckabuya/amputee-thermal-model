@@ -30,8 +30,15 @@ def test_registry_is_verified_and_documented():
     for o in OBSERVATIONS:
         assert o.sd > 0 and o.n > 0
         assert o.doi.startswith("10.") and o.source
-    # Unconfirmed benchmark targets (Mathur) are not used for calibration.
-    assert not any("mathur" in o.study for o in OBSERVATIONS)
+    # Mathur 2016 enters only as changes derived from the raw files (P2.1a).
+    mathur = [o for o in OBSERVATIONS if o.study == "mathur_2016"]
+    assert {o.key for o in mathur} == {
+        "walk_change_10c",
+        "recovery_change_10c",
+        "walk_change_25c",
+        "recovery_change_25c",
+    }
+    assert all(o.sd >= 0.5 and o.n == 2 for o in mathur)
     # Assumed SDs are labelled as such.
     for o in OBSERVATIONS:
         if o.study == "peery_2005":
@@ -105,14 +112,16 @@ def test_fit_to_benchmark_reports_zero_dof():
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "v0.2.0 P2.1: the population fit to Klute 2014, Peery 2005 and Ghoseiri 2021 "
-        "puts resting perfusion (x0.30) and hyperemia (x8) on their physiological "
-        "bounds; held-out prediction of Klute is off by 1.4 SD (rms). Evidence of a "
-        "missing mechanism (candidate: rise of core/arterial temperature during "
-        "sustained walking; t_core is fixed), not a calibration problem. Strict: "
-        "remove when a fit stays inside the bounds."
+        "v0.2.0 P2.1/P2.1a: without Mathur the fit puts resting perfusion (x0.30) "
+        "and hyperemia (x8) on their bounds; with Mathur (P2.1a) it lands inside "
+        "(x0.41, x4.9) but chi2/dof = 4.1: the model under-predicts the walking "
+        "rise (Klute 30 min, Mathur 25 °C) and cannot produce the 1.7 °C "
+        "post-walk cooling at 10 °C. Evidence of a missing mechanism, not a "
+        "calibration problem. Strict: remove when a fit is inside the bounds "
+        "with chi2/dof < 2."
     ),
 )
-def test_population_fit_stays_inside_physiological_bounds():
+def test_population_fit_is_physiological_and_adequate():
     cal = calibrate(TWO)
     assert not any(cal.at_bound.values())
+    assert cal.reduced_chi2 < 2.0

@@ -15,7 +15,8 @@ instead:
 
 All studies share one physiology (the fitted parameters plus defaults); only
 the documented study conditions (ambient, protocol, initial state) differ.
-Observations whose provenance is unconfirmed are not used.
+Observations whose provenance is unconfirmed are not used. Mathur 2016 was
+added in P2.1a once its targets were derived from the raw files.
 """
 
 from __future__ import annotations
@@ -92,6 +93,30 @@ OBSERVATIONS: tuple[Observation, ...] = (
         "residual limb after 30 min seated without prosthesis, 23 °C room (12 sites, n = 8)",
         doi="10.33137/cpoj.v4i1.35070",
     ),
+    # Mathur 2016 (v0.2.0 P2.1a): derived from the raw Strathclyde files by
+    # scripts/derive_mathur_targets.py; mean of the two subjects. Changes only:
+    # the absolute levels differ by up to 5 °C between sessions of the same
+    # subject and the pre-protocol history is undocumented. SD = SD of the two
+    # subjects, floored at 0.5 °C (two values cannot estimate a spread).
+    *(
+        Observation(
+            "mathur_2016", key, value, max(0.5, sd2), 2,
+            f"Mathur et al. 2016 data, doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8: "
+            f"{label}, subjects 1 and 2 = {pair}",
+            doi="10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+            sd_derivation="SD of 2 subjects, floored at 0.5 °C",
+        )
+        for key, value, sd2, pair, label in (
+            ("walk_change_10c", 0.25, 0.76, "-0.29 / +0.78",
+             "10 °C, change over the 10-min walk (last minute 9-10 -> 19-20 min)"),
+            ("recovery_change_10c", -1.69, 0.21, "-1.54 / -1.84",
+             "10 °C, change over the 15-min final rest (19-20 -> 34-35 min)"),
+            ("walk_change_25c", 1.43, 0.31, "+1.21 / +1.65",
+             "25 °C, change over the 10-min walk"),
+            ("recovery_change_25c", 0.48, 0.75, "+1.01 / -0.05",
+             "25 °C, change over the 15-min final rest"),
+        )
+    ),
 )  # fmt: skip
 
 # Study conditions. Peery's room temperature is not in the abstract (full text
@@ -100,6 +125,8 @@ STUDY_CONDITIONS = {
     "klute_2014": {"t_ambient": 23.0, "rh": 0.50, "assumed": ()},
     "peery_2005": {"t_ambient": 23.0, "rh": 0.50, "assumed": ("t_ambient", "rh")},
     "ghoseiri_2021": {"t_ambient": 23.0, "rh": 0.50, "assumed": ("rh",)},
+    # Two chamber ambients (10 and 25 °C, set in the study model), 40 % RH.
+    "mathur_2016": {"t_ambient": 25.0, "rh": 0.40, "assumed": ("initial_state",)},
 }
 
 # Physiological bounds for the parameters that may be calibrated.
@@ -117,13 +144,13 @@ def _params(theta: dict[str, float], study: str) -> ThermalParameters:
     return replace(ThermalParameters(), t_ambient=cond["t_ambient"], rh=cond["rh"], **theta)
 
 
-def _interface_series(times, levels, params):
-    liner = LINER_LIBRARY["silicone_standard"]
+def _interface_series(times, levels, params, liner=None, initial_state="donning"):
+    liner = liner or LINER_LIBRARY["silicone_standard"]
     act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
     end = times[-1] * 60.0
     r = simulate_subject(
         "CAL", "healthy", Geometry(), liner, params, activity=act, t_span=(0.0, end),
-        t_eval=np.arange(0.0, end + 1.0, 30.0), initial_state="donning",
+        t_eval=np.arange(0.0, end + 1.0, 30.0), initial_state=initial_state,
     )  # fmt: skip
     return lambda m: float(r.T_interface_intact[int(np.argmin(np.abs(r.time_min - m)))])
 
@@ -154,10 +181,28 @@ def _ghoseiri(params):
     return {"bare_limb_surface_c": float(T_surf)}
 
 
+_MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
+
+
+def _mathur(params):
+    # Same start as the benchmark profiles: equilibrium with the prosthesis on
+    # (pre-protocol history undocumented).
+    out = {}
+    for amb in (10, 25):
+        at = _interface_series(
+            [0, 10, 20, 35], [0, 1, 0, 0], replace(params, t_ambient=float(amb)),
+            liner=_MATHUR_LINER, initial_state="steady_state",
+        )  # fmt: skip
+        out[f"walk_change_{amb}c"] = at(20) - at(10)
+        out[f"recovery_change_{amb}c"] = at(35) - at(20)
+    return out
+
+
 STUDY_MODELS: dict[str, Callable[[ThermalParameters], dict[str, float]]] = {
     "klute_2014": _klute,
     "peery_2005": _peery,
     "ghoseiri_2021": _ghoseiri,
+    "mathur_2016": _mathur,
 }
 
 

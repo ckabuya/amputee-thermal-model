@@ -360,8 +360,7 @@ def list_benchmarks() -> List[str]: ...
 ```
 
 Available benchmarks:
-- `mathur_10c_subject1`: approximate targets, provenance to be confirmed
-- `mathur_25c_subject1`: approximate targets, provenance to be confirmed
+- `mathur_10c_subject1`, `mathur_25c_subject1`, `mathur_10c_subject2`, `mathur_25c_subject2` (P2.1a): targets measured from the raw Strathclyde files (doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8) by `scripts/derive_mathur_targets.py`; protocol 10 min rest, 10 min walk at 0.62 m/s, 15 min rest, 40 % RH (Mathur, Glesk & Buis 2016, doi:10.1109/jbhi.2014.2368774); targets `skin_rest_start`, `skin_pre_walk`, `skin_walk_end`, `skin_rest_end` at 0, 10, 20, 35 min
 - `klute_2014_baseline`: Klute et al. 2014 (doi:10.1007/s11999-014-3741-4); 60 min rest, 30 min walk, 60 min rest at 23 °C
 
 `BenchmarkProfile` fields added in v0.2.0:

@@ -5,7 +5,7 @@ Provides ready-to-use subject configurations for benchmarking
 and validation against literature data.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -54,86 +54,84 @@ class BenchmarkProfile:
         return float(self.activity.times_min[-1])
 
 
-# Mathur et al. (2016) - Strathclyde dataset profiles
-MATHUR_10C_SUBJECT1 = BenchmarkProfile(
-    name="mathur_10c_subject1",
-    description="Mathur et al. 2016: Subject 1 at 10°C ambient",
-    reference="DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
-    subject=SubjectSpec(
-        subject_id="MATHUR_S1_10C",
-        condition="healthy",
-        geometry=Geometry(
-            length=0.14,
-            r_muscle_out=0.040,
-            skin_thickness=0.005,
-            socket_thickness=0.004,
-        ),
-        liner=LINER_LIBRARY["silicone_standard"],
-        params=ThermalParameters(
-            t_ambient=10.0,
-            rh=0.50,
-            q_walk_muscle_vol=2500.0,
-            perfusion_scale=1.0,
-            h_base=8.0,
-        ),
-    ),
-    target_temperatures={
-        "skin_rest_start": 28.0,
-        "skin_walk_end": 31.0,
-        "skin_rest_end": 29.0,
-    },
-    initial_temp_c=28.0,
-    # v0.2.0 P1.3: the pre-protocol history is undocumented, so start in
-    # equilibrium with the prosthesis on. The measured t0 is then a prediction,
-    # not an input (model: 28.18 °C). initial_temp_c is kept for the
-    # explicit uniform-start override (v0.1 behaviour).
-    initial_state="steady_state",
-    provenance=(
-        "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
-        "source (digitized figure, table or estimate) and the protocol timing are "
-        "not documented in this repository."
-    ),
-)
+# Mathur et al. (2016) - Strathclyde dataset profiles (v0.2.0 P2.1a)
+#
+# Protocol: Mathur N, Glesk I, Buis A. Skin temperature prediction in lower
+# limb prostheses. IEEE J Biomed Health Inform 2016;20(1):158-165,
+# doi:10.1109/jbhi.2014.2368774, Section II: thermocouples taped to the lateral
+# and medial residual-limb skin; prosthesis (6-mm Otto Bock Technogel liner,
+# resin laminate socket) donned; 10 min seated rest, 10 min treadmill walk at
+# 0.62 m/s, 15 min seated rest; climate chamber, zero wind, 40 % RH; shorts,
+# no clothing over the prosthesis; 0.5 Hz sampling.
+#
+# Targets: derived from the raw files of the Strathclyde dataset
+# (doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8, CC BY 4.0) by
+# scripts/derive_mathur_targets.py: mean of the lateral and medial skin
+# thermocouples over the first 30 s and over the last minute of each period
+# (the paper's own definition), time base = sample index x 2 s.
+#
+# v0.1.x carried rounded targets of unknown origin (10 °C: 28 / 31 / 29;
+# 25 °C: 32.5 / 35.5 / 33.5) and per-profile tuned h_base, q_walk and
+# perfusion. The raw data do not support them (e.g. at 10 °C subject 1 the
+# skin falls from 31.3 to 29.3 °C with no rise during walking), so they were
+# replaced; the profiles now use the shared default physiology.
+#
+# Subject 2 is not described in the 2016 paper (single subject, 68-year-old
+# male, 70 kg); its sessions (2015-09-23) are assumed to follow the same
+# protocol, which their walking-induced rise from ~11 min supports.
+_MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
 
-MATHUR_25C_SUBJECT1 = BenchmarkProfile(
-    name="mathur_25c_subject1",
-    description="Mathur et al. 2016: Subject 1 at 25°C ambient",
-    reference="DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
-    subject=SubjectSpec(
-        subject_id="MATHUR_S1_25C",
-        condition="healthy",
-        geometry=Geometry(
-            length=0.14,
-            r_muscle_out=0.040,
-            skin_thickness=0.005,
-            socket_thickness=0.004,
+# (subject, ambient °C): (targets, file, note)
+_MATHUR_TARGETS = {
+    (1, 10): ((31.31, 31.12, 30.83, 29.29), "10deg_subject_1.xlsx", ""),
+    (1, 25): ((29.05, 29.26, 30.47, 31.48), "25deg_subject1.xlsx",
+              " Recording continues to 47.7 min; only the first 35 min are used."),
+    (2, 10): ((34.44, 34.59, 35.37, 33.53), "10deg_subject2.xlsx",
+              " Recording ends at 34.9 min; the last window is 34.0-34.9 min."),
+    (2, 25): ((33.42, 34.10, 35.75, 35.70), "25deg_subject2.xlsx",
+              " DEFECT: lateral and medial skin channels are identical on 86 % of "
+              "samples (from ~3 min), so the two-site mean is effectively one site."),
+}  # fmt: skip
+
+
+def _mathur_profile(subject: int, ambient: int) -> BenchmarkProfile:
+    targets, fname, note = _MATHUR_TARGETS[(subject, ambient)]
+    keys = ("skin_rest_start", "skin_pre_walk", "skin_walk_end", "skin_rest_end")
+    return BenchmarkProfile(
+        name=f"mathur_{ambient}c_subject{subject}",
+        description=f"Mathur et al. 2016: subject {subject} at {ambient} °C ambient (measured)",
+        reference="doi:10.1109/jbhi.2014.2368774; data doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+        subject=SubjectSpec(
+            subject_id=f"MATHUR_S{subject}_{ambient}C",
+            condition="healthy",
+            geometry=Geometry(
+                length=0.14,
+                r_muscle_out=0.040,
+                skin_thickness=0.005,
+                socket_thickness=0.004,
+            ),
+            liner=_MATHUR_LINER,
+            params=ThermalParameters(t_ambient=float(ambient), rh=0.40),
         ),
-        liner=LINER_LIBRARY["silicone_standard"],
-        params=ThermalParameters(
-            t_ambient=25.0,
-            rh=0.50,
-            q_walk_muscle_vol=2800.0,
-            perfusion_scale=1.0,
-            h_base=6.0,
+        target_temperatures=dict(zip(keys, targets, strict=True)),
+        initial_temp_c=targets[0],
+        # The pre-protocol history is not documented and the liner was already
+        # at 28-30 °C at t0, far above the chamber air, so the start is not a
+        # donning at chamber ambient. Equilibrium with the prosthesis on is kept
+        # (decision of v0.2.0 P1.3); initial_temp_c gives the uniform override.
+        initial_state="steady_state",
+        provenance=(
+            f"MEASURED - raw file {fname} of the Strathclyde dataset, derived by "
+            "scripts/derive_mathur_targets.py (mean of lateral and medial skin, last "
+            "minute of each period). Chamber 40 % RH, zero wind (Mathur et al. 2016)." + note
         ),
-    ),
-    target_temperatures={
-        "skin_rest_start": 32.5,
-        "skin_walk_end": 35.5,
-        "skin_rest_end": 33.5,
-    },
-    initial_temp_c=32.5,
-    # v0.2.0 P1.3: the pre-protocol history is undocumented, so start in
-    # equilibrium with the prosthesis on. The measured t0 is then a prediction,
-    # not an input (model: 32.53 °C). initial_temp_c is kept for the
-    # explicit uniform-start override (v0.1 behaviour).
-    initial_state="steady_state",
-    provenance=(
-        "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
-        "source (digitized figure, table or estimate) and the protocol timing are "
-        "not documented in this repository."
-    ),
-)
+    )
+
+
+MATHUR_10C_SUBJECT1 = _mathur_profile(1, 10)
+MATHUR_25C_SUBJECT1 = _mathur_profile(1, 25)
+MATHUR_10C_SUBJECT2 = _mathur_profile(2, 10)
+MATHUR_25C_SUBJECT2 = _mathur_profile(2, 25)
 
 # Klute et al. (2014) profiles
 # Klute GK, Huff EA, Ledoux WR. Does activity affect residual limb skin
@@ -197,6 +195,8 @@ KLUTE_2014_BASELINE = BenchmarkProfile(
 ALL_BENCHMARKS = [
     MATHUR_10C_SUBJECT1,
     MATHUR_25C_SUBJECT1,
+    MATHUR_10C_SUBJECT2,
+    MATHUR_25C_SUBJECT2,
     KLUTE_2014_BASELINE,
 ]
 

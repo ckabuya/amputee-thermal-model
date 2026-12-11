@@ -151,7 +151,13 @@ def cohort_metrics(n_per_condition: int = 5) -> dict:
 
 def benchmark_metrics() -> dict:
     out = {}
-    for b in ("mathur_10c_subject1", "mathur_25c_subject1", "klute_2014_baseline"):
+    for b in (
+        "mathur_10c_subject1",
+        "mathur_25c_subject1",
+        "mathur_10c_subject2",
+        "mathur_25c_subject2",
+        "klute_2014_baseline",
+    ):
         c = compare_to_benchmark(b)
         out[b] = {
             "walk_rise": c.simulated_temps["delta_walk"],

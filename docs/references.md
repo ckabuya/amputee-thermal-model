@@ -10,6 +10,8 @@
 **License**: CC BY 4.0
 **Content**: Time-series temperature profiles of residual limb (stump) and liner positions (lateral/medial) for two transtibial amputee subjects. Thermocouples sampled at 0.5 Hz. Ambient temperatures: 10°C and 25°C. Four Excel files.
 **Access**: https://doi.org/10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
+**Protocol paper**: Mathur N, Glesk I, Buis A (2016). Skin temperature prediction in lower limb prostheses. *IEEE J Biomed Health Inform* 20(1):158–165. https://doi.org/10.1109/jbhi.2014.2368774. 10 min seated rest, 10 min treadmill walk at 0.62 m/s, 15 min seated rest; climate chamber, zero wind, 40 % RH; 6-mm Technogel liner, resin laminate socket; steady-state values = last minute of each period. Describes subject 1 only.
+**Use in this repository** (v0.2.0 P2.1a): the files are not committed (`/data/` is git-ignored). `scripts/derive_mathur_targets.py` derives the benchmark targets and calibration observations from them; the time base is the sample index (the logger timestamps contain reversible clock glitches).
 
 ### Zenodo Thermal Imaging Dataset (2024)
 **Title**: Thermograms and Biomechanical Variables in Lower Limb Amputees
