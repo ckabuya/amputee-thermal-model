@@ -155,8 +155,7 @@ def main():
 
         result = sim.simulate(spec)
         print(
-            f"{cond:<25} {result.T_skin_intact[-1]:>14.2f}"
-            f" {result.hotspot_diff().max():>20.2f}"
+            f"{cond:<25} {result.T_skin_intact[-1]:>14.2f}" f" {result.hotspot_diff().max():>20.2f}"
         )
 
     print(f"\nSaved figure: {output_dir / 'basic_simulation.png'}")

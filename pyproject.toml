@@ -83,6 +83,8 @@ target-version = ['py310']
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.ruff.lint]
 select = ["E", "F", "N", "W", "UP", "B", "C4", "T20"]
 ignore = [
     "E501",
@@ -91,6 +93,14 @@ ignore = [
     "N806",  # Variable should be lowercase (scientific notation: Q_conv, T_m, etc.)
     "N999",  # Invalid module name (example files start with numbers)
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Console output is the purpose of these entry points.
+"examples/*" = ["T201"]
+"scripts/*" = ["T201"]
+"src/amputee_thermal_model/cli/*" = ["T201"]
+"src/amputee_thermal_model/data/generator.py" = ["T201"]   # progress/save messages
+"src/amputee_thermal_model/validation/benchmarks.py" = ["T201"]  # print_benchmark_comparison
 
 [tool.isort]
 profile = "black"

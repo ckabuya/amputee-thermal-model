@@ -178,6 +178,9 @@ class TestRunAllValidations:
 
         assert isinstance(results, dict)
         assert len(results) == 9
+        from amputee_thermal_model.validation.tests import VALIDATION_CHECK_NAMES
+
+        assert tuple(results) == VALIDATION_CHECK_NAMES
 
         expected_tests = [
             "solver_convergence",
@@ -196,3 +199,63 @@ class TestRunAllValidations:
             if test_name in KNOWN_PENDING_CHECKS:
                 continue
             assert results[test_name]["passed"], test_name
+
+
+class TestValidateCommand:
+    """v0.2.0 P0.4: the `validate` CLI exit status reflects check results."""
+
+    @staticmethod
+    def _fake_results(failing=()):
+        from amputee_thermal_model.validation.tests import VALIDATION_CHECK_NAMES
+
+        return {
+            n: {"passed": n not in failing, "details": {}, "message": ""}
+            for n in VALIDATION_CHECK_NAMES
+        }
+
+    def _invoke(self, monkeypatch, tmp_path, failing, *args):
+        from click.testing import CliRunner
+
+        import amputee_thermal_model.cli.main as cli_main
+
+        monkeypatch.setattr(cli_main, "run_all_validations", lambda: self._fake_results(failing))
+        return CliRunner().invoke(
+            cli_main.cli, ["validate", "-o", str(tmp_path / "v.json"), *args]
+        )
+
+    def test_all_pass_exits_zero(self, monkeypatch, tmp_path):
+        assert self._invoke(monkeypatch, tmp_path, ()).exit_code == 0
+
+    def test_failure_exits_one(self, monkeypatch, tmp_path):
+        res = self._invoke(monkeypatch, tmp_path, ("energy_conservation",))
+        assert res.exit_code == 1
+
+    def test_allowed_failure_exits_zero_and_is_labelled(self, monkeypatch, tmp_path):
+        res = self._invoke(
+            monkeypatch, tmp_path, ("cv_beats_permutation",), "--allow-fail", "cv_beats_permutation"
+        )
+        assert res.exit_code == 0
+        assert "FAIL (allowed: pending)" in res.output
+
+    def test_allow_fail_does_not_mask_other_failures(self, monkeypatch, tmp_path):
+        res = self._invoke(
+            monkeypatch,
+            tmp_path,
+            ("cv_beats_permutation", "solver_convergence"),
+            "--allow-fail",
+            "cv_beats_permutation",
+        )
+        assert res.exit_code == 1
+
+    def test_unknown_allow_fail_rejected_before_running(self, monkeypatch, tmp_path):
+        from click.testing import CliRunner
+
+        import amputee_thermal_model.cli.main as cli_main
+
+        def boom():
+            raise AssertionError("validations should not run")
+
+        monkeypatch.setattr(cli_main, "run_all_validations", boom)
+        res = CliRunner().invoke(cli_main.cli, ["validate", "--allow-fail", "bogus"])
+        assert res.exit_code == 2
+        assert "unknown check" in res.output

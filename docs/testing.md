@@ -12,6 +12,17 @@ amputee-thermal validate                 # 9 model-level validation checks
 python scripts/physics_baseline.py       # physics metrics used in the change record
 ```
 
+`amputee-thermal validate` exits 1 if any check fails (since v0.2.0). A check
+tracked as pending can be exempted explicitly, e.g.
+`amputee-thermal validate --allow-fail cv_beats_permutation` (this is what CI does).
+
+### Continuous integration (`.github/workflows/ci.yml`)
+| Job | Blocking steps | Informational |
+|---|---|---|
+| test (Python 3.10 / 3.11 / 3.12) | pytest; `validate --allow-fail cv_beats_permutation`; `quick-test` | |
+| lint | ruff, black, isort on `src/ examples/ scripts/` | |
+| security | bandit, high severity | full bandit report; pip-audit |
+
 ## Test catalogue
 
 | File | Group | Guards |
@@ -28,7 +39,8 @@ python scripts/physics_baseline.py       # physics metrics used in the change re
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
 | `test_ml.py` | All | Model factory, grouped CV, subject-aware permutation baseline, classifier persistence, hierarchical classifier |
 | `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor |
-| `test_validation.py` | All | Each of the 9 `amputee-thermal validate` checks passes (except pending checks listed below) |
+| `test_validation.py` | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
+| | Others | Each of the 9 `amputee-thermal validate` checks passes (except pending checks listed below) |
 
 ## Expected failures (tracked, not hidden)
 

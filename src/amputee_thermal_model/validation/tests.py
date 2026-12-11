@@ -9,11 +9,10 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from scipy.integrate import solve_ivp
 
 from ..core.model import SubjectSpec, ThermalSimulator
 from ..core.parameters import LINER_LIBRARY, Geometry, LinerSpec, ThermalParameters
-from ..core.solver import compute_conductances, create_ode_system
+from ..core.solver import compute_conductances
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import (
@@ -507,6 +506,20 @@ def test_no_nan_inf_in_timeseries() -> ValidationResult:
         },
         message=f"NaN: {has_nan}, Inf: {has_inf} ({'PASS' if passed else 'FAIL'})",
     )
+
+
+# Result names produced by run_all_validations, in order.
+VALIDATION_CHECK_NAMES = (
+    "solver_convergence",
+    "energy_conservation",
+    "ambient_monotonicity",
+    "rh_evaporation_effect",
+    "thermal_resistance_transients",
+    "feature_table_integrity",
+    "cv_beats_permutation",
+    "unseen_climate_shift",
+    "no_nan_inf_timeseries",
+)
 
 
 def run_all_validations() -> dict[str, Any]:

@@ -37,6 +37,16 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Liner heat capacity uses the simulated liner (was hardcoded silicone).
 - `Geometry(use_axial_segments=True)` raises instead of being ignored.
 
+### CI (P0.4, [details](docs/changes/v0.2.0_physics_revision.md#p04-continuous-integration))
+- pytest now runs in CI on Python 3.10–3.12.
+- `amputee-thermal validate` exits 1 when a check fails (was always 0);
+  `--allow-fail NAME` exempts a pending check explicitly.
+- Bandit blocks on high-severity findings; `safety` replaced by `pip-audit`
+  (informational).
+- `.gitignore` no longer ignores the `src/amputee_thermal_model/data/` package
+  (`data/` → `/data/`); lint now covers it, and pre-existing lint errors were
+  fixed.
+
 ### Added
 - `permutation_baseline(..., return_scores=True)` returns the permuted scores.
 - `scripts/physics_baseline.py`: physics metrics used to document every change.

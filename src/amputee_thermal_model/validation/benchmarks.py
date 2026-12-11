@@ -187,9 +187,7 @@ def fit_to_benchmark(
     )
 
     fitted_params = dict(zip(param_names, result.x, strict=False))
-    comparison = compare_to_benchmark(
-        benchmark_name, fitted_params, initial_temp=initial_temp
-    )
+    comparison = compare_to_benchmark(benchmark_name, fitted_params, initial_temp=initial_temp)
     return {
         "success": result.success,
         "message": result.message,

@@ -7,22 +7,16 @@ and extracts features for ML.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
-import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from ..core.model import SimulationResult, SubjectSpec, ThermalSimulator, create_default_simulator
-from ..subjects.generator import SubjectGenerationConfig, VirtualSubjectGenerator
+from ..core.model import SubjectSpec, create_default_simulator
+from ..subjects.generator import VirtualSubjectGenerator
 from .features import (
-    ALL_FEATURES,
-    BASIC_SENSOR_FEATURES,
-    EXTENDED_SENSOR_FEATURES,
-    HIDDEN_PARAMS,
     SENSOR_ONLY_FEATURES,
     FeatureExtractor,
-    RunFeatures,
     get_feature_set,
 )
 
@@ -30,13 +24,14 @@ from .features import (
 @dataclass
 class DatasetConfig:
     """Configuration for dataset generation."""
+
     # Cohort
     n_per_condition: int = 12
-    conditions: List[str] = None
+    conditions: list[str] = None
 
     # Environment sweep
-    ambient_temps: List[float] = None
-    humidities: List[float] = None
+    ambient_temps: list[float] = None
+    humidities: list[float] = None
 
     # Simulation
     t_eval_points: int = 200
@@ -61,8 +56,8 @@ class DatasetGenerator:
 
     def __init__(
         self,
-        config: Optional[DatasetConfig] = None,
-        seed: Optional[int] = None,
+        config: DatasetConfig | None = None,
+        seed: int | None = None,
     ):
         self.config = config or DatasetConfig()
         self.subject_gen = VirtualSubjectGenerator(seed=seed)
@@ -72,6 +67,7 @@ class DatasetGenerator:
     def _create_activity(self) -> Any:
         """Create activity profile from config."""
         from ..core.parameters import ActivityProfile
+
         if self.config.activity_profile == "rest_walk_rest":
             return ActivityProfile.rest_walk_rest()
         elif self.config.activity_profile == "continuous_walk":
@@ -83,12 +79,12 @@ class DatasetGenerator:
 
     def generate(
         self,
-        n_per_condition: Optional[int] = None,
-        ambient_temps: Optional[List[float]] = None,
-        humidities: Optional[List[float]] = None,
-        conditions: Optional[List[str]] = None,
-        output_dir: Optional[str] = None,
-    ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        n_per_condition: int | None = None,
+        ambient_temps: list[float] | None = None,
+        humidities: list[float] | None = None,
+        conditions: list[str] | None = None,
+        output_dir: str | None = None,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """
         Generate full dataset.
 
@@ -128,6 +124,7 @@ class DatasetGenerator:
                     # Create subject spec with specific ambient conditions
                     # Create a copy of params to avoid shared reference
                     import dataclasses
+
                     params_copy = dataclasses.replace(subject.params)
                     spec = SubjectSpec(
                         subject_id=subject.subject_id,
@@ -188,7 +185,7 @@ class DatasetGenerator:
     def generate_all_feature_sets(
         self,
         features_df: pd.DataFrame,
-    ) -> Dict[str, pd.DataFrame]:
+    ) -> dict[str, pd.DataFrame]:
         """Generate all predefined feature sets."""
         sets = {}
         for name in ["sensor_only", "liner_only", "basic_sensor", "extended_sensor", "all"]:
@@ -203,7 +200,7 @@ def generate_standard_dataset(
     n_per_condition: int = 12,
     output_dir: str = "./data",
     seed: int = 42,
-) -> Tuple[pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Convenience function to generate standard 48-subject dataset."""
     config = DatasetConfig(
         n_per_condition=n_per_condition,

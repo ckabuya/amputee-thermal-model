@@ -354,7 +354,9 @@ def main():
         if np.isclose(value, bounds[i][0]) or np.isclose(value, bounds[i][1]):
             status += "; at bound"
         range_status[key] = status
-        range_label = f"{lower:g}–{upper:g}" + (" (healthy=1.0)" if key == "perfusion_scale" else "")
+        range_label = f"{lower:g}–{upper:g}" + (
+            " (healthy=1.0)" if key == "perfusion_scale" else ""
+        )
         param_data.append([label, format(value, fmt), range_label, units, status])
 
     table = ax7.table(
@@ -412,8 +414,10 @@ def main():
     for key, status in range_status.items():
         print(f"  {key}: {fitted_params[key]:.3g} ({status})")
     print(f"Saved figure: {output_path}")
-    print("Note: Benchmark targets are sparse (three skin-temperature points per subject); "
-          "boundary-hitting fits indicate limited identifiability, not clinical validation.")
+    print(
+        "Note: Benchmark targets are sparse (three skin-temperature points per subject); "
+        "boundary-hitting fits indicate limited identifiability, not clinical validation."
+    )
 
 
 if __name__ == "__main__":

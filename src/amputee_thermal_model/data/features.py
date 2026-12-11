@@ -6,14 +6,12 @@ including basic summary features and trajectory/dynamic features.
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy.signal import savgol_filter
 
 from ..core.model import SimulationResult
-from ..core.solver import ThermalConductances
 from ..subjects.generator import SubjectSpec
 
 
@@ -132,13 +130,10 @@ class FeatureExtractor:
         T_liner_loc = result.T_liner_localized
         T_muscle = result.T_muscle
         T_socket = result.T_socket
-        activity = result.activity
 
         # Smooth signals for derivative estimation
         T_skin_s = self._smooth(T_skin)
-        T_skin_loc_s = self._smooth(T_skin_loc)
         T_liner_s = self._smooth(T_liner)
-        T_liner_loc_s = self._smooth(T_liner_loc)
 
         # Time indices
         idx_0 = 0
@@ -167,7 +162,6 @@ class FeatureExtractor:
         # Liner localized temperatures
         liner_loc_t0 = T_liner_loc[idx_0]
         liner_loc_10 = T_liner_loc[idx_10]
-        liner_loc_20 = T_liner_loc[idx_20]
         liner_loc_max = np.max(T_liner_loc)
         liner_loc_end = T_liner_loc[idx_35]
         liner_loc_delta_total = liner_loc_end - liner_loc_t0
@@ -305,8 +299,8 @@ class FeatureExtractor:
 
     def extract_batch(
         self,
-        results: List[SimulationResult],
-        specs: List[SubjectSpec],
+        results: list[SimulationResult],
+        specs: list[SubjectSpec],
     ) -> pd.DataFrame:
         """Extract features for a batch of simulations.
 
@@ -401,7 +395,7 @@ LINER_ONLY_FEATURES = [
 ]
 
 
-def get_feature_set(name: str) -> List[str]:
+def get_feature_set(name: str) -> list[str]:
     """Get predefined feature set by name."""
     sets = {
         "sensor_only": SENSOR_ONLY_FEATURES,
