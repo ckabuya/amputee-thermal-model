@@ -8,6 +8,14 @@ authors:
 title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
 version: 0.2.0
 date-released: 2026-12-11
+doi: "10.5281/zenodo.25097431"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25097430"
+    description: "Concept DOI: all versions (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.25097431"
+    description: "Version 0.2.0"
 url: "https://github.com/ckabuya/amputee-thermal-model"
 repository-code: "https://github.com/ckabuya/amputee-thermal-model"
 license: MIT
