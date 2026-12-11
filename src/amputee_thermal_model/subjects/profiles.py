@@ -5,10 +5,21 @@ Provides ready-to-use subject configurations for benchmarking
 and validation against literature data.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+import numpy as np
 
 from ..core.model import SubjectSpec
-from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
+from ..core.parameters import LINER_LIBRARY, ActivityProfile, Geometry, ThermalParameters
+
+# Time (min) at which each named target is read, for the default
+# 10 / 10 / 15 min rest-walk-rest protocol.
+DEFAULT_TARGET_TIMES_MIN = {
+    "skin_rest_start": 0.0,
+    "skin_pre_walk": 10.0,
+    "skin_walk_end": 20.0,
+    "skin_rest_end": 35.0,
+}
 
 
 @dataclass
@@ -23,6 +34,19 @@ class BenchmarkProfile:
     # Uniform nodal temperature used to initialize the benchmark simulation (°C).
     # Set from the measured rest-start skin temperature when available.
     initial_temp_c: float = 32.5
+    # Protocol actually used in the experiment (v0.2.0). v0.1.x simulated every
+    # benchmark with the 10 / 10 / 15 min default protocol.
+    activity: ActivityProfile = field(default_factory=ActivityProfile.rest_walk_rest)
+    # Time (min) at which each target in target_temperatures is read.
+    target_times_min: dict[str, float] = field(
+        default_factory=lambda: dict(DEFAULT_TARGET_TIMES_MIN)
+    )
+    # Ambient conditions and where the target values come from.
+    provenance: str = ""
+
+    @property
+    def duration_min(self) -> float:
+        return float(self.activity.times_min[-1])
 
 
 # Mathur et al. (2016) - Strathclyde dataset profiles
@@ -54,6 +78,11 @@ MATHUR_10C_SUBJECT1 = BenchmarkProfile(
         "skin_rest_end": 29.0,
     },
     initial_temp_c=28.0,
+    provenance=(
+        "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
+        "source (digitized figure, table or estimate) and the protocol timing are "
+        "not documented in this repository."
+    ),
 )
 
 MATHUR_25C_SUBJECT1 = BenchmarkProfile(
@@ -84,13 +113,29 @@ MATHUR_25C_SUBJECT1 = BenchmarkProfile(
         "skin_rest_end": 33.5,
     },
     initial_temp_c=32.5,
+    provenance=(
+        "APPROXIMATE - provenance to be confirmed. Values are rounded and their "
+        "source (digitized figure, table or estimate) and the protocol timing are "
+        "not documented in this repository."
+    ),
 )
 
 # Klute et al. (2014) profiles
+# Klute GK, Huff EA, Ledoux WR. Does activity affect residual limb skin
+# temperatures? Clin Orthop Relat Res. 2014;472:3062-3067.
+# doi:10.1007/s11999-014-3741-4 (open access, PMC4160497).
+# n = 9 unilateral transtibial amputees; laboratory 23 ± 3 °C, 50 ± 8 % RH.
+# Protocol: 60-min seated rest, 30-min treadmill walk at self-selected speed
+# (0.7 ± 0.3 m/s), 60-min seated rest. Mean skin temperature over 16 sites:
+# 31.0 ± 1.5 °C at the end of the initial rest, 34.1 ± 1.3 °C at the end of the
+# walk (+3.1 °C, 95 % CI 2.4-3.8), 33.2 ± 1.2 °C at the end of the final rest.
+#
+# v0.1.x encoded this study as a 10-min walk with 15 min of rest and targets
+# 31.5 / 34.6 / 33.0 °C, i.e. the 30-min result attached to a 10-min protocol.
 KLUTE_2014_BASELINE = BenchmarkProfile(
     name="klute_2014_baseline",
-    description="Klute et al. 2014: Rest-walk-rest at ~23°C, ~3.1°C rise",
-    reference="Klute et al., J Rehabil Res Dev, 2014",
+    description="Klute et al. 2014: 60-min rest, 30-min walk, 60-min rest at 23 °C",
+    reference="doi:10.1007/s11999-014-3741-4",
     subject=SubjectSpec(
         subject_id="KLUTE_BASELINE",
         condition="healthy",
@@ -110,11 +155,26 @@ KLUTE_2014_BASELINE = BenchmarkProfile(
         ),
     ),
     target_temperatures={
-        "skin_rest_start": 31.5,
-        "skin_walk_end": 34.6,
-        "skin_rest_end": 33.0,
+        "skin_initial_rest_end": 31.0,
+        "skin_walk_end": 34.1,
+        "skin_final_rest_end": 33.2,
     },
-    initial_temp_c=31.5,
+    # Start-of-protocol skin temperature was not reported; the measured value at
+    # the end of the 60-min initial rest is used as a uniform starting value.
+    initial_temp_c=31.0,
+    activity=ActivityProfile(
+        times_min=np.array([0.0, 60.0, 90.0, 150.0]),
+        activities=np.array([0.0, 1.0, 0.0, 0.0]),
+    ),
+    target_times_min={
+        "skin_initial_rest_end": 60.0,
+        "skin_walk_end": 90.0,
+        "skin_final_rest_end": 150.0,
+    },
+    provenance=(
+        "Klute et al. 2014, abstract and results (mean of 16 sites, n = 9); "
+        "laboratory 23 ± 3 °C, 50 ± 8 % RH. Verified 2026-12-11."
+    ),
 )
 
 ALL_BENCHMARKS = [

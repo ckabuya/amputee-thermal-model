@@ -6,7 +6,7 @@ thermal model using scipy.integrate.solve_ivp.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -296,18 +296,50 @@ def perfusion_heat_rate(
     perfusion: float,
     V: float,
     params: ThermalParameters,
+    t_arterial: float | None = None,
+    flow_multiplier: float = 1.0,
 ) -> float:
     """Pennes perfusion heat transfer rate (W).
 
-    Uses t_arterial (peripheral arterial temp ~35°C) instead of t_core (37°C)
-    to account for counter-current heat exchange in the leg.
-    When T_tissue < t_arterial, perfusion WARMS the tissue.
-    When T_tissue > t_arterial, perfusion COOLS the tissue.
+    ``Q = ω·F·s·ρ_b·c_b·V·(T_art − T_tissue)``, with ω the resting perfusion,
+    F the flow multiplier (exercise hyperemia), s = ``params.perfusion_scale``
+    and T_art the arterial temperature. When T_tissue < T_art, perfusion
+    warms the tissue; above T_art it cools it.
+
+    ``t_arterial`` defaults to ``params.t_arterial`` (resting value).
     """
     rho_b = MATERIAL_PROPERTIES["blood"].rho
     cp_b = MATERIAL_PROPERTIES["blood"].cp
-    omega = perfusion * params.perfusion_scale
-    return omega * rho_b * cp_b * V * (params.t_arterial - T_tissue)
+    omega = perfusion * params.perfusion_scale * flow_multiplier
+    T_art = params.t_arterial if t_arterial is None else t_arterial
+    return omega * rho_b * cp_b * V * (T_art - T_tissue)
+
+
+def muscle_flow_multiplier(a_perf: float, params: ThermalParameters) -> float:
+    """Muscle perfusion relative to rest: ``1 + (H − 1)·a_perf`` (P0.5).
+
+    ``a_perf`` is the lagged activity state in [0, 1]; H is
+    ``params.hyperemia_factor``.
+    """
+    return 1.0 + (params.hyperemia_factor - 1.0) * min(max(a_perf, 0.0), 1.0)
+
+
+def arterial_temperature(flow_multiplier: float, params: ThermalParameters) -> float:
+    """Arterial blood temperature reaching the residual limb (°C) (P0.5).
+
+    Counter-current heat exchange between the main artery and its venae
+    comitantes cools arterial blood on its way down the limb. The exchanger's
+    effectiveness falls as flow rises, because residence time shortens and the
+    exchanger becomes capacity-limited. With ``ΔT_rest = t_core − t_arterial``:
+
+        T_art = t_core − ΔT_rest / F**n
+
+    F = 1 gives the resting value ``t_arterial``. As F grows, T_art approaches
+    ``t_core``. n = 0 keeps T_art constant (v0.1.x behaviour).
+    """
+    dT_rest = params.t_core - params.t_arterial
+    F = max(flow_multiplier, 1e-9)
+    return params.t_core - dT_rest / F**params.arterial_flow_exponent
 
 
 def metabolic_heat_rate(
@@ -497,7 +529,16 @@ def create_ode_system(
             h_mult = 1.0
         return G_sl_intact, G_sl_loc, G_lk_intact, G_lk_loc, A_out_eff, h_mult
 
-    def ode_system(t: float, y: np.ndarray) -> np.ndarray:
+    n_temp = 6 if has_localized else 4
+
+    def evaluate(t: float, y: np.ndarray) -> tuple[np.ndarray, dict]:
+        """Right-hand side plus the individual heat terms (W).
+
+        State layout: temperatures, then [M_film_intact, M_film_loc, a_perf].
+        ``a_perf`` (v0.2.0) is the lagged activity that drives exercise
+        hyperemia. For backward compatibility, a state vector without it
+        (length n_temp + 2) treats a_perf as equal to the current activity.
+        """
         activity = activity_fn(t)
 
         # Get doffing-modified conductances
@@ -505,9 +546,9 @@ def create_ode_system(
             t
         )
 
-        # State vector: temperatures followed by [M_film_intact, M_film_loc]
-        n_temp = 6 if has_localized else 4
         M_film_intact, M_film_loc = y[n_temp], y[n_temp + 1]
+        has_perf_state = len(y) > n_temp + 2
+        a_perf = y[n_temp + 2] if has_perf_state else activity
 
         if has_localized:
             T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_temp]
@@ -526,13 +567,17 @@ def create_ode_system(
         Q_skin_intact = Q_skin * (1 - params.localized_fraction)
         Q_skin_loc = Q_skin * params.localized_fraction + params.hotspot_heat_w
 
-        # Perfusion
-        Q_perf_m = perfusion_heat_rate(T_m, params.perfusion_muscle, conductances.V_muscle, params)
+        # Perfusion with exercise hyperemia and flow-dependent arterial temperature
+        F_m = muscle_flow_multiplier(a_perf, params)
+        T_art = arterial_temperature(F_m, params)
+        Q_perf_m = perfusion_heat_rate(
+            T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
+        )
         Q_perf_si = perfusion_heat_rate(
-            T_si, params.perfusion_skin, conductances.V_skin_intact, params
+            T_si, params.perfusion_skin, conductances.V_skin_intact, params, T_art
         )
         Q_perf_sl = perfusion_heat_rate(
-            T_sl, params.perfusion_skin, conductances.V_skin_loc, params
+            T_sl, params.perfusion_skin, conductances.V_skin_loc, params, T_art
         )
 
         # Evaporative cooling with moisture accumulation
@@ -567,9 +612,8 @@ def create_ode_system(
             h_base_doff = params.h_base * h_mult * (1.0 + activity * (params.h_walk_scale - 1.0))
             T_k_kelvin = T_k + 273.15
             T_inf = params.t_ambient + 273.15
-            sigma = 5.670374419e-8
             Q_conv = h_base_doff * A_out_eff * (T_k - params.t_ambient)
-            Q_rad = params.emissivity * sigma * A_out_eff * (T_k_kelvin**4 - T_inf**4)
+            Q_rad = params.emissivity * STEFAN_BOLTZMANN * A_out_eff * (T_k_kelvin**4 - T_inf**4)
             Q_amb = Q_conv + Q_rad
         else:
             Q_amb = ambient_heat_loss(
@@ -616,11 +660,64 @@ def create_ode_system(
 
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
-        # Return temperature derivatives followed by film derivatives
+        # Lagged activity driving hyperemia: da/dt = (activity - a) / tau
+        tau = max(params.hyperemia_tau_s, 1e-9)
+        da_perf = (activity - a_perf) / tau
+
         if has_localized:
-            return np.array([dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k, dM_intact, dM_loc])
+            dydt = [dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k, dM_intact, dM_loc]
         else:
-            return np.array([dT_m, dT_si, dT_li, dT_k, dM_intact, dM_loc])
+            dydt = [dT_m, dT_si, dT_li, dT_k, dM_intact, dM_loc]
+        if has_perf_state:
+            dydt.append(da_perf)
+
+        if has_localized:
+            q_skin_met, q_perf_skin, q_evap = (
+                Q_skin_intact + Q_skin_loc,
+                Q_perf_si + Q_perf_sl,
+                Q_evap_si + Q_evap_sl,
+            )
+        else:
+            # 4-node model: the single skin node is the intact-zone equation,
+            # whose terms scale with (1 - α); the full-ring values are /(1 - α).
+            # Exact only when both zones are identical, which simulate_subject
+            # enforces for has_localized=False.
+            f = 1.0 / (1.0 - params.localized_fraction)
+            q_skin_met, q_perf_skin, q_evap = Q_skin_intact * f, Q_perf_si * f, Q_evap_si * f
+        terms = {
+            "Q_metabolic": Q_muscle + q_skin_met,
+            "Q_perfusion": Q_perf_m + q_perf_skin,
+            "Q_evaporation": q_evap,
+            "Q_ambient": Q_amb,
+            "T_arterial": T_art,
+            "muscle_flow_multiplier": F_m,
+        }
+        return np.array(dydt), terms
+
+    def ode_system(t: float, y: np.ndarray) -> np.ndarray:
+        return evaluate(t, y)[0]
+
+    def heat_terms(t: float, y: np.ndarray) -> dict:
+        """Heat terms (W) at state ``y``: sources, sinks and arterial temperature.
+
+        Internal conduction cancels in the total energy balance, so
+        ``sum_i C_i dT_i/dt = Q_metabolic + Q_perfusion − Q_evaporation − Q_ambient``.
+        """
+        return evaluate(t, y)[1]
+
+    if has_localized:
+        caps = [C_muscle, C_skin_intact, C_skin_loc, C_liner_intact, C_liner_loc, C_socket]
+    else:
+        # 4-node model: one skin and one liner node carry the full layer capacity
+        caps = [
+            C_muscle,
+            C_skin_intact + C_skin_loc,
+            C_liner_intact + C_liner_loc,
+            C_socket,
+        ]
+    ode_system.heat_terms = heat_terms
+    ode_system.capacitances = np.array(caps)
+    ode_system.n_temp = n_temp
 
     return ode_system
 
@@ -646,6 +743,8 @@ class SimulationResult:
     subject_id: str = ""
     condition: str = ""
     localized_fraction: float = 0.15
+    # Lagged activity driving exercise hyperemia (v0.2.0, P0.5), in [0, 1].
+    perfusion_activity: np.ndarray | None = None
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -761,15 +860,29 @@ def simulate_subject(
     ``liner.thickness_m`` on a copy (v0.1.x mutated the argument).
     """
     geometry = geometry.with_liner(liner)
+    if not has_localized:
+        # The 4-node model represents a uniform limb: both zones must be
+        # identical for the single skin/liner node to be consistent. v0.1.x let
+        # k_skin_loc (default 0.36 vs 0.42) alter the muscle coupling and
+        # silently ignored hotspot_heat_w here.
+        params = replace(
+            params,
+            k_skin_loc=MATERIAL_PROPERTIES["skin"].k,
+            hotspot_heat_w=0.0,
+            loc_gap_resistance=0.0,
+            loc_moisture_boost=1.0,
+        )
 
     # Compute conductances
     conductances = compute_conductances(geometry, liner, params)
 
-    # Initial conditions: temperatures plus two film states (kg/m²), initially dry
+    # Initial conditions: temperatures, two film states (kg/m², initially dry)
+    # and the lagged hyperemia activity (starts at the initial activity level).
+    a0 = activity.activity_at(float(t_span[0]))
     if has_localized:
-        y0 = np.array([initial_temp] * 6 + [0.0, 0.0])
+        y0 = np.array([initial_temp] * 6 + [0.0, 0.0, a0])
     else:
-        y0 = np.array([initial_temp] * 4 + [0.0, 0.0])
+        y0 = np.array([initial_temp] * 4 + [0.0, 0.0, a0])
 
     # Time evaluation points
     if t_eval is None:
@@ -803,6 +916,7 @@ def simulate_subject(
         T_ll = T_li
     M_film_intact = sol_y[n_temp]
     M_film_loc = sol_y[n_temp + 1]
+    a_perf = sol_y[n_temp + 2]
 
     # Activity at each time point
     act = np.array([activity.activity_at(t) for t in sol_t])
@@ -823,4 +937,5 @@ def simulate_subject(
         subject_id=subject_id,
         condition=condition,
         localized_fraction=params.localized_fraction if has_localized else 0.0,
+        perfusion_activity=a_perf,
     )

@@ -20,6 +20,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   core resistance 1/(8πkL) and the outer half of the socket wall in series with
   the surface loss. All temperatures change.
   ([details](docs/changes/v0.2.0_physics_revision.md#p02-layer-conductances-from-half-layer-series-resistances))
+- **Exercise hyperemia and flow-dependent arterial temperature** (P0.5).
+  Muscle perfusion rises up to `hyperemia_factor` (4x) with a first-order lag
+  (`hyperemia_tau_s` = 45 s, new ODE state `perfusion_activity`), and arterial
+  temperature moves from 35 °C toward core as flow increases
+  (`arterial_flow_exponent` = 1). Skin now warms during walking and cools in
+  recovery. The values are modelling assumptions; set
+  `hyperemia_factor=1, arterial_flow_exponent=0` for v0.1.x perfusion.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p05-exercise-hyperemia-flow-dependent-arterial-temperature-energy-closure-published-protocols))
+- **Benchmarks run their own published protocol** (P0.5). `BenchmarkProfile`
+  gained `activity`, `target_times_min` and `provenance`. The Klute 2014
+  profile was corrected to the published 60/30/60 min protocol at 23 °C with
+  its published targets. The Mathur targets are flagged as approximate.
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.
@@ -36,6 +48,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   i.e. a 1 mm liner). Added `Geometry.with_liner()`.
 - Liner heat capacity uses the simulated liner (was hardcoded silicone).
 - `Geometry(use_axial_segments=True)` raises instead of being ignored.
+- The 4-node model no longer uses localized-zone parameters (`k_skin_loc`,
+  `hotspot_heat_w`, ...), which broke energy conservation (found by the P0.5
+  energy-identity test).
 
 ### CI (P0.4, [details](docs/changes/v0.2.0_physics_revision.md#p04-continuous-integration))
 - pytest now runs in CI on Python 3.10–3.12.

@@ -95,13 +95,7 @@ class TestComputeConductances:
 
         # The localized conductance should be lower when resistance > 0
         assert cond_loc.G_sl_loc < cond_loc_nogap.G_sl_loc
-        localized_area = (
-            params_loc.localized_fraction
-            * 2
-            * np.pi
-            * geom.r_skin_out
-            * geom.length
-        )
+        localized_area = params_loc.localized_fraction * 2 * np.pi * geom.r_skin_out * geom.length
         added_resistance = 1 / cond_loc.G_sl_loc - 1 / cond_loc_nogap.G_sl_loc
         assert added_resistance == pytest.approx(0.5 / localized_area)
 
@@ -328,9 +322,7 @@ class TestMoistureFilmDynamics:
         liner = LINER_LIBRARY["silicone_standard"]
         params = self._sweating_params()
         conductances = compute_conductances(geometry, liner, params)
-        ode = create_ode_system(
-            conductances, liner, params, lambda _t: 0.0, geometry=geometry
-        )
+        ode = create_ode_system(conductances, liner, params, lambda _t: 0.0, geometry=geometry)
         y = np.array([36.0] * 6 + [0.1, 0.1])
         original = y.copy()
 
@@ -502,11 +494,29 @@ class TestPiecewiseActivityIntegration:
         assert excess[i35] < excess[i20]  # excess decays after the bout
 
     def test_state_continuous_across_breakpoints(self):
-        """Temperatures are continuous at the 10 and 20 min breakpoints."""
-        r = self._run(ActivityProfile.rest_walk_rest())
-        steps = np.abs(np.diff(r.T_muscle))
-        # 10 s sampling: no jump should be larger than a few hundredths of a degree
-        assert steps.max() < 0.05
+        """No jump in state at the 10 and 20 min breakpoints.
+
+        Samples 1 s either side of each breakpoint. The fastest physical rate
+        in this run is ~0.34 °C/min (muscle, with exercise hyperemia), i.e.
+        ~0.006 °C/s, so a change above 0.01 °C over 1 s would indicate a state
+        discontinuity introduced by the piecewise integration. v0.2.0 P0.5
+        replaced a fixed 0.05 °C per 10 s sample bound, which legitimate
+        hyperemic warming exceeded; the derivative is allowed to change at a
+        breakpoint (activity steps), the state is not.
+        """
+        t_eval = np.array([0.0, 599.0, 600.0, 601.0, 1199.0, 1200.0, 1201.0, 2100.0])
+        r = simulate_subject(
+            subject_id="PW",
+            condition="healthy",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=ThermalParameters(t_ambient=25.0),
+            activity=ActivityProfile.rest_walk_rest(),
+            t_eval=t_eval,
+        )
+        for series in (r.T_muscle, r.T_skin_intact, r.T_liner_intact, r.T_socket):
+            for i in (1, 2, 4, 5):
+                assert abs(series[i + 1] - series[i]) < 0.01
 
     def test_piecewise_matches_tight_tolerance_reference(self):
         """Segmented RK45 at default tolerance agrees with a very tight solve."""
@@ -615,7 +625,11 @@ class TestLayerConductances:
 
         base_liner = LINER_LIBRARY["silicone_standard"]
         totals = []
-        for liner in (base_liner, replace(base_liner, thickness_m=0.012), replace(base_liner, k=0.08)):
+        for liner in (
+            base_liner,
+            replace(base_liner, thickness_m=0.012),
+            replace(base_liner, k=0.08),
+        ):
             geom, liner, p = self._setup(liner=liner)
             c = compute_conductances(geom, liner, p)
             totals.append(1 / (c.G_sl_intact + c.G_sl_loc) + 1 / (c.G_lk_intact + c.G_lk_loc))
@@ -661,8 +675,15 @@ class TestLayerConductances:
         act = ActivityProfile.continuous_walk(duration_min=5000)
         act.activities[:] = 0.0  # no activity at all
         r = simulate_subject(
-            "SS", "healthy", geom, liner, p, activity=act,
-            t_span=(0, 3.0e5), t_eval=np.array([0.0, 2.9e5, 3.0e5]), initial_temp=30.0,
+            "SS",
+            "healthy",
+            geom,
+            liner,
+            p,
+            activity=act,
+            t_span=(0, 3.0e5),
+            t_eval=np.array([0.0, 2.9e5, 3.0e5]),
+            initial_temp=30.0,
         )
         c = compute_conductances(geom, liner, p)
         L = geom.length
@@ -702,8 +723,11 @@ class TestCodeDefectsP03:
 
         specs = [self._spec(f"S{i}") for i in range(4)]
         specs[1] = SubjectSpec(
-            subject_id="S1", condition="ulcer_wound", geometry=Geometry(),
-            liner=LINER_LIBRARY["silicone_standard"], params=ThermalParameters(),
+            subject_id="S1",
+            condition="ulcer_wound",
+            geometry=Geometry(),
+            liner=LINER_LIBRARY["silicone_standard"],
+            params=ThermalParameters(),
         )
         real = model_mod.simulate_subject
 
@@ -733,7 +757,9 @@ class TestCodeDefectsP03:
             model_mod, "simulate_subject", lambda **kw: (_ for _ in ()).throw(RuntimeError("x"))
         )
         with pytest.raises(RuntimeError):
-            ThermalSimulator(show_progress=False).simulate_cohort([self._spec("A")], on_error="raise")
+            ThermalSimulator(show_progress=False).simulate_cohort(
+                [self._spec("A")], on_error="raise"
+            )
 
     def test_mismatched_ids_rejected(self):
         sim = ThermalSimulator(show_progress=False, t_eval=np.linspace(0, 2100, 5))
@@ -753,12 +779,16 @@ class TestCodeDefectsP03:
         real = model_mod.simulate_subject
 
         def spy(**kw):
-            seen.update(rtol=kw["params"].rtol, atol=kw["params"].atol, max_step=kw["params"].max_step)
+            seen.update(
+                rtol=kw["params"].rtol, atol=kw["params"].atol, max_step=kw["params"].max_step
+            )
             return real(**kw)
 
         monkeypatch.setattr(model_mod, "simulate_subject", spy)
         spec = self._spec("TOL")
-        ThermalSimulator(rtol=1e-9, atol=1e-11, max_step=7.0, t_eval=np.linspace(0, 2100, 5)).simulate(spec)
+        ThermalSimulator(
+            rtol=1e-9, atol=1e-11, max_step=7.0, t_eval=np.linspace(0, 2100, 5)
+        ).simulate(spec)
         assert seen == {"rtol": 1e-9, "atol": 1e-11, "max_step": 7.0}
         assert spec.params.rtol == 1e-6  # caller's params not modified
         ThermalSimulator(t_eval=np.linspace(0, 2100, 5)).simulate(spec)
@@ -782,7 +812,11 @@ class TestCodeDefectsP03:
     def test_simulate_subject_does_not_mutate_geometry(self):
         geom = Geometry(r_liner_out=0.070)
         simulate_subject(
-            "MUT", "healthy", geom, LINER_LIBRARY["pelite_foam_fabric"], ThermalParameters(),
+            "MUT",
+            "healthy",
+            geom,
+            LINER_LIBRARY["pelite_foam_fabric"],
+            ThermalParameters(),
             t_eval=np.linspace(0, 2100, 5),
         )
         assert geom.r_liner_out == 0.070
@@ -793,3 +827,237 @@ class TestCodeDefectsP03:
             c = compute_conductances(geom.with_liner(liner), liner, ThermalParameters())
             assert c.C_liner_intact == pytest.approx(c.V_liner_intact * liner.rho * liner.cp), name
             assert c.C_liner_loc == pytest.approx(c.V_liner_loc * liner.rho * liner.cp), name
+
+
+class TestExerciseHyperemiaP05:
+    """v0.2.0 P0.5: exercise hyperemia, flow-dependent arterial temperature, energy budget."""
+
+    def test_flow_multiplier_limits(self):
+        from amputee_thermal_model.core.solver import muscle_flow_multiplier
+
+        p = ThermalParameters(hyperemia_factor=4.0)
+        assert muscle_flow_multiplier(0.0, p) == 1.0
+        assert muscle_flow_multiplier(1.0, p) == 4.0
+        assert muscle_flow_multiplier(0.5, p) == pytest.approx(2.5)
+        assert muscle_flow_multiplier(1.7, p) == 4.0  # clipped
+
+    def test_arterial_temperature_limits(self):
+        from amputee_thermal_model.core.solver import arterial_temperature
+
+        p = ThermalParameters(t_core=37.0, t_arterial=35.0, arterial_flow_exponent=1.0)
+        assert arterial_temperature(1.0, p) == pytest.approx(35.0)  # resting value
+        assert arterial_temperature(4.0, p) == pytest.approx(36.5)
+        assert arterial_temperature(1e6, p) == pytest.approx(37.0, abs=1e-5)
+        fixed = ThermalParameters(arterial_flow_exponent=0.0)
+        assert arterial_temperature(4.0, fixed) == pytest.approx(fixed.t_arterial)
+
+    def test_perfusion_warms_muscle_during_walking(self):
+        """With hyperemia, arterial blood is warmer than the muscle and perfusion is a heat source."""
+        from amputee_thermal_model.core.solver import arterial_temperature, perfusion_heat_rate
+
+        p = ThermalParameters()
+        T_art = arterial_temperature(p.hyperemia_factor, p)
+        assert perfusion_heat_rate(34.0, p.perfusion_muscle, 7e-4, p, T_art, p.hyperemia_factor) > 0
+
+    @staticmethod
+    def _run(act, t_end_min, H=4.0, tau=45.0, n=1.0, ta=23.0, ic=31.0, has_localized=True, **kw):
+        return simulate_subject(
+            "HYP",
+            "healthy",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(
+                t_ambient=ta,
+                rh=0.5,
+                hyperemia_factor=H,
+                hyperemia_tau_s=tau,
+                arterial_flow_exponent=n,
+                **kw,
+            ),
+            activity=act,
+            t_span=(0, t_end_min * 60),
+            t_eval=np.linspace(0, t_end_min * 60, int(t_end_min * 12) + 1),
+            initial_temp=ic,
+            has_localized=has_localized,
+        )
+
+    def test_perfusion_lag_time_constant(self):
+        """The lagged activity reaches 1 - 1/e of a step after tau seconds."""
+        act = ActivityProfile(
+            times_min=np.array([0.0, 2.0, 10.0]), activities=np.array([0.0, 1.0, 1.0])
+        )
+        r = self._run(act, 10, tau=60.0)
+        t = r.time_sec
+        a = r.perfusion_activity
+        assert a[t < 120].max() == pytest.approx(0.0, abs=1e-9)
+        i = int(np.argmin(np.abs(t - 180.0)))  # 60 s after onset
+        assert a[i] == pytest.approx(1 - np.exp(-1), abs=2e-3)
+        assert a[-1] == pytest.approx(1.0, abs=1e-3)
+
+    def test_no_hyperemia_is_independent_of_tau(self):
+        """With H = 1 and n = 0, the lag state has no influence (v0.1.x perfusion)."""
+        act = ActivityProfile.rest_walk_rest()
+        r1 = self._run(act, 35, H=1.0, n=0.0, tau=10.0)
+        r2 = self._run(act, 35, H=1.0, n=0.0, tau=300.0)
+        np.testing.assert_allclose(r1.T_skin_intact, r2.T_skin_intact, atol=1e-6)
+
+    def test_hyperemia_increases_walking_rise(self):
+        act = ActivityProfile.rest_walk_rest()
+        rise = {}
+        for H in (1.0, 4.0):
+            r = self._run(act, 35, H=H)
+            i10, i20 = (int(np.argmin(np.abs(r.time_min - m))) for m in (10, 20))
+            rise[H] = r.T_skin_intact[i20] - r.T_skin_intact[i10]
+        assert rise[4.0] > rise[1.0] + 0.5
+
+    @pytest.mark.parametrize("has_localized", [True, False])
+    def test_instantaneous_energy_identity(self, has_localized):
+        """sum_i C_i dT_i/dt = Q_met + Q_perf - Q_evap - Q_amb at arbitrary states.
+
+        Conduction between nodes must cancel exactly; any leak (as with the
+        v0.1.x 4-node coupling to a phantom zone) breaks the identity.
+        """
+        geom = Geometry()
+        liner = LINER_LIBRARY["silicone_standard"]
+        params = ThermalParameters(
+            sweat_onset_skin_c=31.0,
+            liner_seal_factor=0.5,
+            hotspot_heat_w=0.3 if has_localized else 0.0,
+            k_skin_loc=0.30 if has_localized else 0.42,
+            loc_moisture_boost=2.0 if has_localized else 1.0,
+        )
+        c = compute_conductances(geom.with_liner(liner), liner, params)
+        ode = create_ode_system(
+            c, liner, params, lambda _t: 1.0, has_localized, geometry=geom.with_liner(liner)
+        )
+        rng = np.random.default_rng(0)
+        n = ode.n_temp
+        for _ in range(20):
+            y = np.concatenate(
+                [rng.uniform(25, 37, n), rng.uniform(0, 0.02, 2), rng.uniform(0, 1, 1)]
+            )
+            dy = ode(600.0, y)
+            terms = ode.heat_terms(600.0, y)
+            lhs = float(ode.capacitances @ dy[:n])
+            rhs = (
+                terms["Q_metabolic"]
+                + terms["Q_perfusion"]
+                - terms["Q_evaporation"]
+                - terms["Q_ambient"]
+            )
+            assert lhs == pytest.approx(rhs, rel=1e-9, abs=1e-9)
+
+    def test_integrated_energy_budget(self):
+        """Delta E over a walk protocol equals the time integral of the net heat terms."""
+        from scipy.integrate import trapezoid
+
+        geom = Geometry()
+        liner = LINER_LIBRARY["silicone_standard"]
+        params = ThermalParameters(t_ambient=23.0, sweat_onset_skin_c=32.0, liner_seal_factor=0.5)
+        act = ActivityProfile.rest_walk_rest()
+        t_eval = np.linspace(0, 2100, 4201)  # 0.5 s
+        r = simulate_subject(
+            "E", "healthy", geom, liner, params, activity=act, t_eval=t_eval, initial_temp=31.0
+        )
+        g = geom.with_liner(liner)
+        c = compute_conductances(g, liner, params)
+        ode = create_ode_system(c, liner, params, act.activity_at, True, geometry=g)
+        Y = np.vstack(
+            [
+                r.T_muscle,
+                r.T_skin_intact,
+                r.T_skin_localized,
+                r.T_liner_intact,
+                r.T_liner_localized,
+                r.T_socket,
+                r.M_film_intact,
+                r.M_film_loc,
+                r.perfusion_activity,
+            ]
+        )
+        E = ode.capacitances @ Y[:6]
+        net = []
+        for k, t in enumerate(r.time_sec):
+            terms = ode.heat_terms(t, Y[:, k])
+            net.append(
+                terms["Q_metabolic"]
+                + terms["Q_perfusion"]
+                - terms["Q_evaporation"]
+                - terms["Q_ambient"]
+            )
+        net = np.array(net)
+        integral = trapezoid(net, r.time_sec)
+        throughput = trapezoid(np.abs(net), r.time_sec)
+        assert E[-1] - E[0] == pytest.approx(integral, abs=2e-3 * throughput)
+
+
+def test_four_node_model_ignores_localized_parameters():
+    """v0.2.0 P0.5: the 4-node model is a uniform limb; localized parameters cannot leak in.
+
+    v0.1.x let k_skin_loc change the muscle coupling in 4-node mode, which broke
+    energy conservation (heat flowed to a phantom localized zone).
+    """
+    kw = dict(has_localized=False, t_eval=np.linspace(0, 2100, 50))
+    geom, liner = Geometry(), LINER_LIBRARY["silicone_standard"]
+    sym = simulate_subject("A", "h", geom, liner, ThermalParameters(k_skin_loc=0.42), **kw)
+    asym = simulate_subject(
+        "B",
+        "h",
+        geom,
+        liner,
+        ThermalParameters(k_skin_loc=0.25, hotspot_heat_w=2.0, loc_gap_resistance=0.05),
+        **kw,
+    )
+    np.testing.assert_allclose(sym.T_muscle, asym.T_muscle, atol=1e-9)
+    np.testing.assert_allclose(sym.T_skin_intact, asym.T_skin_intact, atol=1e-9)
+
+
+class TestPublishedProtocolsP05:
+    """Physiological plausibility against published transtibial measurements.
+
+    Peery et al. 2005 (doi:10.1682/jrrd.2004.01.0013): after donning, 15 min of
+    seated rest raised mean skin temperature by 0.8 °C, and a following 10-min
+    walk brought the total rise to 1.7 °C (walk component ≈ 0.9 °C).
+    Klute et al. 2014 (doi:10.1007/s11999-014-3741-4), 23 °C: 30-min walk
+    +3.1 °C (95 % CI 2.4-3.8); the following 60-min rest -0.9 °C (CI 0.5-1.2).
+    These are bands, not fits: the model is not calibrated to them.
+    """
+
+    @staticmethod
+    def _protocol(times, levels, ic, ta=23.0):
+        act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
+        end = times[-1] * 60
+        r = simulate_subject(
+            "PUB",
+            "healthy",
+            Geometry(),
+            LINER_LIBRARY["silicone_standard"],
+            ThermalParameters(t_ambient=ta, rh=0.5),
+            activity=act,
+            t_span=(0, end),
+            t_eval=np.linspace(0, end, int(times[-1]) * 6 + 1),
+            initial_temp=ic,
+        )
+        return lambda m: r.T_skin_intact[int(np.argmin(np.abs(r.time_min - m)))]
+
+    def test_peery_10min_walk_rise_plausible(self):
+        at = self._protocol([0, 15, 25, 40], [0, 1, 0, 0], ic=30.0)
+        assert 0.5 <= at(25) - at(15) <= 2.0  # measured walk component ≈ 0.9 °C
+
+    def test_klute_30min_walk_warms_and_recovery_matches(self):
+        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0], ic=31.0)
+        assert at(90) - at(60) >= 1.0
+        assert -1.5 <= at(150) - at(90) <= -0.4  # measured -0.9 (CI -1.2 to -0.5)
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "v0.2.0 P0.5: model gives about +1.6 °C for Klute's 30-min walk, below the "
+            "published 95 % CI (2.4-3.8 °C). Candidate missing mechanisms: thermoregulatory "
+            "skin vasodilation and sweat in the liner microclimate (P1.1). Strict: remove "
+            "this marker once it passes."
+        ),
+    )
+    def test_klute_30min_walk_rise_within_published_ci(self):
+        at = self._protocol([0, 60, 90, 150], [0, 1, 0, 0], ic=31.0)
+        assert 2.4 <= at(90) - at(60) <= 3.8

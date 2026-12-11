@@ -159,17 +159,9 @@ class TestFeatureExtractor:
         assert features.liner_t0_c > 0
         assert features.liner_max_c >= features.liner_t0_c
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "v0.2.0: after the P0.2 conductance correction the default subject's "
-            "skin cools slightly during walking at 25 °C, because the walking heat "
-            "source is ~10x too small (energy budget, fixed in P0.5). Strict: "
-            "remove this marker when P0.5 makes it pass."
-        ),
-    )
+    # v0.2.0: was a strict xfail after P0.2; passes since P0.5 (exercise hyperemia).
     def test_skin_warms_during_walk(self):
-        """Physiological expectation: skin warms during a 10-min walk (Klute 2014: +3.1 °C)."""
+        """Physiological expectation: skin warms during a 10-min walk (Peery 2005: ≈ +0.9 °C)."""
         geom = Geometry()
         liner = LINER_LIBRARY["silicone_standard"]
         spec = SubjectSpec(

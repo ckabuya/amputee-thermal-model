@@ -32,13 +32,16 @@ tracked as pending can be exempted explicitly, e.g.
 | `test_solver.py` | `TestComputeConductances` | Conductances positive, frustum, gap resistance units (m²·K/W → K/W) |
 | | `TestSimulateSubject`, `TestThermalSimulator` | Output shapes, 4-node vs 6-node, initial temperature, time axis, cohort simulation |
 | | `TestMoistureFilmDynamics` | Film states are integrated (not mutated in the RHS), drying below sweat onset, boundedness, convergence with `max_step` |
-| | `TestPiecewiseActivityIntegration` (P0.1) | Activity output is a bout; outputs at exactly `t_eval`; walking-induced muscle excess (vs. a no-walk run) is 0 before, positive during, and decays after the bout; continuity across breakpoints; agreement with a tight-tolerance solve (< 1e-3 °C); legacy mode runs |
+| | `TestPiecewiseActivityIntegration` (P0.1) | Activity output is a bout; outputs at exactly `t_eval`; walking-induced muscle excess (vs. a no-walk run) is 0 before, positive during, and decays after the bout; state continuity across breakpoints (1 s either side, revised in P0.5); agreement with a tight-tolerance solve (< 1e-3 °C); legacy mode runs |
 | | `TestLayerConductances` (P0.2) | Each layer's k on its own annulus (telescoping series identity), liner path = liner layer resistance, locality of `liner.k` and `k_skin_loc`, α-consistency, insulation monotonicity, ambient-loss reduction to the exact surface formula, **analytical steady-state solution matched within 2 mK** |
 | | `TestCodeDefectsP03` (P0.3) | Cohort failure keeps labels aligned (and positional mispairing raises), raise mode, id-mismatch detection in dataframe and feature extraction, simulator tolerances reach the solver, simulated α used for means, provenance recorded, geometry not mutated, liner capacitance per liner |
+| | `TestExerciseHyperemiaP05` (P0.5) | Flow multiplier and arterial temperature limits, perfusion warms muscle, perfusion lag time constant, H = 1 independent of τ, hyperemia increases the walking rise, **instantaneous energy identity (6- and 4-node, rel 1e-9)**, **integrated energy budget (0.2 % of throughput)** |
+| | `test_four_node_model_ignores_localized_parameters` (P0.5) | Localized-zone parameters cannot leak into the 4-node model |
+| | `TestPublishedProtocolsP05` (P0.5) | Peery 2005 10-min walk rise; Klute 2014 walk rise sign and recovery drop; Klute rise within the published CI (strict xfail) |
 | `test_subjects.py` | All | Condition priors, subject generation, reproducibility with seeds |
 | `test_data.py` | All | Dataset generation, feature extraction, feature sets, no NaN, reproducibility |
 | `test_ml.py` | All | Model factory, grouped CV, subject-aware permutation baseline, classifier persistence, hierarchical classifier |
-| `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor |
+| `test_benchmarks.py` | All | Benchmark initial temperatures, overrides, profiles not mutated, initial-condition RMSE floor; Klute profile matches the published protocol, each benchmark simulates its own protocol, unverified targets flagged (P0.5) |
 | `test_validation.py` | `TestValidateCommand` (P0.4) | `validate` exit status: 0 on pass, 1 on failure, allowed failures labelled and not masking others, unknown names rejected before running |
 | | Others | Each of the 9 `amputee-thermal validate` checks passes (except pending checks listed below) |
 
@@ -46,8 +49,10 @@ tracked as pending can be exempted explicitly, e.g.
 
 | Test | Marker | Reason | Resolved by |
 |---|---|---|---|
-| `test_data.py::TestFeatureExtractor::test_skin_warms_during_walk` | strict xfail | Walking heat source ~10x too small; skin cools slightly during walking after the P0.2 correction | P0.5 (remove the marker; strict mode fails once it passes) |
-| `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 on 12 subjects after P0.2; borderline | P0.5 re-check, P2.4 redesign |
+| `test_solver.py::TestPublishedProtocolsP05::test_klute_30min_walk_rise_within_published_ci` | strict xfail | Klute 2014 30-min walk rise is +3.1 °C (CI 2.4–3.8); the model gives +1.6 | P1.1 / P1.3 (remove the marker; strict mode fails once it passes) |
+| `test_validation.py::TestGroupCVBeatsPermutation::test_cv_beats_permutation_passes` | xfail (non-strict) | p = 0.050 on 12 subjects (unchanged after P0.5); borderline | P2.4 redesign |
+
+Resolved: `test_data.py::TestFeatureExtractor::test_skin_warms_during_walk` was a strict xfail after P0.2 (skin cooled during walking). It passes since P0.5 (exercise hyperemia) and the marker was removed.
 
 ## Known weaknesses (scheduled fixes)
 

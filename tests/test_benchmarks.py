@@ -15,12 +15,19 @@ def test_benchmark_profiles_have_measured_initial_temperatures():
     expected = {
         "mathur_10c_subject1": 28.0,
         "mathur_25c_subject1": 32.5,
-        "klute_2014_baseline": 31.5,
+        "klute_2014_baseline": 31.0,
     }
     for name, temp in expected.items():
         profile = get_benchmark(name)
         assert profile.initial_temp_c == temp
-        assert profile.target_temperatures["skin_rest_start"] == temp
+    # Mathur: the rest-start target is the measured initial temperature.
+    for name in ("mathur_10c_subject1", "mathur_25c_subject1"):
+        profile = get_benchmark(name)
+        assert profile.target_temperatures["skin_rest_start"] == profile.initial_temp_c
+    # Klute 2014 reports no start-of-protocol temperature; the value at the end
+    # of the 60-min initial rest (31.0 °C) seeds the simulation (v0.2.0).
+    klute = get_benchmark("klute_2014_baseline")
+    assert klute.target_temperatures["skin_initial_rest_end"] == klute.initial_temp_c
 
 
 def test_simulate_benchmark_initial_temp_override():
@@ -66,3 +73,46 @@ def test_fit_to_benchmark_accepts_initial_temp_override():
     assert "rmse_excluding_initial_c" in result
     assert result["fitted_params"]["h_base"] >= 2.0
     assert result["fitted_params"]["h_base"] <= 20.0
+
+
+def test_klute_2014_profile_matches_published_protocol():
+    """v0.2.0: 60-min rest, 30-min walk, 60-min rest at 23 °C (Klute et al. 2014)."""
+    b = get_benchmark("klute_2014_baseline")
+    assert b.duration_min == 150.0
+    a = b.activity
+    assert [a.activity_at(m * 60) for m in (30, 59.9, 60, 89.9, 90, 149)] == [
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+    ]
+    assert b.target_times_min == {
+        "skin_initial_rest_end": 60.0,
+        "skin_walk_end": 90.0,
+        "skin_final_rest_end": 150.0,
+    }
+    assert b.target_temperatures == {
+        "skin_initial_rest_end": 31.0,
+        "skin_walk_end": 34.1,
+        "skin_final_rest_end": 33.2,
+    }
+    assert b.subject.params.t_ambient == 23.0
+    assert "10.1007/s11999-014-3741-4" in b.reference
+
+
+def test_benchmark_simulates_its_own_protocol():
+    time_min, _, _ = simulate_benchmark("klute_2014_baseline")
+    assert time_min[-1] == pytest.approx(150.0)
+    comp = compare_to_benchmark("klute_2014_baseline")
+    assert set(comp.target_temps) <= set(comp.simulated_temps)
+    # delta_walk spans the 30-min bout (60 -> 90 min)
+    assert comp.simulated_temps["delta_walk"] == pytest.approx(
+        comp.simulated_temps["skin_walk_end"] - comp.simulated_temps["skin_initial_rest_end"]
+    )
+
+
+def test_unverified_benchmarks_are_flagged():
+    for name in ("mathur_10c_subject1", "mathur_25c_subject1"):
+        assert "provenance to be confirmed" in get_benchmark(name).provenance

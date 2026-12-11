@@ -153,7 +153,20 @@ class ThermalParameters:
     perfusion_skin: float = 0.0004
     perfusion_scale: float = 1.0  # <1.0 for diabetic/vascular reduced perfusion
     t_core: float = 37.0  # Core arterial blood temperature (°C)
-    t_arterial: float = 35.0  # Peripheral arterial temperature after counter-current cooling (°C)
+    # Peripheral arterial temperature at RESTING flow, after counter-current
+    # cooling (°C). Since v0.2.0 the arterial temperature rises toward t_core
+    # as limb blood flow increases (see arterial_flow_exponent).
+    t_arterial: float = 35.0
+
+    # Exercise hyperemia (v0.2.0, P0.5). Muscle perfusion during full activity
+    # is hyperemia_factor x resting perfusion, approached with a first-order lag
+    # of time constant hyperemia_tau_s. hyperemia_factor = 1 disables it.
+    hyperemia_factor: float = 4.0
+    hyperemia_tau_s: float = 45.0
+    # Counter-current exchange is less effective at high flow:
+    # T_art = t_core - (t_core - t_arterial) / F**n, where F is the muscle
+    # flow multiplier. n = 0 keeps T_art fixed at t_arterial (v0.1.x).
+    arterial_flow_exponent: float = 1.0
 
     # Localized pathology
     hotspot_heat_w: float = 0.0  # Extra localized heat (W)

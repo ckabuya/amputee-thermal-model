@@ -20,7 +20,10 @@ class ThermalParameters:
     perfusion_skin: float = 0.0004
     perfusion_scale: float = 1.0
     t_core: float = 37.0              # Core arterial blood temperature (°C)
-    t_arterial: float = 35.0          # Peripheral arterial temp after counter-current cooling (°C)
+    t_arterial: float = 35.0          # Resting peripheral arterial temp after counter-current cooling (°C)
+    hyperemia_factor: float = 4.0     # Muscle flow multiplier at full activity (v0.2.0; assumption)
+    hyperemia_tau_s: float = 45.0     # Time constant of the hyperemic response, s (assumption)
+    arterial_flow_exponent: float = 1.0  # T_art = T_core - (T_core - t_arterial)/F**n; 0 = fixed (assumption)
     
     # Localized pathology
     hotspot_heat_w: float = 0.0
@@ -137,6 +140,7 @@ class SimulationResult:
     subject_id: str = ""              # provenance (v0.2.0)
     condition: str = ""
     localized_fraction: float = 0.15  # α actually simulated; used by mean_skin/mean_liner
+    perfusion_activity: np.ndarray | None = None  # lagged hyperemia state a_perf (v0.2.0)
 
     def mean_skin(self) -> np.ndarray: ...
     def mean_liner(self) -> np.ndarray: ...
@@ -301,9 +305,19 @@ def list_benchmarks() -> List[str]: ...
 ```
 
 Available benchmarks:
-- `mathur_10c_subject1`
-- `mathur_25c_subject1`
-- `klute_2014_baseline`
+- `mathur_10c_subject1`: approximate targets, provenance to be confirmed
+- `mathur_25c_subject1`: approximate targets, provenance to be confirmed
+- `klute_2014_baseline`: Klute et al. 2014 (doi:10.1007/s11999-014-3741-4); 60 min rest, 30 min walk, 60 min rest at 23 °C
+
+`BenchmarkProfile` fields added in v0.2.0:
+- `activity: ActivityProfile`: the study's own protocol (default `rest_walk_rest()`).
+- `target_times_min: dict[str, float]`: the time of each target temperature.
+- `provenance: str`: where the targets come from, or a warning that they are unverified.
+- `duration_min` (property): end of the protocol.
+
+`simulate_benchmark` runs the profile's own protocol and duration.
+`extract_key_temperatures(time_min, T_skin, target_times_min=None, activity=None)`
+also returns `delta_walk` (first walking bout) and `delta_recovery` (end of that bout to the end of the run).
 
 ---
 

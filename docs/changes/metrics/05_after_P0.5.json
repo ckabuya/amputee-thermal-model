@@ -1,0 +1,62 @@
+{
+  "activity": {
+    "5min": 0.0,
+    "12min": 1.0,
+    "15min": 1.0,
+    "18min": 1.0,
+    "20min": 0.0,
+    "25min": 0.0,
+    "30min": 0.0
+  },
+  "resistances": {
+    "R_muscle_skin_K_W": 0.7316783086415548,
+    "R_skin_liner_K_W": 0.6078944003148309,
+    "R_liner_socket_K_W": 0.7307788645383748,
+    "G_lat_skin_W_K": 0.09282
+  },
+  "walk_25C": {
+    "skin_t0": 32.5,
+    "skin_10": 32.60697732441873,
+    "skin_20": 33.26151482514865,
+    "skin_35": 33.414557167484446,
+    "walk_rise": 0.6545375007299228,
+    "rest_drift_0_10": 0.10697732441872887,
+    "muscle_20": 35.421294772428126,
+    "socket_10": 30.136791442127926
+  },
+  "walk_10C": {
+    "skin_t0": 32.5,
+    "skin_10": 31.855140965312795,
+    "skin_20": 31.47722595374391,
+    "skin_35": 30.960733752300012,
+    "walk_rise": -0.3779150115688843,
+    "rest_drift_0_10": -0.6448590346872045,
+    "muscle_20": 35.179922032218705,
+    "socket_10": 25.36542381986727
+  },
+  "benchmarks": {
+    "mathur_10c_subject1": {
+      "walk_rise": 0.8867200311611256,
+      "rmse_excluding_initial": 1.3679888174988042
+    },
+    "mathur_25c_subject1": {
+      "walk_rise": 0.6507021236372168,
+      "rmse_excluding_initial": 1.586560400181625
+    },
+    "klute_2014_baseline": {
+      "walk_rise": 1.7062526630262198,
+      "rmse_excluding_initial": 0.7194730966299471
+    }
+  },
+  "cohort": {
+    "runs": 40,
+    "runs_with_sweat": 1,
+    "mean_max_hotspot_diff_by_condition": {
+      "healthy": 0.001409676730407128,
+      "diabetic_vascular": 0.0009514905749721692,
+      "pre_ulcer_hotspot": 3.455723584719396,
+      "ulcer_wound": 4.217443016631757
+    },
+    "seconds_per_run": 0.028403151035308837
+  }
+}

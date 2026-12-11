@@ -202,11 +202,9 @@ Where Q_hotspot is extra inflammatory heat for pre-ulcer condition (hotspot_heat
 
 ### Pennes Perfusion Heat Exchange
 
-Uses **T_arterial (≈ 35°C)** instead of T_core (37°C) to account for counter-current heat exchange in the leg's vascular system. Blood cools as it travels down the limb before reaching the residual tissues.
-
 For each perfused layer i:
 ```
-Q_perf,i = ω_i × perfusion_scale × ρ_b × c_p,b × V_i × (T_arterial - T_i)
+Q_perf,i = ω_i × perfusion_scale × F_i × ρ_b × c_p,b × V_i × (T_art - T_i)
 ```
 
 With pathology scaling:
@@ -217,8 +215,41 @@ With pathology scaling:
 - perfusion_scale ≈ 0.5 (diabetic/vascular)
 - perfusion_scale ≈ 0.8 (ulcer/wound)
 
-When T_tissue < T_arterial, perfusion WARMS the tissue.
-When T_tissue > T_arterial, perfusion COOLS the tissue.
+When T_tissue < T_art, perfusion WARMS the tissue; when T_tissue > T_art it COOLS it.
+
+#### Exercise hyperemia (v0.2.0 P0.5)
+
+Muscle flow is multiplied by F = F_muscle; skin flow is not (F_skin = 1):
+```
+F = 1 + (H − 1) · clip(a_perf, 0, 1)
+da_perf/dt = (activity(t) − a_perf) / τ
+```
+`a_perf` is an ODE state (the last element of y). It starts at the initial
+activity level. Defaults: H = `hyperemia_factor` = 4, τ = `hyperemia_tau_s` = 45 s.
+
+#### Flow-dependent arterial temperature (v0.2.0 P0.5)
+
+Blood cools on its way down the limb by counter-current exchange. Faster flow
+leaves less time for pre-cooling:
+```
+T_art = T_core − (T_core − T_arterial) / F^n
+```
+- T_arterial = 35 °C is the **resting** value; T_core = 37 °C.
+- n = `arterial_flow_exponent` = 1 by default. With n = 0, T_art is fixed at
+  T_arterial (v0.1.x behaviour).
+- T_art applies to the muscle and both skin zones.
+
+H, τ and n are modelling assumptions. See the sensitivity table in
+[changes/v0.2.0_physics_revision.md](changes/v0.2.0_physics_revision.md#p05-exercise-hyperemia-flow-dependent-arterial-temperature-energy-closure-published-protocols).
+
+#### Energy identity
+
+At every instant, for both the 6-node and 4-node models:
+```
+Σ_i C_i dT_i/dt = Q_metabolic + Q_perfusion − Q_evaporation − Q_ambient
+```
+`create_ode_system(...).heat_terms(t, y)` returns each term; the test suite
+checks the identity to relative 1e-9 and its time integral to 0.2 %.
 
 ### Evaporative Cooling with Moisture Accumulation
 
@@ -300,10 +331,11 @@ C_ll dy₄/dt = G_sl_loc(y₂ - y₄) + G_lk_loc(y₅ - y₄) + G_lat_l(y₃ - y
 C_k dy₅/dt = G_lk_int(y₃ - y₅) + G_lk_loc(y₄ - y₅) - Q_amb
 ```
 
-Plus moisture film state equations (two additional states):
+Plus moisture film state equations (two additional states) and the perfusion activation:
 ```
 dM_film_si/dt = sweat_gen_si - sweat_evap_si
 dM_film_sl/dt = sweat_gen_sl - sweat_evap_sl
+da_perf/dt    = (activity - a_perf) / τ
 ```
 
 ### 4-Node Model (Standard, No Localized Pathology)
