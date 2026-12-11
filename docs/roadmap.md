@@ -22,7 +22,7 @@ Each milestone ends with a release whose numbers are regenerated from a pinned c
 | Fix demo 03 panels (placeholder noise panel, mislabelled feature panel) | Flagged in the P2.5 release run | The figure shows the real sensor model and feature names |
 | `train_and_evaluate` and `generate_virtual_cohort` print their metrics | The release run could not check them | Release logs contain the numbers |
 | Per-session sensor zeroing (pre-donning baseline) and offset-cancelling features (left–right difference, rate of change) | Per-session offset is the largest sensor error source in the P2.4 ablation | Ablation row E added; strict xfail `cv_beats_permutation` revisited honestly |
-| Submit the JOSS paper | The software paper is drafted (`papers/`, local) | Submitted, with reviewer issues tracked |
+| Prepare for JOSS: paper in JOSS format, `CONTRIBUTING.md`, regular small releases | JOSS screens for six months of public, iterative development and for evidence of research use | Paper complete; a steady commit and release history from December 2026 |
 
 ## Q2 (Mar – May 2027): v0.3, physics for the gaps
 
@@ -46,6 +46,7 @@ The model cannot decide gaps G1–G4 with skin temperature alone (see the Sobol/
 | Literature and data search for residual-limb blood flow and interface humidity during walking | Constrains the perfusion contrast (G1) and the sweat model (G2) |
 | Ethics application and protocol for a small clinical pilot (wearable interface sensors, documented pre-conditioning, pre-donning baseline) | The first data collected to test this model rather than reused |
 | 3-D FE comparison for one geometry | Bounds the error from the 1-D/lumped geometry |
+| Submit the JOSS paper (eligible from June 2027, six months after the repository became public on 9 December 2026) | Peer-reviewed software paper; the sensor-ablation preprint serves as evidence of research use |
 
 ## Q4 (Sep – Dec 2027): ML under realistic conditions, then v1.0
 
@@ -61,7 +62,7 @@ The model cannot decide gaps G1–G4 with skin temperature alone (see the Sobol/
 
 | Paper | Based on | Target |
 |---|---|---|
-| Software paper | v0.2.0 | JOSS or SoftwareX (Q1) |
+| Software paper | v0.2.x/v0.3 | JOSS (Q3 2027, after six months of public history) |
 | Sensor-realism and leakage ablation in wearable thermal ML | P2.4 ablation A→D | IEEE JBHI or MDPI Sensors (Q1–Q2) |
 | Perfused-cylinder core resistance for lumped limb thermal models | P2.3 lumping error and FV reference | Medical Engineering & Physics or J Biomech Eng (Q2) |
 | What residual-limb skin temperature can identify: sensitivity, reach and a model–data gap register | P2.2, P2.3 and §6 | Prosthetics and Orthotics International or Med Eng Phys (Q3) |
