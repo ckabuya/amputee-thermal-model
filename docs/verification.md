@@ -66,6 +66,10 @@ Criterion: < 1e-4 °C. Together with 1.2, this verifies the assembly of the righ
 
 The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.md](mathematics.md#dimensionless-groups-v020-p15) and in every metrics snapshot. They are diagnostics for the lumped-node approximation; P2.3 quantifies the lumping error against a 1-D finite-difference model.
 
+### 1.6 Calibration and cross-prediction (P2.1)
+
+`validation.calibration` fits shared physiological parameters to verified observations (Klute 2014, Peery 2005, Ghoseiri 2021) using their between-subject SDs, and predicts each study from a fit to the others. See the [change record](changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction). Result: parameters reach physiological bounds and held-out errors reach 1.4–2.0 SD, which points to a missing mechanism rather than a calibration problem.
+
 ## 2. Physical Boundary Checks
 
 ### 2.1 Ambient Temperature Monotonicity

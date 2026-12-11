@@ -5,6 +5,7 @@ Provides tools for comparing model outputs against published
 experimental data (Mathur et al., Klute et al., etc.).
 """
 
+import warnings
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -231,7 +232,27 @@ def fit_to_benchmark(
 
     fitted_params = dict(zip(param_names, result.x, strict=False))
     comparison = compare_to_benchmark(benchmark_name, fitted_params, initial_temp=initial_temp)
+    # v0.2.0 P2.1: report degrees of freedom. v0.1.x fitted 3 parameters to
+    # the 3 points of one benchmark (dof = 0) and reported the fit RMSE as
+    # validation; with dof <= 0 the "fit" is an interpolation.
+    n_obs = len(set(comparison.simulated_temps) & set(target_dict))
+    dof = n_obs - len(param_names)
+    at_bound = {
+        name: bool(np.isclose(x, lo) or np.isclose(x, hi))
+        for name, x, (lo, hi) in zip(param_names, result.x, bounds, strict=False)
+    }
+    if dof <= 0:
+        warnings.warn(
+            f"fit_to_benchmark: {len(param_names)} parameters for {n_obs} observations "
+            f"(dof = {dof}); the result is not a validation. Use "
+            "validation.calibration.leave_one_study_out for predictive skill.",
+            UserWarning,
+            stacklevel=2,
+        )
     return {
+        "n_observations": n_obs,
+        "dof": dof,
+        "at_bound": at_bound,
         "success": result.success,
         "message": result.message,
         "fitted_params": fitted_params,

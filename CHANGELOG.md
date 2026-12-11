@@ -81,6 +81,14 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - `amputee-thermal validate` now runs 11 checks.
   - Corrected `docs/verification.md`, which reported results the old energy check never produced.
   ([details](docs/changes/v0.2.0_physics_revision.md#p15-non-trivial-numerical-verification))
+- **Calibration against verified observations, and cross-prediction** (P2.1).
+  - New `validation.calibration`: a registry of 6 verified observations (Klute 2014, Peery 2005, Ghoseiri 2021), each with SD, n and DOI.
+  - Weighted least squares on z-scores with covariance, correlation, dof and bound flags, plus leave-one-study-out prediction.
+  - `fit_to_benchmark` reports dof and warns at dof ≤ 0; the v0.1 3-parameter, 3-point fit has dof = 0.
+  - Result: a 2-parameter fit reaches χ²/dof = 1.1 only with resting perfusion at its 0.3× bound and hyperemia at its 8× bound, against evidence that residual-limb exercise vasodilation is blunted. Held-out prediction of Klute is off by rms 1.4 SD.
+  - Defaults are unchanged. The gap is attributed to a missing mechanism (exercise rise of core/arterial temperature), not to calibration.
+  - Mathur is excluded until its raw data are confirmed (P2.1a).
+  ([details](docs/changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
   instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
   tracked as an expected failure.

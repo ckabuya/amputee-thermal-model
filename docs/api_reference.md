@@ -616,6 +616,20 @@ def check_unseen_climate_shift() -> ValidationResult: ...
 def check_no_nan_inf_in_timeseries() -> ValidationResult: ...
 ```
 
+### Calibration (`validation.calibration`, v0.2.0 P2.1)
+
+```python
+OBSERVATIONS: tuple[Observation, ...]   # study, key, value, sd, n, source, doi, sd_derivation
+STUDY_CONDITIONS: dict                  # per study: t_ambient, rh, assumed fields
+PARAMETER_BOUNDS: dict                  # physiological bounds for calibratable parameters
+def predict(theta=None, studies=None, observations=OBSERVATIONS) -> list[dict]   # model, residual, z
+def calibrate(param_names, train_studies=None, x0=None, bounds=None, observations=OBSERVATIONS)
+    -> CalibrationResult   # values, std_error, correlation, at_bound, dof, chi2, reduced_chi2, condition_number
+def leave_one_study_out(param_names, studies=None, observations=OBSERVATIONS) -> list[dict]
+```
+
+`fit_to_benchmark` additionally returns `n_observations`, `dof` and `at_bound`, and warns when `dof <= 0`. Report: `python scripts/calibration_report.py --json out.json`.
+
 ### Analysis Functions (`validation.analysis`, v0.2.0 P1.5)
 
 ```python

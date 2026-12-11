@@ -1,0 +1,306 @@
+"""Calibration against verified published observations (v0.2.0 P2.1).
+
+v0.1.x fitted three parameters to three points of one benchmark (zero degrees
+of freedom) and reported the RMSE of that fit as validation. This module
+instead:
+
+1. keeps a registry of **verified** observations, each with a measured value,
+   an uncertainty (between-subject SD) and its provenance;
+2. fits a small set of shared physiological parameters by weighted least
+   squares on z-residuals ``(model - measured) / SD``;
+3. reports degrees of freedom, parameters that end on a bound, and the
+   parameter covariance and correlation matrix from the Jacobian;
+4. predicts each study from a fit to the *other* studies
+   (leave-one-study-out), which is the honest test of predictive skill.
+
+All studies share one physiology (the fitted parameters plus defaults); only
+the documented study conditions (ambient, protocol, initial state) differ.
+Observations whose provenance is unconfirmed are not used.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+from scipy.optimize import least_squares
+
+from ..core.parameters import LINER_LIBRARY, ActivityProfile, Geometry, ThermalParameters
+from ..core.solver import (
+    SKIN_EMISSIVITY,
+    bare_limb_steady_state,
+    compute_conductances,
+    convective_coefficient,
+    exposed_surface_loss,
+    simulate_subject,
+)
+
+
+@dataclass(frozen=True)
+class Observation:
+    """One published, verified measurement."""
+
+    study: str
+    key: str
+    value: float  # °C (absolute) or °C change
+    sd: float  # between-subject SD of the quantity (°C)
+    n: int
+    source: str  # citation and where in the paper the number comes from
+    doi: str
+    sd_derivation: str = "reported"
+
+
+# Klute 2014: the SDs of the changes are derived from the reported 95 % CIs of
+# the mean change, SD = sqrt(n) * half-width / t(0.975, n-1), n = 9, t = 2.306.
+_T_8 = 2.306
+OBSERVATIONS: tuple[Observation, ...] = (
+    Observation(
+        "klute_2014", "rest_end_c", 31.0, 1.5, 9,
+        "Klute et al. 2014, doi:10.1007/s11999-014-3741-4, abstract: 31.0 ± 1.5 °C at end "
+        "of 60-min seated rest (mean of 16 sites)",
+        doi="10.1007/s11999-014-3741-4",
+    ),
+    Observation(
+        "klute_2014", "walk_change_c", 3.1, 3.0 * 0.7 / _T_8, 9,
+        "Klute 2014 abstract: +3.1 °C after 30-min treadmill walk, 95 % CI 2.4-3.8",
+        doi="10.1007/s11999-014-3741-4",
+        sd_derivation="from 95 % CI of the mean change (t, n = 9)",
+    ),
+    Observation(
+        "klute_2014", "recovery_change_c", -0.9, 3.0 * 0.35 / _T_8, 9,
+        "Klute 2014 abstract: -0.9 °C after 60-min seated rest, 95 % CI 0.5-1.2",
+        doi="10.1007/s11999-014-3741-4",
+        sd_derivation="from 95 % CI of the mean change (t, n = 9)",
+    ),
+    Observation(
+        "peery_2005", "rest_change_c", 0.8, 0.5, 5,
+        "Peery et al. 2005, doi:10.1682/jrrd.2004.01.0013, abstract: +0.8 °C after donning "
+        "and 15-min seated rest (14 sites, n = 5)",
+        doi="10.1682/jrrd.2004.01.0013",
+        sd_derivation="ASSUMED (no SD in the abstract): 0.5 °C",
+    ),
+    Observation(
+        "peery_2005", "walk_change_c", 0.9, 0.5, 5,
+        "Peery 2005 abstract: total +1.7 °C after a further 10-min walk, so +0.9 °C for the walk",
+        doi="10.1682/jrrd.2004.01.0013",
+        sd_derivation="ASSUMED (no SD in the abstract): 0.5 °C",
+    ),
+    Observation(
+        "ghoseiri_2021", "bare_limb_surface_c", 27.7, 0.83, 8,
+        "Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070: 27.73 (SD 0.83) °C, bare "
+        "residual limb after 30 min seated without prosthesis, 23 °C room (12 sites, n = 8)",
+        doi="10.33137/cpoj.v4i1.35070",
+    ),
+)  # fmt: skip
+
+# Study conditions. Peery's room temperature is not in the abstract (full text
+# not accessible here); 23 °C is assumed, the same as Klute's laboratory.
+STUDY_CONDITIONS = {
+    "klute_2014": {"t_ambient": 23.0, "rh": 0.50, "assumed": ()},
+    "peery_2005": {"t_ambient": 23.0, "rh": 0.50, "assumed": ("t_ambient", "rh")},
+    "ghoseiri_2021": {"t_ambient": 23.0, "rh": 0.50, "assumed": ("rh",)},
+}
+
+# Physiological bounds for the parameters that may be calibrated.
+PARAMETER_BOUNDS = {
+    "perfusion_scale": (0.3, 2.0),  # resting perfusion relative to the default
+    "hyperemia_factor": (1.0, 8.0),  # Mortensen 2007: ~8x leg blood flow (intact leg)
+    "h_base": (3.0, 12.0),  # still-air indoor convection, W/m²K
+    "q_walk_muscle_vol": (1000.0, 8000.0),  # W/m³
+    "arterial_flow_exponent": (0.0, 2.0),
+}
+
+
+def _params(theta: dict[str, float], study: str) -> ThermalParameters:
+    cond = STUDY_CONDITIONS[study]
+    return replace(ThermalParameters(), t_ambient=cond["t_ambient"], rh=cond["rh"], **theta)
+
+
+def _interface_series(times, levels, params):
+    liner = LINER_LIBRARY["silicone_standard"]
+    act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
+    end = times[-1] * 60.0
+    r = simulate_subject(
+        "CAL", "healthy", Geometry(), liner, params, activity=act, t_span=(0.0, end),
+        t_eval=np.arange(0.0, end + 1.0, 30.0), initial_state="donning",
+    )  # fmt: skip
+    return lambda m: float(r.T_interface_intact[int(np.argmin(np.abs(r.time_min - m)))])
+
+
+def _klute(params):
+    at = _interface_series([0, 60, 90, 150], [0, 1, 0, 0], params)
+    return {
+        "rest_end_c": at(60),
+        "walk_change_c": at(90) - at(60),
+        "recovery_change_c": at(150) - at(90),
+    }
+
+
+def _peery(params):
+    at = _interface_series([0, 15, 25], [0, 1, 1], params)
+    return {"rest_change_c": at(15) - at(0), "walk_change_c": at(25) - at(15)}
+
+
+def _ghoseiri(params):
+    liner = LINER_LIBRARY["silicone_standard"]
+    g = Geometry().with_liner(liner)
+    c = compute_conductances(g, liner, params)
+    _, T_s, _ = bare_limb_steady_state(g, c, params)
+    _, T_surf = exposed_surface_loss(
+        T_s, c.R_skin_surf_intact, c.A_skin_intact, convective_coefficient(params, 0.0), params,
+        SKIN_EMISSIVITY,
+    )  # fmt: skip
+    return {"bare_limb_surface_c": float(T_surf)}
+
+
+STUDY_MODELS: dict[str, Callable[[ThermalParameters], dict[str, float]]] = {
+    "klute_2014": _klute,
+    "peery_2005": _peery,
+    "ghoseiri_2021": _ghoseiri,
+}
+
+
+def predict(
+    theta: dict[str, float] | None = None,
+    studies: Sequence[str] | None = None,
+    observations: Sequence[Observation] = OBSERVATIONS,
+) -> list[dict]:
+    """Model prediction, residual and z-score for each observation."""
+    theta = theta or {}
+    studies = list(studies or STUDY_MODELS)
+    out = []
+    for study in studies:
+        pred = STUDY_MODELS[study](_params(theta, study))
+        for ob in observations:
+            if ob.study != study:
+                continue
+            res = pred[ob.key] - ob.value
+            out.append(
+                {
+                    "study": study,
+                    "key": ob.key,
+                    "measured": ob.value,
+                    "sd": ob.sd,
+                    "model": pred[ob.key],
+                    "residual": res,
+                    "z": res / ob.sd,
+                }
+            )
+    return out
+
+
+@dataclass
+class CalibrationResult:
+    param_names: list[str]
+    values: dict[str, float]
+    at_bound: dict[str, bool]
+    train_studies: list[str]
+    n_obs: int
+    dof: int
+    chi2: float
+    covariance: np.ndarray
+    correlation: np.ndarray
+    std_error: dict[str, float]
+    condition_number: float
+    residuals: list[dict] = field(default_factory=list)
+    success: bool = True
+    message: str = ""
+
+    @property
+    def reduced_chi2(self) -> float:
+        return self.chi2 / self.dof if self.dof > 0 else float("nan")
+
+
+def calibrate(
+    param_names: Sequence[str],
+    train_studies: Sequence[str] | None = None,
+    x0: Sequence[float] | None = None,
+    bounds: dict[str, tuple[float, float]] | None = None,
+    observations: Sequence[Observation] = OBSERVATIONS,
+) -> CalibrationResult:
+    """Weighted least squares on z-residuals over ``train_studies``.
+
+    The covariance is ``s² (JᵀJ)⁻¹`` with J the Jacobian of the z-residuals
+    and ``s² = χ²/dof`` (taken as 1 when dof ≤ 0, in which case the result
+    is not a fit but an interpolation and is flagged as such).
+    """
+    param_names = list(param_names)
+    train_studies = list(train_studies or STUDY_MODELS)
+    bounds = {**PARAMETER_BOUNDS, **(bounds or {})}
+    lo = np.array([bounds[p][0] for p in param_names])
+    hi = np.array([bounds[p][1] for p in param_names])
+    defaults = ThermalParameters()
+    if x0 is None:
+        x0 = [getattr(defaults, p) for p in param_names]
+    x0 = np.clip(np.asarray(x0, float), lo, hi)
+    scale = np.where(hi > lo, hi - lo, 1.0)
+
+    def residuals(u):
+        theta = dict(zip(param_names, lo + u * scale, strict=True))
+        return np.array([r["z"] for r in predict(theta, train_studies, observations)])
+
+    sol = least_squares(
+        residuals, (x0 - lo) / scale, bounds=(0.0, 1.0), x_scale=1.0, diff_step=1e-3
+    )
+    x = lo + sol.x * scale
+    theta = dict(zip(param_names, x, strict=True))
+    res = predict(theta, train_studies, observations)
+    n_obs = len(res)
+    dof = n_obs - len(param_names)
+    chi2 = float(sum(r["z"] ** 2 for r in res))
+    J = sol.jac / scale[None, :]  # d z / d theta
+    JTJ = J.T @ J
+    s2 = chi2 / dof if dof > 0 else 1.0
+    cov = s2 * np.linalg.pinv(JTJ)
+    se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        corr = cov / np.outer(se, se)
+    tol = 0.01  # within 1 % of the range counts as on the bound
+    at_bound = {
+        p: bool(sol.x[i] <= tol or sol.x[i] >= 1.0 - tol) for i, p in enumerate(param_names)
+    }
+    sv = np.linalg.svd(J, compute_uv=False)
+    cond = float(sv.max() / sv.min()) if sv.min() > 0 else float("inf")
+    return CalibrationResult(
+        param_names=param_names,
+        values=theta,
+        at_bound=at_bound,
+        train_studies=train_studies,
+        n_obs=n_obs,
+        dof=dof,
+        chi2=chi2,
+        covariance=cov,
+        correlation=corr,
+        std_error=dict(zip(param_names, se, strict=True)),
+        condition_number=cond,
+        residuals=res,
+        success=bool(sol.success),
+        message=str(sol.message),
+    )
+
+
+def leave_one_study_out(
+    param_names: Sequence[str],
+    studies: Sequence[str] | None = None,
+    observations: Sequence[Observation] = OBSERVATIONS,
+) -> list[dict]:
+    """Fit on all studies but one; predict the held-out study."""
+    studies = list(studies or STUDY_MODELS)
+    out = []
+    for held in studies:
+        train = [s for s in studies if s != held]
+        cal = calibrate(param_names, train, observations=observations)
+        test = predict(cal.values, [held], observations)
+        out.append(
+            {
+                "held_out": held,
+                "fit": cal.values,
+                "at_bound": cal.at_bound,
+                "train_dof": cal.dof,
+                "train_chi2": cal.chi2,
+                "test": test,
+                "test_rms_z": float(np.sqrt(np.mean([t["z"] ** 2 for t in test]))),
+            }
+        )
+    return out
