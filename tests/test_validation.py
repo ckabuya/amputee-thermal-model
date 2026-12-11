@@ -180,7 +180,11 @@ CV_CHECK_XFAIL = pytest.mark.xfail(
         "significantly above the permutation baseline (p = 0.050); see "
         "docs/changes/v0.2.0_physics_revision.md#p24"
     ),
-    strict=True,
+    # Not strict: the result sits on the decision boundary of a 39-permutation
+    # test. p = 2/40 = 0.050 (fails) on Python 3.11/3.12 and locally, but
+    # 1/40 = 0.025 (passes) on the CI Python 3.10 build, where library versions
+    # shift the CV accuracy slightly. A strict marker would make CI flaky.
+    strict=False,
 )
 
 # v0.2.0 P2.4: the climate check now also holds out the test subjects (before,

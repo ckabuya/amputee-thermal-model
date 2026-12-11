@@ -29,6 +29,10 @@ in `docs/changes/metrics/release_v0.2.0/` (P2.5).
 - Added the author ORCID to `CITATION.cff` and a 12-month roadmap
   (`docs/roadmap.md`). The design-conversation transcript
   `Physics Inspired Model.docx` was removed from git; it is kept locally.
+- CI fixes: matplotlib is imported only by the plot functions (new `plot`
+  extra); import order corrected. The `cv_beats_permutation` xfail is no
+  longer strict, because the check is on its decision boundary: p = 0.050 on
+  Python 3.11/3.12 but 0.025 on the CI Python 3.10 build.
   ([details](docs/changes/v0.2.0_physics_revision.md#p25-reproducible-release-numbers-corrected-claims-and-citations-version-020))
 
 ### Changed

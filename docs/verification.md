@@ -208,7 +208,7 @@ Features are computed from simulated interface and liner thermistors (`SensorMod
 Liner-only features (D): CV 0.542, subject + climate holdout 0.336, liner holdout 0.467.
 
 ### 5.4 Validation checks
-- `cv_beats_permutation` (24 subjects, design fixed before the result was seen): CV 0.472 vs permutation 0.253, p = 0.050, which **fails**. It is a strict xfail.
+- `cv_beats_permutation` (24 subjects, design fixed before the result was seen): CV 0.472 vs permutation 0.253, p = 0.050, which **fails**. It is an xfail, not strict: the result is on the boundary of the 39-permutation test, and on the CI Python 3.10 build it reaches p = 0.025 (one permutation fewer at or above the CV accuracy).
 - `unseen_climate_shift` (healthy vs pre-ulcer, subject + climate holdout at 30 °C): 0.375 on 8 sessions, which **fails**. It is a strict xfail.
 
 CI allows both checks by name. This is a finding, not a defect: with realistic sensors, the hotspot signal (0.2–1.5 °C) is comparable to the sensor offset error on a channel difference (about 0.2 °C).
