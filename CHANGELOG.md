@@ -10,6 +10,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ### Added
 - Zenodo DOI for v0.2.0 (10.5281/zenodo.25097431; concept DOI 10.5281/zenodo.25097430): DOI badge in the README, `doi` and `identifiers` in `CITATION.cff`, `doi` in the BibTeX entry.
 - `CONTRIBUTING.md`: issue reporting, development setup, pre-PR checks, project rules, support and governance. JOSS submission moved to Q3 2027 in the roadmap (JOSS requires six months of public history).
+- `CITATION.cff`: author affiliation (University of Johannesburg and iYunivesithi Walter Sisulu), a citation message that suits Zenodo and GitHub, and plain-language keywords. Zenodo copies these into future release records.
 
 ## [0.2.0] - 2026-12-11 (physics revision)
 
