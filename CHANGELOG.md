@@ -118,9 +118,26 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - Lumped and resolved walking changes now agree within 0.03 °C. Only the first ~10 min after donning differ (up to 1.2 °C at 10 °C).
   - Klute walk rise 1.50 → 1.93 °C (measured 3.1). Calibration χ²/dof 4.06 → 3.26. The strict xfails remain: the rest of the gap is physics or data, not numerics.
   ([details](docs/changes/v0.2.0_physics_revision.md#p23-1-d-finite-volume-reference-and-the-lumping-error))
+- **Realistic sensors, overlapping priors and leakage-free holdouts** (P2.4).
+  - ML features now come from the skin-liner interface seen through a new `data.sensors.SensorModel`: per-session offset 0.15 °C, drift 0.1 °C/h, white noise 0.05 °C, 0.0625 °C quantisation, partial lesion overlap 0.5–1. `FeatureExtractor(signal="skin", sensor_model=SensorModel.ideal())` restores the previous features exactly.
+  - Lesion-free subjects get benign local-perfusion variation (`benign_loc_perfusion_sd=0.25`; 0 restores P1.2).
+  - Leakage fixes:
+    - `domain_shift_test` now holds out subjects as well as the climate (`exclude_test_subjects=False` for the old behaviour).
+    - `calibrate` uses subject-grouped folds.
+    - Every fit uses `make_pipeline`, so scaling is always inside the training set.
+  - Result (4 classes, 32 subjects):
+    - GroupKFold accuracy 0.73 → 0.54.
+    - Unseen climate and subjects 0.63 → 0.42.
+    - Chance is 0.25; p = 0.025 in every setting.
+
+    Noise-free healthy subjects had a 0.004 °C hotspot difference that real sensors cannot resolve.
+  - `cv_beats_permutation` (redesigned, p = 0.050) and `unseen_climate_shift` (now subject-held-out, 0.375) are strict expected failures. CI allows both by name.
+  - Report: `scripts/ml_holdout_report.py`.
+  - New: [limitations.md §6](docs/limitations.md) registers every open physics/data gap with candidate explanations and the measurements that would decide them.
+  ([details](docs/changes/v0.2.0_physics_revision.md#p24-realistic-sensors-overlapping-priors-and-leakage-free-holdouts))
 - **`cv_beats_permutation` check uses a permutation p-value** (p < 0.05)
-  instead of a fixed 0.4 accuracy margin. Currently borderline (p = 0.050) and
-  tracked as an expected failure.
+  instead of a fixed 0.4 accuracy margin. Redesigned in P2.4; it fails with
+  realistic sensors (p = 0.050) and is a strict expected failure.
 
 ### Fixed (P0.3, [details](docs/changes/v0.2.0_physics_revision.md#p03-code-defects))
 - Silent label corruption: `simulate_cohort` skipped failures and results were

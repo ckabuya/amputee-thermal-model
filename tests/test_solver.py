@@ -1300,11 +1300,13 @@ class TestPublishedProtocolsP05:
     @pytest.mark.xfail(
         strict=True,
         reason=(
-            "v0.2.0 P0.5/P1.3/P1.6: model gives about +1.5 °C (interface, donning start) "
+            "v0.2.0 P0.5/P1.3/P1.6/P2.3: model gives about +1.9 °C (interface, donning start) "
             "for Klute's 30-min walk, below the published 95 % CI (2.4-3.8 °C). P1.1 "
             "showed sweat in a sealed liner cannot close it; P1.6 showed the exercise "
             "rise of core temperature cannot either (+0.1 °C at 0.3 °C, +0.4 °C at "
-            "1 °C). Strict: remove this marker once it passes."
+            "1 °C); P2.3 removed the lumping error (+0.4 °C) and verified the rest is "
+            "not numerical. Candidate explanations: docs/limitations.md section 6 (G1). "
+            "Strict: remove this marker once it passes."
         ),
     )
     def test_klute_30min_walk_rise_within_published_ci(self):
@@ -1524,8 +1526,9 @@ class TestDoffingP14:
         reason=(
             "v0.2.0 P1.4: bare residual-limb skin surface after > 30 min seated at 23 °C "
             "was 27.7 ± 0.8 °C (Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070, "
-            "n = 8); the model gives 30.6 °C. Same direction as the Klute rest-end excess: "
-            "resting tissue too warm. Not tuned; calibration question for P2.1. Strict: "
+            "n = 8); the model gives about 30.8 °C. Same direction as the Klute rest-end "
+            "excess: resting tissue too warm. Not tuned; see docs/limitations.md section 6 "
+            "(G4). Strict: "
             "remove this marker once it passes."
         ),
     )

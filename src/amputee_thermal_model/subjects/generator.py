@@ -77,6 +77,12 @@ class SubjectGenerationConfig:
     # "v0.2" (default, physiological priors, P1.2) or "legacy" (v0.1.x priors)
     pathology_priors: str = "v0.2"
 
+    # v0.2.0 P2.4: benign regional variation of skin perfusion at the
+    # "localized" site of lesion-free subjects (healthy, diabetic_vascular).
+    # Sampled as N(1, sd) truncated to BENIGN_LOC_PERFUSION_BOUNDS, so healthy
+    # and early pre-ulcer priors overlap. 0 restores the P1.2 priors exactly.
+    benign_loc_perfusion_sd: float = 0.25
+
 
 # Condition-specific parameter priors (v0.2.0 P1.2): (mean, std), sampled from
 # a normal truncated to PARAM_BOUNDS. Sources and reasoning:
@@ -146,6 +152,9 @@ CONDITION_PARAMS = {
         "lateral_coupling_scale": (1.0, 0.0),
     },
 }
+
+# v0.2.0 P2.4: bounds for the benign local perfusion of lesion-free subjects.
+BENIGN_LOC_PERFUSION_BOUNDS = (0.5, 2.0)
 
 # Truncation bounds for v0.2 priors (min, max).
 PARAM_BOUNDS = {
@@ -351,6 +360,11 @@ class VirtualSubjectGenerator:
             else:
                 value = self._sample_truncated_normal(mean, std, lo, hi)
             setattr(params, name, value)
+        sd = self.config.benign_loc_perfusion_sd
+        if sd > 0 and cond["loc_perfusion_scale"] == (1.0, 0.0):
+            params.loc_perfusion_scale = self._sample_truncated_normal(
+                1.0, sd, *BENIGN_LOC_PERFUSION_BOUNDS
+            )
         params.lateral_model = "layer_cross_section"
 
         return params

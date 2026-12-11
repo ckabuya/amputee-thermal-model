@@ -13,6 +13,7 @@ from scipy.signal import savgol_filter
 
 from ..core.model import SimulationResult
 from ..subjects.generator import SubjectSpec
+from .sensors import SensorModel, observe, session_rng
 
 
 @dataclass
@@ -98,7 +99,16 @@ class RunFeatures:
 
 
 class FeatureExtractor:
-    """Extracts run-level features from simulation time-series."""
+    """Extracts run-level features from simulation time-series.
+
+    v0.2.0 P2.4: features are computed from *measured* channels. By default
+    these are the skin-liner interface temperatures (where a worn thermistor
+    sits) seen through ``SensorModel()`` (offset, drift, white noise,
+    quantisation, partial lesion overlap). Feature names keep their v0.1
+    ``skin_*`` / ``hotspot_*`` spelling but then refer to the interface
+    sensors. ``signal="skin", sensor_model=SensorModel.ideal()`` restores the
+    exact skin-node features used before P2.4.
+    """
 
     def __init__(
         self,
@@ -106,11 +116,19 @@ class FeatureExtractor:
         walk_end_min: float = 20.0,
         recovery_end_min: float = 35.0,
         smooth_window: int = 5,
+        signal: str = "interface",
+        sensor_model: SensorModel | None = None,
+        seed: int = 0,
     ):
+        if signal not in ("interface", "skin"):
+            raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
         self.walk_start_min = walk_start_min
         self.walk_end_min = walk_end_min
         self.recovery_end_min = recovery_end_min
         self.smooth_window = smooth_window
+        self.signal = signal
+        self.sensor_model = SensorModel() if sensor_model is None else sensor_model
+        self.seed = seed
 
     def _find_idx(self, time_min: np.ndarray, target_min: float) -> int:
         """Find index closest to target time."""
@@ -125,10 +143,12 @@ class FeatureExtractor:
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures:
         """Extract all features from a simulation result."""
         t = result.time_min
-        T_skin = result.T_skin_intact
-        T_skin_loc = result.T_skin_localized
-        T_liner = result.T_liner_intact
-        T_liner_loc = result.T_liner_localized
+        rng = session_rng(self.seed, spec.subject_id, spec.params.t_ambient, spec.params.rh)
+        ch = observe(result, self.sensor_model, rng, self.signal)
+        T_skin = ch["interface_intact"]
+        T_skin_loc = ch["interface_loc"]
+        T_liner = ch["liner_intact"]
+        T_liner_loc = ch["liner_loc"]
         T_muscle = result.T_muscle
         T_socket = result.T_socket
 

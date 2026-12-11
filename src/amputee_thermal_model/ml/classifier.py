@@ -97,6 +97,19 @@ def create_model(config: ModelConfig):
         raise ValueError(f"Unknown model type: {config.model_type}")
 
 
+def make_pipeline(config: ModelConfig):
+    """Model with its preprocessing, fitted as one unit (v0.2.0 P2.4).
+
+    Every fit (CV folds, permutations, full training, holdout tests) uses this,
+    so scaling is always learned from the training rows only, and a model
+    trained with ``train_full`` sees the same preprocessing as the one that was
+    cross-validated.
+    """
+    if config.scale_features:
+        return Pipeline([("scaler", StandardScaler()), ("model", create_model(config))])
+    return create_model(config)
+
+
 def prepare_data(
     features_df: pd.DataFrame,
     feature_cols: list[str],
@@ -124,16 +137,7 @@ def group_cross_validate(
     """Perform GroupKFold cross-validation."""
     cv = GroupKFold(n_splits=model_config.n_splits)
 
-    # Create pipeline with optional scaling
-    if model_config.scale_features:
-        pipeline = Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                ("model", create_model(model_config)),
-            ]
-        )
-    else:
-        pipeline = create_model(model_config)
+    pipeline = make_pipeline(model_config)
 
     # Get predictions for each fold
     y_pred = cross_val_predict(pipeline, X, y, groups=groups, cv=cv, n_jobs=-1)
@@ -228,7 +232,7 @@ def permutation_baseline(
     """
     y = np.asarray(y)
     cv = GroupKFold(n_splits=model_config.n_splits)
-    model = create_model(model_config)
+    model = make_pipeline(model_config)
     rng = np.random.default_rng(model_config.random_state)
 
     perm_accuracies = []
@@ -293,15 +297,15 @@ class HierarchicalClassifier:
         """Fit all stages on full data."""
         (X1, y1, g1), (X2a, y2a, g2a), (X2b, y2b, g2b) = self._prepare_stage_data(X, y, groups)
 
-        self.stage1_model = create_model(self.stage1_config)
+        self.stage1_model = make_pipeline(self.stage1_config)
         self.stage1_model.fit(X1, y1)
 
         if len(np.unique(y2a)) > 1:
-            self.stage2a_model = create_model(self.stage2a_config)
+            self.stage2a_model = make_pipeline(self.stage2a_config)
             self.stage2a_model.fit(X2a, y2a)
 
         if len(np.unique(y2b)) > 1:
-            self.stage2b_model = create_model(self.stage2b_config)
+            self.stage2b_model = make_pipeline(self.stage2b_config)
             self.stage2b_model.fit(X2b, y2b)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
@@ -480,7 +484,7 @@ class ThermalClassifier:
         self.feature_cols = feature_cols
 
         X, y, _ = prepare_data(features_df, feature_cols, target_col, group_col)
-        self.model = create_model(self.config)
+        self.model = make_pipeline(self.config)
         self.model.fit(X, y)
 
     def calibrate(
@@ -491,6 +495,10 @@ class ThermalClassifier:
         cv: int = 3,
     ):
         """Calibrate classifier probabilities using CalibratedClassifierCV.
+
+        v0.2.0 P2.4: the calibration folds are grouped by subject (GroupKFold),
+        so a subject's other sessions never train the model whose outputs that
+        subject calibrates. Plain ``cv=3`` used to leak subjects across folds.
 
         Args:
             features_df: DataFrame with features
@@ -504,10 +512,11 @@ class ThermalClassifier:
         if feature_cols is None:
             feature_cols = self.feature_cols
 
-        X, y, _ = prepare_data(features_df, feature_cols)
+        X, y, groups = prepare_data(features_df, feature_cols, self.target_col, self.group_col)
+        splits = list(GroupKFold(n_splits=cv).split(X, y, groups))
 
         self.calibrated_model = CalibratedClassifierCV(
-            self.model, method=method, cv=cv, ensemble=True
+            make_pipeline(self.config), method=method, cv=splits, ensemble=True
         )
         self.calibrated_model.fit(X, y)
 
@@ -555,7 +564,7 @@ class ThermalClassifier:
         X_cal, y_cal = X[cal_mask], y[cal_mask]
 
         # Train model
-        model = create_model(self.config)
+        model = make_pipeline(self.config)
         model.fit(X_train, y_train)
 
         # Get predicted probabilities on calibration set

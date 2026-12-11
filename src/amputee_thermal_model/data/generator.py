@@ -19,6 +19,7 @@ from .features import (
     FeatureExtractor,
     get_feature_set,
 )
+from .sensors import SensorModel
 
 
 @dataclass
@@ -36,6 +37,12 @@ class DatasetConfig:
     # Simulation
     t_eval_points: int = 200
     activity_profile: str = "rest_walk_rest"  # or "continuous_walk", "intermittent"
+
+    # Sensors (v0.2.0 P2.4): features from the skin-liner interface seen through
+    # a realistic sensor model. feature_signal="skin" with
+    # sensor_model=SensorModel.ideal() restores the features used before P2.4.
+    feature_signal: str = "interface"
+    sensor_model: SensorModel | None = None
 
     # Output
     output_dir: str = "./data"
@@ -62,7 +69,11 @@ class DatasetGenerator:
         self.config = config or DatasetConfig()
         self.subject_gen = VirtualSubjectGenerator(seed=seed)
         self.simulator = create_default_simulator(t_eval_points=self.config.t_eval_points)
-        self.feature_extractor = FeatureExtractor()
+        self.feature_extractor = FeatureExtractor(
+            signal=self.config.feature_signal,
+            sensor_model=self.config.sensor_model,
+            seed=0 if seed is None else seed,
+        )
 
     def _create_activity(self) -> Any:
         """Create activity profile from config."""

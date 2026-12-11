@@ -1,3 +1,4 @@
+import numpy as np
 """Tests for virtual subject generation."""
 
 import pytest
@@ -79,14 +80,42 @@ class TestConditionParams:
         assert params["loc_perfusion_scale"][0] > 1.5
 
     def test_sampled_values_respect_bounds(self):
-        from amputee_thermal_model.subjects.generator import PARAM_BOUNDS
+        from amputee_thermal_model.subjects.generator import (
+            BENIGN_LOC_PERFUSION_BOUNDS,
+            PARAM_BOUNDS,
+        )
 
         gen = VirtualSubjectGenerator(seed=3)
         for condition in CONDITION_PARAMS:
+            lesion_free = CONDITION_PARAMS[condition]["loc_perfusion_scale"] == (1.0, 0.0)
             for i in range(20):
                 p = gen.generate_subject(f"B{i}", condition).params
                 for name, (lo, hi) in PARAM_BOUNDS.items():
+                    if name == "loc_perfusion_scale" and lesion_free:
+                        lo, hi = BENIGN_LOC_PERFUSION_BOUNDS  # P2.4 benign variation
                     assert lo <= getattr(p, name) <= hi, (condition, name)
+
+    def test_benign_local_perfusion_overlaps_pre_ulcer(self):
+        """P2.4: lesion-free subjects vary locally; sd=0 restores P1.2 exactly."""
+        gen = VirtualSubjectGenerator(seed=5)
+        vals = [gen.generate_subject(f"H{i}", "healthy").params.loc_perfusion_scale for i in range(200)]
+        assert 0.9 < np.mean(vals) < 1.1
+        assert np.std(vals) > 0.15
+        assert max(vals) > 1.3  # overlaps the lower tail of pre-ulcer (3 ± 1, >= 1)
+
+        off = VirtualSubjectGenerator(
+            config=SubjectGenerationConfig(benign_loc_perfusion_sd=0.0), seed=5
+        )
+        assert all(
+            off.generate_subject(f"H{i}", "healthy").params.loc_perfusion_scale == 1.0
+            for i in range(20)
+        )
+        # pre-ulcer sampling is untouched by the benign setting
+        a = VirtualSubjectGenerator(seed=9).generate_subject("P", "pre_ulcer_hotspot").params
+        b = VirtualSubjectGenerator(
+            config=SubjectGenerationConfig(benign_loc_perfusion_sd=0.0), seed=9
+        ).generate_subject("P", "pre_ulcer_hotspot").params
+        assert a.loc_perfusion_scale == b.loc_perfusion_scale
 
     def test_legacy_priors_available(self):
         from amputee_thermal_model.subjects.generator import CONDITION_PARAMS_LEGACY

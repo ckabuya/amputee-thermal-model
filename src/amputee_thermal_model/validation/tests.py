@@ -29,9 +29,9 @@ from ..core.parameters import (
 from ..core.solver import compute_conductances, create_ode_system, simulate_subject
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
+from ..ml.evaluation import domain_shift_test
 from ..ml.classifier import (
     ModelConfig,
-    ThermalClassifier,
     group_cross_validate,
     permutation_baseline,
     prepare_data,
@@ -504,10 +504,18 @@ def check_feature_table_integrity() -> ValidationResult:
 
 
 def check_group_cv_beats_permutation() -> ValidationResult:
-    """Test that GroupKFold CV significantly beats permutation baseline."""
+    """Test that GroupKFold CV significantly beats permutation baseline.
+
+    v0.2.0 P2.4 redesign, fixed before the result was seen: features come from
+    the default sensor model (interface thermistors with offset, drift, noise,
+    quantisation and partial lesion overlap) and overlapping class priors.
+    The cohort grows from 3 to 6 subjects per class (24 subjects): with 12
+    subjects across 4 classes, a subject-level permutation test has almost no
+    power. The decision rule (p < 0.05, 39 permutations) is unchanged.
+    """
     # Generate dataset
     config = DatasetConfig(
-        n_per_condition=3,
+        n_per_condition=6,
         ambient_temps=[10, 20, 25],
         humidities=[0.5],
         conditions=["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"],
@@ -576,18 +584,14 @@ def check_unseen_climate_shift() -> ValidationResult:
 
     config = ModelConfig(model_type="rf", n_splits=3)
 
-    # Train on 10, 20, 25; test on 30
+    # v0.2.0 P2.4: subject + climate holdout. Train on 10, 20, 25 °C and test on
+    # 30 °C, with the test subjects also absent from training (before P2.4 the
+    # same subjects' other-climate sessions were in the training set).
+    shift = domain_shift_test(feat_df, feature_cols, shift_values=[30], model_config=config)
+    test_acc = float(shift["test_accuracy"].iloc[0])
     train_df = feat_df[feat_df["t_ambient_c"] != 30]
     test_df = feat_df[feat_df["t_ambient_c"] == 30]
-
     X_train, y_train, g_train = prepare_data(train_df, feature_cols)
-    X_test, y_test, _ = prepare_data(test_df, feature_cols)
-
-    clf = ThermalClassifier(config)
-    clf.train_full(train_df, feature_cols)
-    y_pred = clf.predict(test_df, feature_cols)
-
-    test_acc = np.mean(y_pred == y_test)
 
     # Also CV on training
     cv_res = group_cross_validate(X_train, y_train, g_train, config)

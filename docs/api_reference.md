@@ -327,7 +327,11 @@ class SubjectGenerationConfig:
     # ... other geometry distributions
     liner_weights: Dict[str, float] = {...}
     # ... thermal parameter distributions
+    pathology_priors: str = "v0.2"          # or "legacy"
+    benign_loc_perfusion_sd: float = 0.25   # v0.2.0 P2.4; 0 = P1.2 priors exactly
 ```
+
+`benign_loc_perfusion_sd` (v0.2.0 P2.4): lesion-free subjects (healthy, diabetic_vascular) get benign regional variation of local skin perfusion, N(1, sd), truncated to [0.5, 2.0] (`BENIGN_LOC_PERFUSION_BOUNDS`), so the healthy and early pre-ulcer priors overlap. Lesion classes are sampled exactly as in P1.2.
 
 ### `CONDITION_PARAMS`
 Condition-specific parameter distributions.
@@ -418,6 +422,8 @@ class DatasetConfig:
     output_dir: str = "./data"
     save_timeseries: bool = True
     save_features: bool = True
+    feature_signal: str = "interface"         # v0.2.0 P2.4; "skin" = before P2.4
+    sensor_model: SensorModel | None = None   # None = SensorModel() defaults
 ```
 
 ### `FeatureExtractor`
@@ -431,11 +437,37 @@ class FeatureExtractor:
         walk_end_min=20.0,
         recovery_end_min=35.0,
         smooth_window=5,
+        signal="interface",      # v0.2.0 P2.4: "interface" or "skin"
+        sensor_model=None,       # None = SensorModel(); SensorModel.ideal() = exact temperatures
+        seed=0,                  # sensor errors are drawn per session from (seed, subject, ambient, RH)
     ): ...
     
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures: ...
     def extract_batch(self, results, specs) -> pd.DataFrame: ...
 ```
+
+Since v0.2.0 P2.4, features are computed from measured channels. These are the skin-liner interface thermistors and the liner sensors, seen through the sensor model. The `skin_*` and `hotspot_*` feature names are kept but refer to the interface channels. `FeatureExtractor(signal="skin", sensor_model=SensorModel.ideal())` reproduces the features used before P2.4 exactly.
+
+### `SensorModel` (`data.sensors`, v0.2.0 P2.4)
+
+```python
+@dataclass(frozen=True)
+class SensorModel:
+    white_sd: float = 0.05          # °C per sample
+    offset_sd: float = 0.15         # °C per sensor and session
+    drift_sd_c_per_h: float = 0.1   # °C/h per sensor and session
+    resolution: float = 0.0625      # °C quantisation step
+    overlap_min: float = 0.5        # fraction of the lesion seen by the localized sensor
+    overlap_max: float = 1.0
+    @classmethod
+    def ideal(cls) -> SensorModel: ...
+
+def observe(result, model, rng=None, signal="interface") -> dict[str, np.ndarray]
+# channels: interface_intact, interface_loc, liner_intact, liner_loc
+def session_rng(seed, *keys) -> np.random.Generator   # independent of run order
+```
+
+The measured value is q(T + b + d·t_h + e), where b is the offset, d the drift, e the white noise and q the quantisation. The localized channels read o·T_loc + (1 − o)·T_intact, with the overlap o ~ U(overlap_min, overlap_max).
 
 ### Feature Sets
 
@@ -574,6 +606,7 @@ def domain_shift_test(
     shift_col="t_ambient_c",
     shift_values=None,
     model_config=None,
+    exclude_test_subjects=True,   # v0.2.0 P2.4: subject + regime holdout
 ) -> pd.DataFrame: ...
 
 def liner_generalization_test(
@@ -585,6 +618,17 @@ def liner_generalization_test(
 ) -> pd.DataFrame: ...
 
 def evaluate_predictions(y_true, y_pred, class_names=None) -> Dict: ...
+```
+
+`domain_shift_test` (v0.2.0 P2.4) holds out the regime **and** the test subjects by default. For each held-out value, subjects are split with GroupKFold. Each fold trains on the other subjects in the other regimes and tests on the fold's subjects in the held-out regime. `exclude_test_subjects=False` restores the regime-only holdout, in which the test subjects' other sessions are in the training set.
+
+Leakage rules (v0.2.0 P2.4):
+- Every fit goes through `ml.classifier.make_pipeline(config)`, so scaling is learned inside each training set.
+- `ThermalClassifier.train_full` uses the same pipeline as cross-validation.
+- `ThermalClassifier.calibrate` calibrates on subject-grouped folds.
+- Conformal scores use a subject split.
+
+```python
 def print_confusion_matrix(cm, class_names): ...
 ```
 

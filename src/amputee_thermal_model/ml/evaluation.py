@@ -57,9 +57,19 @@ def domain_shift_test(
     shift_col: str = "t_ambient_c",
     shift_values: list[float] | None = None,
     model_config: Any | None = None,
+    exclude_test_subjects: bool = True,
 ) -> pd.DataFrame:
     """
-    Test model generalization across domain shift (e.g., unseen ambient temperature).
+    Test generalization to an unseen regime (e.g. an unseen ambient temperature).
+
+    v0.2.0 P2.4: by default this is a **subject + regime holdout**. Every
+    subject is simulated in every climate, so holding out a climate alone still
+    trains on the test subjects' other sessions. For each held-out value, the
+    subjects are split with GroupKFold. Each fold trains on the *other*
+    subjects in the *other* regimes, and tests on the fold's subjects in the
+    held-out regime. Scaling and any other preprocessing are fitted inside
+    each training set (``make_pipeline``). ``exclude_test_subjects=False``
+    restores the regime-only holdout used before P2.4.
 
     Args:
         features_df: Feature DataFrame
@@ -69,11 +79,14 @@ def domain_shift_test(
         shift_col: Column to shift on (e.g., t_ambient_c)
         shift_values: Values to hold out as test (if None, use all unique values)
         model_config: ModelConfig for classifier
+        exclude_test_subjects: Also hold out the test subjects (default True)
 
     Returns:
         DataFrame with accuracy for each held-out value
     """
-    from .classifier import ModelConfig, ThermalClassifier, group_cross_validate, prepare_data
+    from sklearn.model_selection import GroupKFold
+
+    from .classifier import ModelConfig, group_cross_validate, make_pipeline, prepare_data
 
     if model_config is None:
         model_config = ModelConfig()
@@ -81,27 +94,47 @@ def domain_shift_test(
     if shift_values is None:
         shift_values = sorted(features_df[shift_col].unique())
 
+    df = features_df.dropna(subset=feature_cols + [target_col, group_col]).reset_index(drop=True)
     results = []
     for holdout_val in shift_values:
-        # Train on all except holdout
-        train_df = features_df[features_df[shift_col] != holdout_val]
-        test_df = features_df[features_df[shift_col] == holdout_val]
-
-        if len(train_df) == 0 or len(test_df) == 0:
+        in_regime = (df[shift_col] == holdout_val).to_numpy()
+        if not in_regime.any() or in_regime.all():
             continue
 
-        X_train, y_train, groups_train = prepare_data(train_df, feature_cols, target_col, group_col)
-        X_test, y_test, _ = prepare_data(test_df, feature_cols, target_col, group_col)
+        if exclude_test_subjects:
+            subjects = df.loc[in_regime, group_col].unique()
+            n_splits = min(model_config.n_splits, len(subjects))
+            folds = GroupKFold(n_splits=n_splits).split(subjects, groups=subjects)
+            y_true, y_pred = [], []
+            n_train = 0
+            for _, test_idx in folds:
+                test_subj = subjects[test_idx]
+                is_test_subj = df[group_col].isin(test_subj).to_numpy()
+                train = df[~in_regime & ~is_test_subj]
+                test = df[in_regime & is_test_subj]
+                model = make_pipeline(model_config)
+                model.fit(train[feature_cols].values, train[target_col].values)
+                y_pred.append(model.predict(test[feature_cols].values))
+                y_true.append(test[target_col].values)
+                n_train += len(train)
+            y_true = np.concatenate(y_true)
+            y_pred = np.concatenate(y_pred)
+            n_train = n_train // n_splits
+        else:
+            train = df[~in_regime]
+            test = df[in_regime]
+            model = make_pipeline(model_config)
+            model.fit(train[feature_cols].values, train[target_col].values)
+            y_true = test[target_col].values
+            y_pred = model.predict(test[feature_cols].values)
+            n_train = len(train)
 
-        # Train
-        clf = ThermalClassifier(model_config)
-        clf.train_full(train_df, feature_cols)
+        acc = float(np.mean(y_pred == y_true))
 
-        # Evaluate
-        y_pred = clf.predict(test_df, feature_cols)
-        acc = np.mean(y_pred == y_test)
-
-        # Also do GroupKFold on training data for internal CV
+        # Internal GroupKFold CV on all sessions outside the held-out regime
+        X_train, y_train, groups_train = prepare_data(
+            df[~in_regime], feature_cols, target_col, group_col
+        )
         cv_results = group_cross_validate(X_train, y_train, groups_train, model_config)
 
         results.append(
@@ -110,8 +143,9 @@ def domain_shift_test(
                 "test_accuracy": acc,
                 "train_cv_accuracy": cv_results.accuracy,
                 "train_cv_std": cv_results.accuracy_std,
-                "n_train": len(train_df),
-                "n_test": len(test_df),
+                "n_train": n_train,
+                "n_test": int(in_regime.sum()),
+                "test_subjects_excluded": exclude_test_subjects,
             }
         )
 
@@ -127,6 +161,9 @@ def liner_generalization_test(
 ) -> pd.DataFrame:
     """
     Test generalization across unseen liner types (hold-one-liner-out).
+
+    Each subject wears one liner, so holding out a liner also holds out its
+    subjects; there is no subject leakage.
     """
     from .classifier import ModelConfig, ThermalClassifier, group_cross_validate, prepare_data
 

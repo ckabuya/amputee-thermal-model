@@ -166,14 +166,32 @@ class TestFeatureTableIntegrity:
 # pathology priors) changes the class signal substantially, and the ML checks
 # are redesigned in P2.4. The check is not tuned until it passes; it is
 # tracked as an expected failure. See docs/changes/v0.2.0_physics_revision.md.
-# Pending until P2.4. Borderline after P0.2 (p = 0.050), unchanged after P0.5.
-# Passes since P1.2 (p = 0.025, the minimum with 39 permutations), but partly
-# because healthy subjects now have an exactly zero hotspot difference with
-# noise-free simulated sensors. P2.4 adds sensor noise and overlapping priors
-# and redesigns this check; only then can the marker be removed on merit.
+# History: borderline after P0.2 (p = 0.050); passed from P1.2 (p = 0.025) only
+# because healthy subjects had an exactly zero hotspot difference with
+# noise-free sensors. P2.4 redesigned the check (interface thermistors with
+# offset, drift, noise, quantisation and partial lesion overlap; overlapping
+# priors; 24 subjects, fixed before the result was seen): p = 0.050, which
+# fails. With realistic sensors, the hotspot signal (0.2-1.5 °C) is comparable
+# to the sensor offset error of a channel difference (~0.2 °C). This is a
+# finding, not a defect; strict, so a change in either direction is noticed.
 CV_CHECK_XFAIL = pytest.mark.xfail(
-    reason="Pending P2.4 (sensor noise, overlapping priors); currently passes on noise-free data",
-    strict=False,
+    reason=(
+        "v0.2.0 P2.4: with realistic sensors, 4-class subject-wise CV is not "
+        "significantly above the permutation baseline (p = 0.050); see "
+        "docs/changes/v0.2.0_physics_revision.md#p24"
+    ),
+    strict=True,
+)
+
+# v0.2.0 P2.4: the climate check now also holds out the test subjects (before,
+# their other-climate sessions were in training). Healthy vs pre-ulcer at an
+# unseen 30 °C then falls to chance with realistic sensors. Strict.
+CLIMATE_CHECK_XFAIL = pytest.mark.xfail(
+    reason=(
+        "v0.2.0 P2.4: subject + climate holdout with realistic sensors is at "
+        "chance (0.375 on 8 test sessions); see docs/changes/v0.2.0_physics_revision.md#p24"
+    ),
+    strict=True,
 )
 
 
@@ -198,6 +216,7 @@ class TestGroupCVBeatsPermutation:
 class TestUnseenClimateShift:
     """Tests for unseen climate shift validation."""
 
+    @CLIMATE_CHECK_XFAIL
     def test_unseen_climate_shift_passes(self):
         result = check_unseen_climate_shift()
         assert isinstance(result, ValidationResult)
@@ -223,7 +242,7 @@ class TestNoNaNInfInTimeseries:
 
 
 # Checks tracked as expected failures during the v0.2.0 revision (see above).
-KNOWN_PENDING_CHECKS = {"cv_beats_permutation"}
+KNOWN_PENDING_CHECKS = {"cv_beats_permutation", "unseen_climate_shift"}
 
 
 class TestRunAllValidations:

@@ -1,0 +1,294 @@
+{
+  "settings": {
+    "n_per_condition": 8,
+    "ambients": [
+      10.0,
+      20.0,
+      25.0,
+      30.0
+    ],
+    "humidities": [
+      0.35,
+      0.6,
+      0.85
+    ],
+    "permutations": 39,
+    "seed": 42,
+    "sensor_model": {
+      "white_sd": 0.05,
+      "offset_sd": 0.15,
+      "drift_sd_c_per_h": 0.1,
+      "resolution": 0.0625,
+      "overlap_min": 0.5,
+      "overlap_max": 1.0
+    },
+    "model": "random forest, 200 trees, GroupKFold(6)"
+  },
+  "results": {
+    "A_legacy": {
+      "healthy_mean_hotspot_sd_c": 0.003813251473567172,
+      "healthy_mean_hotspot_abs_mean_c": 0.0032908106775340813,
+      "sensor_only": {
+        "group_cv_accuracy": 0.7265625,
+        "group_cv_std": 0.1375771388559977,
+        "macro_f1": 0.7251484148035872,
+        "per_class_recall": {
+          "diabetic_vascular": 0.75,
+          "healthy": 0.78125,
+          "pre_ulcer_hotspot": 0.59375,
+          "ulcer_wound": 0.78125
+        },
+        "permutation_mean": 0.22943376068376067,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.5625,
+          "20.0": 0.6875,
+          "25.0": 0.65625,
+          "30.0": 0.625
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.6875,
+          "20.0": 0.84375,
+          "25.0": 0.8333333333333334,
+          "30.0": 0.6770833333333334
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.5,
+          "polyurethane_gel": 0.5,
+          "silicone_standard": 0.47058823529411764,
+          "tpe_cushion": 0.2857142857142857
+        }
+      },
+      "liner_only": {
+        "group_cv_accuracy": 0.8697916666666666,
+        "group_cv_std": 0.11902380714238084,
+        "macro_f1": 0.8688033716839053,
+        "per_class_recall": {
+          "diabetic_vascular": 0.71875,
+          "healthy": 0.7708333333333334,
+          "pre_ulcer_hotspot": 0.9895833333333334,
+          "ulcer_wound": 1.0
+        },
+        "permutation_mean": 0.21794871794871795,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.625,
+          "20.0": 0.59375,
+          "25.0": 0.59375,
+          "30.0": 0.65625
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.65625,
+          "20.0": 0.71875,
+          "25.0": 0.6875,
+          "30.0": 0.75
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 1.0,
+          "polyurethane_gel": 0.8194444444444444,
+          "silicone_standard": 0.6764705882352942,
+          "tpe_cushion": 0.8214285714285714
+        }
+      }
+    },
+    "B_interface": {
+      "healthy_mean_hotspot_sd_c": 0.01846317284541607,
+      "healthy_mean_hotspot_abs_mean_c": 0.015477204095469606,
+      "sensor_only": {
+        "group_cv_accuracy": 0.7369791666666666,
+        "group_cv_std": 0.1659533345831269,
+        "macro_f1": 0.7365733706517392,
+        "per_class_recall": {
+          "diabetic_vascular": 0.71875,
+          "healthy": 0.8125,
+          "pre_ulcer_hotspot": 0.65625,
+          "ulcer_wound": 0.7604166666666666
+        },
+        "permutation_mean": 0.23971688034188032,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.4375,
+          "20.0": 0.625,
+          "25.0": 0.75,
+          "30.0": 0.6875
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.5416666666666666,
+          "20.0": 0.78125,
+          "25.0": 0.8333333333333334,
+          "30.0": 0.75
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.5,
+          "polyurethane_gel": 0.4444444444444444,
+          "silicone_standard": 0.37745098039215685,
+          "tpe_cushion": 0.39285714285714285
+        }
+      },
+      "liner_only": {
+        "group_cv_accuracy": 0.8697916666666666,
+        "group_cv_std": 0.11902380714238084,
+        "macro_f1": 0.8688033716839053,
+        "per_class_recall": {
+          "diabetic_vascular": 0.71875,
+          "healthy": 0.7708333333333334,
+          "pre_ulcer_hotspot": 0.9895833333333334,
+          "ulcer_wound": 1.0
+        },
+        "permutation_mean": 0.21794871794871795,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.625,
+          "20.0": 0.59375,
+          "25.0": 0.59375,
+          "30.0": 0.65625
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.65625,
+          "20.0": 0.71875,
+          "25.0": 0.6875,
+          "30.0": 0.75
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 1.0,
+          "polyurethane_gel": 0.8194444444444444,
+          "silicone_standard": 0.6764705882352942,
+          "tpe_cushion": 0.8214285714285714
+        }
+      }
+    },
+    "C_sensors": {
+      "healthy_mean_hotspot_sd_c": 0.1967810585177039,
+      "healthy_mean_hotspot_abs_mean_c": 0.15673502604166667,
+      "sensor_only": {
+        "group_cv_accuracy": 0.5703125,
+        "group_cv_std": 0.07071067811865475,
+        "macro_f1": 0.5700427022653678,
+        "per_class_recall": {
+          "diabetic_vascular": 0.6875,
+          "healthy": 0.5520833333333334,
+          "pre_ulcer_hotspot": 0.53125,
+          "ulcer_wound": 0.5104166666666666
+        },
+        "permutation_mean": 0.23390758547008547,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.3333333333333333,
+          "20.0": 0.4583333333333333,
+          "25.0": 0.53125,
+          "30.0": 0.4375
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.46875,
+          "20.0": 0.5729166666666666,
+          "25.0": 0.65625,
+          "30.0": 0.53125
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.20833333333333334,
+          "polyurethane_gel": 0.5,
+          "silicone_standard": 0.38235294117647056,
+          "tpe_cushion": 0.3333333333333333
+        }
+      },
+      "liner_only": {
+        "group_cv_accuracy": 0.6119791666666666,
+        "group_cv_std": 0.07675696954097301,
+        "macro_f1": 0.6156702508312378,
+        "per_class_recall": {
+          "diabetic_vascular": 0.6458333333333334,
+          "healthy": 0.59375,
+          "pre_ulcer_hotspot": 0.5208333333333334,
+          "ulcer_wound": 0.6875
+        },
+        "permutation_mean": 0.2257612179487179,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.3854166666666667,
+          "20.0": 0.28125,
+          "25.0": 0.4166666666666667,
+          "30.0": 0.2708333333333333
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.4166666666666667,
+          "20.0": 0.2916666666666667,
+          "25.0": 0.4270833333333333,
+          "30.0": 0.2708333333333333
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.4166666666666667,
+          "polyurethane_gel": 0.6388888888888888,
+          "silicone_standard": 0.39705882352941174,
+          "tpe_cushion": 0.4523809523809524
+        }
+      }
+    },
+    "D_overlap": {
+      "healthy_mean_hotspot_sd_c": 0.20715257885562297,
+      "healthy_mean_hotspot_abs_mean_c": 0.16545572916666665,
+      "sensor_only": {
+        "group_cv_accuracy": 0.5390625,
+        "group_cv_std": 0.07267928732853922,
+        "macro_f1": 0.5327301105027897,
+        "per_class_recall": {
+          "diabetic_vascular": 0.71875,
+          "healthy": 0.4479166666666667,
+          "pre_ulcer_hotspot": 0.40625,
+          "ulcer_wound": 0.5833333333333334
+        },
+        "permutation_mean": 0.2335737179487179,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.4270833333333333,
+          "20.0": 0.4479166666666667,
+          "25.0": 0.4270833333333333,
+          "30.0": 0.3958333333333333
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.5729166666666666,
+          "20.0": 0.6145833333333334,
+          "25.0": 0.5104166666666666,
+          "30.0": 0.375
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.5555555555555556,
+          "polyurethane_gel": 0.37962962962962965,
+          "silicone_standard": 0.5192307692307693,
+          "tpe_cushion": 0.5119047619047619
+        }
+      },
+      "liner_only": {
+        "group_cv_accuracy": 0.5416666666666666,
+        "group_cv_std": 0.1124504539578924,
+        "macro_f1": 0.5426535441073587,
+        "per_class_recall": {
+          "diabetic_vascular": 0.5729166666666666,
+          "healthy": 0.5104166666666666,
+          "pre_ulcer_hotspot": 0.4479166666666667,
+          "ulcer_wound": 0.6354166666666666
+        },
+        "permutation_mean": 0.23744658119658119,
+        "permutation_p": 0.025,
+        "climate_holdout_subject_and_climate": {
+          "10.0": 0.4375,
+          "20.0": 0.3958333333333333,
+          "25.0": 0.2916666666666667,
+          "30.0": 0.21875
+        },
+        "climate_holdout_climate_only_legacy": {
+          "10.0": 0.4791666666666667,
+          "20.0": 0.46875,
+          "25.0": 0.3854166666666667,
+          "30.0": 0.25
+        },
+        "liner_holdout": {
+          "pelite_foam_fabric": 0.25,
+          "polyurethane_gel": 0.5740740740740741,
+          "silicone_standard": 0.6025641025641025,
+          "tpe_cushion": 0.44047619047619047
+        }
+      }
+    }
+  },
+  "runtime_s": 827.4555335044861
+}
