@@ -145,7 +145,7 @@ verified reference.
 | `vasomotor_t_ref_c`: Skin temperature at which the vasomotor multiplier is 1 (H2.2a) | T_ref | 34 | °C | fixed | – | A | 33–35 | to source; Thermoneutral mean-skin set point of Stolwijk-family models (about 34.1 °C). Pre-registered range 33-35 °C |
 | `vasomotor_min`: Lower limit of the skin vasomotor multiplier (H2.2a) | v_min | 0.1 | - | fixed | – | A | – | to source; Assumed |
 | `vasomotor_max`: Upper limit of the skin vasomotor multiplier (H2.2a) | v_max | 5 | - | fixed | – | A | – | to source; Assumed |
-| `interface_friction_w_m2`: Liner-socket friction heat at full activity per skin area (hypothesis 2.4; 0 = off) | q_f | 0 | W/m² | scenario | – | S | 2–55 | doi:10.1007/s11517-017-1758-z; Shear x slip under load x gait frequency: 0.4-7.7 kPa (instrumented gel-liner socket, 2019), 5-7 mm under load (Darter, Tucker via Cagle 2018), 0.9 Hz assumed. Sanders et al. 1992 stance-peak shear 5-41 kPa (pre-gel-liner sockets) |
+| `interface_friction_w_m2`: Liner-socket friction heat at full activity per skin area (hypothesis 2.4; 0 = off) | q_f | 0 | W/m² | scenario | – | S | 2–55 | doi:10.1007/s11517-017-1758-z; Shear x slip under load x gait frequency: 0.4-7.7 kPa (instrumented gel-liner socket, 2019), 5-7 mm bone-socket displacement under static load (Darter et al. 2016, Tucker et al. 2012; upper bound on liner-socket slip), 0.9 Hz assumed. Sanders et al. 1992 stance-peak shear 5-41 kPa (pre-gel-liner sockets) |
 
 ## Surface exchange
 
