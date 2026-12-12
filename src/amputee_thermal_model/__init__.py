@@ -1,7 +1,7 @@
 """
 Amputee Thermal Model
 
-Physics-inspired lumped-parameter thermal model of transtibial residual limbs
+Physics-based lumped-parameter thermal model of transtibial residual limbs
 in prosthetic sockets.
 
 Main modules:

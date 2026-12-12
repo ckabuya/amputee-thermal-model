@@ -7,6 +7,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Changed
+- Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
+
 ### Added
 - Zenodo DOI for v0.3.0 (10.5281/zenodo.25129903) in `CITATION.cff` (`doi` and `identifiers`), the README BibTeX entry, the formulation document and the roadmap.
 

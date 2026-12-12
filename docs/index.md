@@ -2,7 +2,7 @@
 
 ## Overview
 
-This package implements a physics-inspired lumped-parameter thermal model of transtibial (below-knee) residual limbs inside prosthetic sockets. The model simulates heat transfer through concentric cylindrical layers representing muscle, skin, liner, and socket, with metabolic heat generation, blood perfusion, convective/radiative ambient exchange, and humidity-attenuated evaporative cooling.
+This package implements a physics-based lumped-parameter thermal model of transtibial (below-knee) residual limbs inside prosthetic sockets. The model simulates heat transfer through concentric cylindrical layers representing muscle, skin, liner, and socket, with metabolic heat generation, blood perfusion, convective/radiative ambient exchange, and humidity-attenuated evaporative cooling.
 
 ## Table of Contents
 
@@ -209,12 +209,16 @@ If you use this model in your research, please cite:
 
 ```bibtex
 @software{amputee_thermal_model,
-  title = {Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation},
-  author = {Chrispin Kabuya},
-  year = {2026},
-  url = {https://github.com/ckabuya/amputee-thermal-model}
+  title   = {Amputee Thermal Model: Physics-Based Residual Limb Temperature Simulation},
+  author  = {Chrispin Kabuya},
+  version = {0.3.0},
+  year    = {2026},
+  doi     = {10.5281/zenodo.25129903},
+  url     = {https://github.com/ckabuya/amputee-thermal-model}
 }
 ```
+
+To cite all versions, use the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430).
 
 ## License
 
