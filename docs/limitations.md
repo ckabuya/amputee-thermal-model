@@ -176,6 +176,7 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
   - Subjects sat in shorts in a 10 °C chamber for 35 min. A progressive reflex vasoconstriction would lower residual-limb perfusion as the session goes on, and the cooling would show most after the walk, when exercise hyperemia fades.
   - The sensitivity analysis supports the lever: the 10 °C recovery change is controlled mostly by resting perfusion (Sobol S_T 0.77). A constant perfusion cannot reproduce it; the hypothesis is a perfusion that falls over time in the cold.
   - Predicted signature: cooling during the final rest at 10 °C but not at 25 °C (measured: −1.54 and −1.84 °C at 10 °C; +1.01 and −0.05 °C at 25 °C), and a downward drift already in the first rest at 10 °C. The first-rest data are mixed: −0.19 °C for S1 but +0.15 °C for S2, so the hypothesis is not yet supported by them.
+  - Trajectory comparison (roadmap 1.5, [verification.md](verification.md) §3.1a): the model is flat in the final rest (−0.003 °C/min) in all four sessions, while the measured skin cools at 0.11 and 0.17 °C/min at 10 °C and warms (+0.057) or stays flat (−0.006) at 25 °C. The gap is therefore a missing recovery process, not a level offset.
   - *Evidence:* skin blood flow (laser Doppler) or skin–core temperature gradient during a cold session; a temperature-dependent perfusion option tested against all studies (roadmap Phase 2), not fitted to this gap alone.
 
 ### G4: Ghoseiri bare limb
