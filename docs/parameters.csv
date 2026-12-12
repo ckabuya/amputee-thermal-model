@@ -1,0 +1,78 @@
+id,group,symbol,description,unit,default,code,role,evidence,pop_mean,pop_sd,pop_min,pop_max,pop_code,cal_low,cal_high,sens_low,sens_high,factor,lit_value,lit_low,lit_high,source,note
+length,geometry,L,Segment length,m,0.14,GEO.length,population,A,0.14,0.015,0.1,0.2,length,,,,,,,,,to source,Residual-limb anthropometry not yet sourced
+r_muscle_out,geometry,R_m,Muscle core radius,m,0.04,GEO.r_muscle_out,population,A,0.04,0.003,0.03,0.055,r_muscle_out,,,,,,,,,to source,Residual-limb anthropometry not yet sourced
+skin_thickness,geometry,t_s,Skin + subcutaneous layer thickness,m,0.005,GEO.skin_thickness,population,A,0.005,0.001,0.003,0.008,skin_thickness,,,,,,,,,to source,Combined dermis and subcutaneous fat; split not sourced
+socket_thickness,geometry,t_k,Socket wall thickness,m,0.004,GEO.socket_thickness,population,A,0.004,0.001,0.002,0.007,socket_thickness,,,,,,,,,to source,
+distal_taper_ratio,geometry,lambda,Distal/proximal radius ratio,-,1.0,GEO.distal_taper_ratio,fixed,A,,,,,,,,,,,,,,,Cylinder
+muscle_k,materials,k_m,Muscle conductivity,W/(m K),0.5,P.MATERIAL_PROPERTIES['muscle'].k,fixed,S,,,,,,,,,,,0.495,0.4225,0.56,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",
+muscle_rho,materials,rho_m,Muscle density,kg/m3,1060.0,P.MATERIAL_PROPERTIES['muscle'].rho,fixed,S,,,,,,,,,,,1090.4,1041,1178,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",
+muscle_cp,materials,c_m,Muscle specific heat,J/(kg K),3600.0,P.MATERIAL_PROPERTIES['muscle'].cp,fixed,S,,,,,,,,,,,3421.2,2624,3799,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",
+skin_k,materials,k_s,Skin conductivity,W/(m K),0.42,P.MATERIAL_PROPERTIES['skin'].k,fixed,S,,,,,,,,,,,0.372,0.322,0.498,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0","Within dermis range; subcutaneous fat is 0.211 (0.18-0.24), and the model layer includes fat. Lowering k_s to 0.24 cools the Ghoseiri bare limb by only 0.4 °C (exploratory, 2026-12-12)"
+skin_rho,materials,rho_s,Skin density,kg/m3,1100.0,P.MATERIAL_PROPERTIES['skin'].rho,fixed,S,,,,,,,,,,,1109,1100,1125,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Fat 911 (812-961)
+skin_cp,materials,c_s,Skin specific heat,J/(kg K),3500.0,P.MATERIAL_PROPERTIES['skin'].cp,fixed,S,,,,,,,,,,,3390.5,3150,3662,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Fat 2348 (1806-2973)
+blood_rho,materials,rho_b,Blood density,kg/m3,1050.0,P.MATERIAL_PROPERTIES['blood'].rho,fixed,S,,,,,,,,,,,1049.75,1025,1060,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",
+blood_cp,materials,c_b,Blood specific heat,J/(kg K),3600.0,P.MATERIAL_PROPERTIES['blood'].cp,fixed,S,,,,,,,,,,,3617,3300,3900,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",
+socket_k,materials,k_k,Socket conductivity,W/(m K),0.15,P.MATERIAL_PROPERTIES['socket'].k,fixed,S,,,,,,,,,,,,0.148,0.15,"Klute et al. 2007, doi:10.1080/03093640601042554",
+socket_rho,materials,rho_k,Socket density,kg/m3,1500.0,P.MATERIAL_PROPERTIES['socket'].rho,fixed,A,,,,,,,,,,,,,,to source,
+socket_cp,materials,c_k,Socket specific heat,J/(kg K),1200.0,P.MATERIAL_PROPERTIES['socket'].cp,fixed,A,,,,,,,,,,,,,,to source,
+liner_silicone_standard_k,liners,k_l,Liner conductivity (silicone_standard),W/(m K),0.16,P.LINER_LIBRARY['silicone_standard'].k,fixed; sensitivity,S,,,,,,,,,,,,0.085,0.266,"Klute et al. 2007, doi:10.1080/03093640601042554",Sensitivity scales every liner k by liner_k_scale
+liner_silicone_standard_rho,liners,rho_l,Liner density (silicone_standard),kg/m3,1120.0,P.LINER_LIBRARY['silicone_standard'].rho,fixed,A,,,,,,,,,,,,,,to source,
+liner_silicone_standard_cp,liners,c_l,Liner specific heat (silicone_standard),J/(kg K),1350.0,P.LINER_LIBRARY['silicone_standard'].cp,fixed,A,,,,,,,,,,,,,,to source,
+liner_silicone_standard_thickness,liners,t_l,Liner thickness (silicone_standard),m,0.006,P.LINER_LIBRARY['silicone_standard'].thickness_m,fixed,A,,,,,,,,,,,,,,to source,
+liner_silicone_standard_escape,liners,phi_l,Vapour escape factor (silicone_standard),-,0.002,P.LINER_LIBRARY['silicone_standard'].moisture_escape_factor,fixed,A,,,,,,,,,,,,,,to source,Order of magnitude
+liner_polyurethane_gel_k,liners,k_l,Liner conductivity (polyurethane_gel),W/(m K),0.14,P.LINER_LIBRARY['polyurethane_gel'].k,fixed; sensitivity,S,,,,,,,,,,,,0.085,0.266,"Klute et al. 2007, doi:10.1080/03093640601042554",Sensitivity scales every liner k by liner_k_scale
+liner_polyurethane_gel_rho,liners,rho_l,Liner density (polyurethane_gel),kg/m3,1080.0,P.LINER_LIBRARY['polyurethane_gel'].rho,fixed,A,,,,,,,,,,,,,,to source,
+liner_polyurethane_gel_cp,liners,c_l,Liner specific heat (polyurethane_gel),J/(kg K),1450.0,P.LINER_LIBRARY['polyurethane_gel'].cp,fixed,A,,,,,,,,,,,,,,to source,
+liner_polyurethane_gel_thickness,liners,t_l,Liner thickness (polyurethane_gel),m,0.007,P.LINER_LIBRARY['polyurethane_gel'].thickness_m,fixed,A,,,,,,,,,,,,,,to source,
+liner_polyurethane_gel_escape,liners,phi_l,Vapour escape factor (polyurethane_gel),-,0.002,P.LINER_LIBRARY['polyurethane_gel'].moisture_escape_factor,fixed,A,,,,,,,,,,,,,,to source,Order of magnitude
+liner_tpe_cushion_k,liners,k_l,Liner conductivity (tpe_cushion),W/(m K),0.18,P.LINER_LIBRARY['tpe_cushion'].k,fixed; sensitivity,S,,,,,,,,,,,,0.085,0.266,"Klute et al. 2007, doi:10.1080/03093640601042554",Sensitivity scales every liner k by liner_k_scale
+liner_tpe_cushion_rho,liners,rho_l,Liner density (tpe_cushion),kg/m3,960.0,P.LINER_LIBRARY['tpe_cushion'].rho,fixed,A,,,,,,,,,,,,,,to source,
+liner_tpe_cushion_cp,liners,c_l,Liner specific heat (tpe_cushion),J/(kg K),1600.0,P.LINER_LIBRARY['tpe_cushion'].cp,fixed,A,,,,,,,,,,,,,,to source,
+liner_tpe_cushion_thickness,liners,t_l,Liner thickness (tpe_cushion),m,0.008,P.LINER_LIBRARY['tpe_cushion'].thickness_m,fixed,A,,,,,,,,,,,,,,to source,
+liner_tpe_cushion_escape,liners,phi_l,Vapour escape factor (tpe_cushion),-,0.001,P.LINER_LIBRARY['tpe_cushion'].moisture_escape_factor,fixed,A,,,,,,,,,,,,,,to source,Order of magnitude
+liner_pelite_foam_fabric_k,liners,k_l,Liner conductivity (pelite_foam_fabric),W/(m K),0.085,P.LINER_LIBRARY['pelite_foam_fabric'].k,fixed; sensitivity,S,,,,,,,,,,,,0.085,0.266,"Klute et al. 2007, doi:10.1080/03093640601042554",Sensitivity scales every liner k by liner_k_scale
+liner_pelite_foam_fabric_rho,liners,rho_l,Liner density (pelite_foam_fabric),kg/m3,350.0,P.LINER_LIBRARY['pelite_foam_fabric'].rho,fixed,A,,,,,,,,,,,,,,to source,
+liner_pelite_foam_fabric_cp,liners,c_l,Liner specific heat (pelite_foam_fabric),J/(kg K),1300.0,P.LINER_LIBRARY['pelite_foam_fabric'].cp,fixed,A,,,,,,,,,,,,,,to source,
+liner_pelite_foam_fabric_thickness,liners,t_l,Liner thickness (pelite_foam_fabric),m,0.009,P.LINER_LIBRARY['pelite_foam_fabric'].thickness_m,fixed,A,,,,,,,,,,,,,,to source,
+liner_pelite_foam_fabric_escape,liners,phi_l,Vapour escape factor (pelite_foam_fabric),-,0.05,P.LINER_LIBRARY['pelite_foam_fabric'].moisture_escape_factor,fixed,A,,,,,,,,,,,,,,to source,Order of magnitude
+liner_seal_factor,liners,phi_l,Vapour escape factor used by a single simulation,-,0.002,TP.liner_seal_factor,fixed,A,,,,,,,,,,,,,,to source,The subject generators replace it with the escape factor of the liner used
+liner_k_scale,liners,-,Multiplier on all liner conductivities,-,1.0,1.0,sensitivity,A,,,,,,,,0.6,1.5,liner_k_scale,,,,,Sensitivity-analysis factor only; not a model parameter
+interface_gap_resistance,liners,R''_fit,Liner-socket contact resistance,m2 K/W,0.0,TP.interface_gap_resistance,sensitivity,A,,,,,,,,0.0,0.01,interface_gap_resistance,,,,to source,
+q_basal_muscle_vol,physiology,q_m^0,Basal muscle metabolic heat,W/m3,700.0,TP.q_basal_muscle_vol,population; sensitivity,S,700.0,100.0,,,q_basal_muscle_vol,,,350.0,1400.0,q_basal_muscle_vol,988,499,2535,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Converted from W/kg with muscle density 1090.4 kg/m3; default is below the mean
+q_walk_muscle_vol,physiology,q_m^w,Walking increment of muscle heat,W/m3,2800.0,TP.q_walk_muscle_vol,population; calibration bound; sensitivity,A,2800.0,400.0,,,q_walk_muscle_vol,1000.0,8000.0,1000.0,8000.0,q_walk_muscle_vol,,,,to source,
+q_basal_skin_vol,physiology,q_s^0,Basal skin-layer metabolic heat,W/m3,360.0,TP.q_basal_skin_vol,population,A,360.0,50.0,,,q_basal_skin_vol,,,,,,1827,842,2999,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Below the skin (dermis) range; inside the fat range 461 (280-892). Consistent only with a layer dominated by subcutaneous fat
+perfusion_muscle,physiology,omega_m,Resting muscle perfusion,1/s,0.0005,TP.perfusion_muscle,population,S,0.0005,0.0001,,,perfusion_muscle,,,,,,0.000668,0.000337,0.00171,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Converted from ml/min/kg with muscle density 1090.4 kg/m3
+perfusion_skin,physiology,omega_s,Resting skin-layer perfusion,1/s,0.0004,TP.perfusion_skin,population,A,0.0004,0.0001,,,perfusion_skin,,,,,,0.00197,0.000906,0.00323,"IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0",Below the skin (dermis) range; inside the fat range 4.97e-4 (3.01e-4 to 9.60e-4)
+perfusion_scale,physiology,sigma_p,Whole-limb perfusion scale,-,1.0,TP.perfusion_scale,population (by condition); calibrated; sensitivity,C,,,,,,0.3,2.0,0.3,2.0,perfusion_scale,,,,Reduced resting flow in diabetes: doi:10.1089/dia.2008.0009,Population bounds 0.1-2.0 (condition priors)
+t_core,physiology,T_c,Core temperature,degC,37.0,TP.t_core,fixed,A,,,,,,,,,,,,,,to source,
+t_arterial,physiology,T_a^0,Limb arterial temperature at rest,degC,35.0,TP.t_arterial,sensitivity,A,,,,,,,,34.0,36.5,t_arterial,,,,to source,
+hyperemia_factor,physiology,H,Muscle flow multiplier at full activity,-,4.0,TP.hyperemia_factor,calibrated; sensitivity,S,,,,,,1.0,8.0,1.0,8.0,hyperemia_factor,8,,,doi:10.1113/jphysiol.2006.127423,About 8-fold in light knee extension (intact leg); half assumed for slow walking
+hyperemia_tau_s,physiology,tau_h,Hyperemia time constant,s,20.0,TP.hyperemia_tau_s,sensitivity,S,,,,,,,,10.0,60.0,hyperemia_tau_s,,17.3,27.6,doi:10.1152/jappl.1998.85.5.1622,"Femoral flow response, upright 17.3 s, supine 27.6 s"
+arterial_flow_exponent,physiology,n,Flow exponent of arterial temperature,-,1.0,TP.arterial_flow_exponent,calibration bound; sensitivity,A,,,,,,0.0,2.0,0.0,2.0,arterial_flow_exponent,,,,,Low-NTU counter-current limit
+core_rise_walk_c,physiology,DeltaT_w,Core temperature rise while walking,K,0.3,TP.core_rise_walk_c,calibrated (one fit); sensitivity,A,,,,,,0.0,1.0,0.0,1.0,core_rise_walk_c,,,,Mechanism: doi:10.1113/ep085383,Value not sourced
+core_tau_s,physiology,tau_c,Core rise time constant,s,900.0,TP.core_tau_s,sensitivity,A,,,,,,,,300.0,1800.0,core_tau_s,,,,to source,
+h_base,surface,h_0,Convective coefficient at rest,W/(m2 K),6.0,TP.h_base,calibrated (one fit); sensitivity,A,,,,,,3.0,12.0,3.0,12.0,h_base,3.3,3.3,3.4,"de Dear et al. 1997, doi:10.1007/s004840050035","Whole-body natural convection 3.4 standing, 3.3 seated (manikin, still air). Default is about 1.8 times higher; radiation is modelled separately"
+h_walk_scale,surface,kappa_h,Convection multiplier while walking,-,2.0,TP.h_walk_scale,sensitivity,A,,,,,,,,1.0,3.0,h_walk_scale,,,,"de Dear et al. 1997, doi:10.1007/s004840050035",Forced convection h_c = 10.3 v^0.6 (whole body); not yet mapped to gait
+emissivity,surface,epsilon,Socket surface emissivity,-,0.88,TP.emissivity,fixed,A,,,,,,,,,,,,,,to source,
+skin_emissivity,surface,epsilon_s,Skin emissivity,-,0.98,S.SKIN_EMISSIVITY,fixed,S,,,,,,,,,,,0.98,0.97,0.99,"Steketee 1973, doi:10.1088/0031-9155/18/5/307","0.98 ± 0.01, independent of wavelength 1-14 µm"
+sweat_onset_skin_c,moisture,T_on,Skin temperature at sweat onset,degC,33.0,TP.sweat_onset_skin_c,fixed,A,,,,,,,,,,,,,,to source,
+sweat_temp_span_c,moisture,DeltaT_sw,Span to full sweat drive,K,5.0,S.SWEAT_TEMP_SPAN_C,fixed,A,,,,,,,,,,,,,,to source,
+max_sweat_flux_w_m2,moisture,q_max,Peak sweat production (latent equivalent),W/m2,200.0,TP.max_sweat_flux_w_m2,fixed,C,,,,,,,,,,,0.97,,,"Klute et al. 2016, doi:10.1682/jrrd.2015.06.0121",Set to give about 1 g of sweat in the Klute protocol; measured 0.97 ± 0.75 g (lit_value in g)
+skin_film_capacity_kg_m2,moisture,M_cap,Film held before dripping,kg/m2,0.03,TP.skin_film_capacity_kg_m2,fixed,A,,,,,,,,,,,,,,to source,Order of magnitude
+skin_film_drip_time_s,moisture,tau_d,Drip time constant,s,60.0,S.SKIN_FILM_DRIP_TIME_S,fixed,A,,,,,,,,,,,,,,to source,
+skin_dry_vapour_conductance,moisture,g_dry,Dry-skin vapour conductance,kg/(m2 s Pa),6.6e-10,TP.skin_dry_vapour_conductance,fixed,S,,,,,,,,,,,,,,doi:10.1111/pai.70376,From transepidermal water loss 4-10 g/(m2 h)
+skin_wet_vapour_conductance,moisture,g_wet,Wet-skin vapour conductance,kg/(m2 s Pa),1.77e-06,S.SKIN_INTERFACE_VAPOUR_CONDUCTANCE,fixed,S,,,,,,,,,,,,,,,D_v/(R_v T delta) for a 0.1 mm gap; results insensitive to it
+lewis_ratio,moisture,LR,Lewis ratio,K/Pa,0.0165,S.LEWIS_RATIO_K_PER_PA,fixed,S,,,,,,,,,,,,,,ASHRAE Fundamentals,16.5 K/kPa
+latent_heat,moisture,L_v,Latent heat of vaporisation,J/kg,2430000.0,S.LATENT_HEAT_VAPORIZATION_J_KG,fixed,S,,,,,,,,,,,,,,Physical constant (about 30 degC),
+stefan_boltzmann,moisture,sigma_SB,Stefan-Boltzmann constant,W/(m2 K4),5.670374419e-08,S.STEFAN_BOLTZMANN,fixed,S,,,,,,,,,,,,,,CODATA,
+localized_fraction,lesion and scenario,alpha,Angular fraction of lesion sector,-,0.15,TP.localized_fraction,population,A,0.15,0.03,0.08,0.25,localized_fraction,,,,,,,,,to source,
+loc_perfusion_scale,lesion and scenario,sigma_l,Lesion skin perfusion scale,-,1.0,TP.loc_perfusion_scale,population (by condition),A,,,,,,,,,,,,,,Hotspot differences 0.2-1.5 degC: doi:10.1002/ajh.23571; doi:10.1177/19322968241249970,Condition priors in the table below
+k_skin_loc,lesion and scenario,k_s^l,Lesion skin conductivity,W/(m K),0.36,TP.k_skin_loc,population (by condition),A,,,,,,,,,,,,,,to source,Default 0.36 is used only in single simulations; the cohort uses condition priors
+loc_gap_resistance,lesion and scenario,R''_gap,Lesion dressing/exudate resistance,m2 K/W,0.0,TP.loc_gap_resistance,population (by condition),A,,,,,,,,,,,,,,,2-3 mm dressing foam at k 0.05-0.1 gives 0.005-0.06 (derived)
+loc_moisture_boost,lesion and scenario,b_l,Lesion exudate multiplier,-,1.0,TP.loc_moisture_boost,population (by condition),A,,,,,,,,,,,,,,to source,
+lateral_coupling_scale,lesion and scenario,-,Multiplier on circumferential conductance,-,1.0,TP.lateral_coupling_scale,fixed,-,,,,,,,,,,,,,,,1 = geometric value from the layer cross-section (4.10)
+hotspot_heat_w,lesion and scenario,Q_hs,Fixed extra heat at lesion,W,0.0,TP.hotspot_heat_w,fixed,-,,,,,,,,,,,,,,,Zero: inflammation acts through perfusion
+t_ambient,lesion and scenario,T_inf,Ambient temperature,degC,25.0,TP.t_ambient,scenario,-,,,,,,,,,,,,,,,"Cohort: 10, 20, 25, 30; studies as reported"
+rh,lesion and scenario,phi,Ambient relative humidity,-,0.5,TP.rh,scenario,-,,,,,,,,,,,,,,,"Cohort: 0.35, 0.60, 0.85"
+doffing_start_min,lesion and scenario,t_1,Doffing start,min,20.0,TP.doffing_start_min,scenario,-,,,,,,,,,,,,,,,Used only when doffing is active
+doffing_duration_min,lesion and scenario,t_2 - t_1,Doffing duration,min,5.0,TP.doffing_duration_min,scenario,-,,,,,,,,,,,,,,,

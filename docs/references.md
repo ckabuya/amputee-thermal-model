@@ -58,8 +58,12 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 24. Virtanen, P., et al. (2020). SciPy 1.0: fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272. https://doi.org/10.1038/s41592-019-0686-2
 25. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*. https://doi.org/10.1038/s41586-020-2649-2
 
-### Tissue properties and textbooks (not DOI-checked)
-- IT'IS Foundation, Tissue Properties Database: https://itis.swiss/virtual-population/tissue-properties/. Muscle k = 0.50 W/m·K, ρ = 1060 kg/m³, c_p = 3600 J/kg·K. Skin k = 0.42 W/m·K, ρ = 1100 kg/m³, c_p = 3500 J/kg·K.
+### Tissue properties and heat exchange (parameter ledger, roadmap 1.2)
+26. IT'IS Foundation (2025). Tissue Properties Database V5.0. https://doi.org/10.13099/VIP21000-05-0. Mean (min–max) of compiled studies. Muscle: k 0.495 (0.42–0.56) W/m·K, ρ 1090 (1041–1178) kg/m³, c 3421 (2624–3799) J/kg·K, perfusion 36.7 (18.5–94.2) ml/min/kg, heat 0.906 (0.457–2.32) W/kg. Skin: k 0.372 (0.322–0.498), ρ 1109 (1100–1125), c 3391 (3150–3662), perfusion 106 (49–175), heat 1.65 (0.76–2.70). Fat: k 0.211 (0.18–0.24), ρ 911 (812–961), c 2348 (1806–2973), perfusion 32.7 (19.8–63.2), heat 0.507 (0.307–0.980). Blood: ρ 1050 (1025–1060), c 3617 (3300–3900). The model's defaults lie inside these ranges but are not the database means; see [parameters.md](parameters.md). (Earlier versions of this file quoted the model defaults as if they were the database values.)
+27. de Dear, R. J., Arens, E. A., Hui, Z., & Oguro, M. (1997). Convective and radiative heat transfer coefficients for individual human body segments. *International Journal of Biometeorology*, 40(3), 141–156. https://doi.org/10.1007/s004840050035. Whole-body natural convection 3.4 (standing) and 3.3 (seated) W/m²·K; radiation 4.5 W/m²·K; forced convection h_c = 10.3 v^0.6.
+28. Steketee, J. (1973). Spectral emissivity of skin and pericardium. *Physics in Medicine and Biology*, 18(5), 686–694. https://doi.org/10.1088/0031-9155/18/5/307. Skin emissivity 0.98 ± 0.01, independent of wavelength from 1 to 14 µm.
+
+### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
 

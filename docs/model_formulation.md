@@ -675,7 +675,7 @@ Each parameter is described in two independent ways.
 - **C**, calibrated to a measured quantity;
 - **A**, assumed: a plausible value without a source yet.
 
-The column **Literature / normal range** gives a measured range only where one has already been verified. "To source (1.2)" marks the ranges that roadmap item 1.2 will add from the literature, with verified references. Model ranges come from the software and are not literature ranges. Many are deliberately wide, so that the analysis does not depend on an uncertain default.
+The column **Literature / normal range** gives a measured range only where one has been verified; "To source (1.2)" marks values still without one. The full ledger, with every source and the findings from building it, is [parameters.md](parameters.md), generated from [parameters.csv](parameters.csv) and checked against the code by the test suite. IT'IS ranges are the minimum and maximum of the studies the database compiles; perfusion and metabolic heat were converted to the model's units with the mean tissue density. Model ranges come from the software and are not literature ranges. Many are deliberately wide, so that the analysis does not depend on an uncertain default.
 
 ### 13.1 Geometry and materials
 
@@ -686,10 +686,10 @@ The column **Literature / normal range** gives a measured range only where one h
 | $t_s$ | 0.005 | m | Population | 0.005 ± 0.001, [0.003, 0.008] | A | To source (1.2); skin and subcutaneous tissue together |
 | $t_k$ | 0.004 | m | Population | 0.004 ± 0.001, [0.002, 0.007] | A | To source (1.2) |
 | $\lambda$ | 1.0 | – | Fixed | – | A | Cylinder |
-| $k_m,\ \rho_m,\ c_m$ | 0.50, 1060, 3600 | SI | Fixed | – | A | To source (1.2) |
-| $k_s,\ \rho_s,\ c_s$ | 0.42, 1100, 3500 | SI | Fixed | – | A | To source (1.2) |
+| $k_m,\ \rho_m,\ c_m$ | 0.50, 1060, 3600 | SI | Fixed | – | S | 0.495 (0.42–0.56), 1090 (1041–1178), 3421 (2624–3799); IT'IS V5.0 |
+| $k_s,\ \rho_s,\ c_s$ | 0.42, 1100, 3500 | SI | Fixed | – | S | Dermis 0.372 (0.32–0.50), 1109 (1100–1125), 3391 (3150–3662); subcutaneous fat $k$ 0.21 (0.18–0.24); IT'IS V5.0 |
 | $k_k,\ \rho_k,\ c_k$ | 0.15, 1500, 1200 | SI | Fixed | – | S ($k_k$) | Sockets 0.148–0.150 W m⁻¹ K⁻¹ (Klute et al., 2007) |
-| $\rho_b,\ c_b$ | 1050, 3600 | SI | Fixed | – | A | To source (1.2) |
+| $\rho_b,\ c_b$ | 1050, 3600 | SI | Fixed | – | S | 1050 (1025–1060), 3617 (3300–3900); IT'IS V5.0 |
 | Liner type | silicone | – | Population | silicone 0.40, polyurethane gel 0.25, thermoplastic elastomer 0.20, foam with fabric 0.15 (probabilities) | A | – |
 | $k_l$ (by liner) | 0.16, 0.14, 0.18, 0.085 | W m⁻¹ K⁻¹ | Fixed per liner; Sensitivity | × 0.6–1.5 for all liners | S (range) | Liners 0.085–0.266 W m⁻¹ K⁻¹ (Klute et al., 2007) |
 | $\rho_l,\ c_l$ (by liner) | 1120/1350; 1080/1450; 960/1600; 350/1300 | SI | Fixed per liner | – | A | To source (1.2) |
@@ -701,11 +701,11 @@ The column **Literature / normal range** gives a measured range only where one h
 
 | Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
 |--------|-----------|------|---------|---------------|--------|-----------------|
-| $q_m^0$ | 700 | W m⁻³ | Population; Sensitivity | 700 ± 100 (≥ 0); sensitivity 350–1400 | A | To source (1.2) |
+| $q_m^0$ | 700 | W m⁻³ | Population; Sensitivity | 700 ± 100 (≥ 0); sensitivity 350–1400 | S | 988 (499–2535); IT'IS V5.0 |
 | $q_m^w$ | 2800 | W m⁻³ | Population; Calibration bound; Sensitivity | 2800 ± 400 (≥ 0); bound 1000–8000 | A | To source (1.2) |
-| $q_s^0$ | 360 | W m⁻³ | Population | 360 ± 50 (≥ 0) | A | To source (1.2) |
-| $\omega_m$ | 5.0×10⁻⁴ | s⁻¹ | Population | 5.0 ± 1.0 ×10⁻⁴ (≥ 0) | A | To source (1.2) |
-| $\omega_s$ | 4.0×10⁻⁴ | s⁻¹ | Population | 4.0 ± 1.0 ×10⁻⁴ (≥ 0) | A | To source (1.2) |
+| $q_s^0$ | 360 | W m⁻³ | Population | 360 ± 50 (≥ 0) | A | Dermis 1827 (842–2999), fat 461 (280–892); the default fits fat, not dermis; IT'IS V5.0 |
+| $\omega_m$ | 5.0×10⁻⁴ | s⁻¹ | Population | 5.0 ± 1.0 ×10⁻⁴ (≥ 0) | S | 6.7×10⁻⁴ (3.4×10⁻⁴–1.7×10⁻³); IT'IS V5.0 |
+| $\omega_s$ | 4.0×10⁻⁴ | s⁻¹ | Population | 4.0 ± 1.0 ×10⁻⁴ (≥ 0) | A | Dermis 2.0×10⁻³ (9.1×10⁻⁴–3.2×10⁻³), fat 5.0×10⁻⁴ (3.0×10⁻⁴–9.6×10⁻⁴); the default fits fat, not dermis; IT'IS V5.0 |
 | $\sigma_p$ | 1.0 | – | Population (by condition, section 13.4); Calibrated; Sensitivity | Calibration and sensitivity 0.3–2.0; population bounds 0.1–2.0 | C | Reduced resting flow in diabetes ([doi:10.1089/dia.2008.0009](https://doi.org/10.1089/dia.2008.0009)); range to source (1.2) |
 | $T_c$ | 37.0 | °C | Fixed | – | A | To source (1.2) |
 | $T_a^0$ | 35.0 | °C | Sensitivity | 34.0–36.5 | A | To source (1.2) |
@@ -719,10 +719,10 @@ The column **Literature / normal range** gives a measured range only where one h
 
 | Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
 |--------|-----------|------|---------|---------------|--------|-----------------|
-| $h_0$ | 6.0 | W m⁻² K⁻¹ | Calibrated (one fit); Sensitivity | 3–12 | A | To source (1.2); still indoor air |
+| $h_0$ | 6.0 | W m⁻² K⁻¹ | Calibrated (one fit); Sensitivity | 3–12 | A | Whole-body natural convection 3.3–3.4 in still air (de Dear et al., 1997); the default is about 1.8 times higher |
 | $\kappa_h$ | 2.0 | – | Sensitivity | 1–3 | A | To source (1.2) |
 | $\varepsilon$ | 0.88 | – | Fixed | – | A | To source (1.2) |
-| $\varepsilon_s$ | 0.98 | – | Fixed | – | A | To source (1.2) |
+| $\varepsilon_s$ | 0.98 | – | Fixed | – | S | 0.98 ± 0.01 (Steketee, 1973) |
 | $T_{\text{on}},\ \Delta T_{sw}$ | 33.0, 5.0 | °C, K | Fixed | – | A | To source (1.2) |
 | $\dot q_{\max}$ | 200 | W m⁻² | Fixed | – | C | Set so that the Klute 2014 protocol gives about 1 g of sweat; measured 0.97 ± 0.75 g ([doi:10.1682/jrrd.2015.06.0121](https://doi.org/10.1682/jrrd.2015.06.0121)) |
 | $M_{\text{cap}},\ \tau_d$ | 0.03, 60 | kg m⁻², s | Fixed | – | A | To source (1.2) |
@@ -809,10 +809,13 @@ Each property below is checked automatically in the test suite. The numbers are 
 
 - Alduchov, O. A., & Eskridge, R. E. (1996). Improved Magnus form approximation of saturation vapor pressure. *Journal of Applied Meteorology*, 35, 601–609.
 - Ghoseiri, K., Allami, M., Murphy, J. R., Page, P., & Button, D. C. (2021). Investigation of localized skin temperature distribution across the transtibial residual limb. *Canadian Prosthetics & Orthotics Journal*, 4(1). https://doi.org/10.33137/cpoj.v4i1.35070
+- de Dear, R. J., Arens, E., Hui, Z., & Oguro, M. (1997). Convective and radiative heat transfer coefficients for individual human body segments. *International Journal of Biometeorology*, 40, 141–156. https://doi.org/10.1007/s004840050035
 - Klute, G. K., Huff, E., & Ledoux, W. R. (2014). Does activity affect residual limb skin temperatures? *Clinical Orthopaedics and Related Research*, 472(10), 3062–3067. https://doi.org/10.1007/s11999-014-3741-4
 - Klute, G. K., Rowe, G. I., Mamishev, A. V., & Ledoux, W. R. (2007). The thermal conductivity of prosthetic sockets and liners. *Prosthetics and Orthotics International*, 31(3), 292–299. https://doi.org/10.1080/03093640601042554
+- IT'IS Foundation (2025). Tissue Properties Database V5.0. https://doi.org/10.13099/VIP21000-05-0
 - Mathur, N., Glesk, I., & Buis, A. (2016). Skin temperature prediction in lower limb prostheses. *IEEE Journal of Biomedical and Health Informatics*, 20(1), 158–165. https://doi.org/10.1109/JBHI.2014.2368774
 - Pennes, H. H. (1948). Analysis of tissue and arterial blood temperatures in the resting human forearm. *Journal of Applied Physiology*, 1(2), 93–122. https://doi.org/10.1152/jappl.1948.1.2.93
+- Steketee, J. (1973). Spectral emissivity of skin and pericardium. *Physics in Medicine and Biology*, 18(5), 686–694. https://doi.org/10.1088/0031-9155/18/5/307
 - Sources of individual parameter values are given by DOI in the table in section 13.
 
 ---
