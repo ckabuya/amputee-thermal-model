@@ -1,0 +1,182 @@
+{
+  "steps": {
+    "tests": {
+      "command": [
+        "python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "exit_code": 0,
+      "seconds": 199.4,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "validate": {
+      "command": [
+        "python.exe",
+        "-c",
+        "from amputee_thermal_model.cli.main import cli; cli()",
+        "validate",
+        "--output",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\validation_results.json",
+        "--allow-fail",
+        "cv_beats_permutation",
+        "--allow-fail",
+        "unseen_climate_shift"
+      ],
+      "exit_code": 0,
+      "seconds": 49.3,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "physics_baseline": {
+      "command": [
+        "python.exe",
+        "scripts/physics_baseline.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\physics_baseline.json"
+      ],
+      "exit_code": 0,
+      "seconds": 3.7,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "calibration": {
+      "command": [
+        "python.exe",
+        "scripts/calibration_report.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\calibration.json"
+      ],
+      "exit_code": 0,
+      "seconds": 54.9,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "lumping": {
+      "command": [
+        "python.exe",
+        "scripts/lumping_error_report.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\lumping.json"
+      ],
+      "exit_code": 0,
+      "seconds": 10.1,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "mathur_targets": {
+      "command": [
+        "python.exe",
+        "scripts/derive_mathur_targets.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\mathur_targets.json"
+      ],
+      "exit_code": 0,
+      "seconds": 0.3,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "mathur_trajectories": {
+      "command": [
+        "python.exe",
+        "scripts/mathur_trajectory_report.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\mathur_trajectories.json"
+      ],
+      "exit_code": 0,
+      "seconds": 2.5,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "ml_holdout": {
+      "command": [
+        "python.exe",
+        "scripts/ml_holdout_report.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\ml_holdout.json"
+      ],
+      "exit_code": 0,
+      "seconds": 875.9,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "sensitivity": {
+      "command": [
+        "python.exe",
+        "scripts/sensitivity_report.py",
+        "--json",
+        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\sensitivity.json"
+      ],
+      "exit_code": 0,
+      "seconds": 670.3,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "basic_simulation": {
+      "command": [
+        "python.exe",
+        "examples/basic_simulation.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.4,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "generate_virtual_cohort": {
+      "command": [
+        "python.exe",
+        "examples/generate_virtual_cohort.py"
+      ],
+      "exit_code": 0,
+      "seconds": 14.5,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "train_and_evaluate": {
+      "command": [
+        "python.exe",
+        "examples/train_and_evaluate.py"
+      ],
+      "exit_code": 0,
+      "seconds": 78.7,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "benchmark_validation": {
+      "command": [
+        "python.exe",
+        "examples/benchmark_validation.py"
+      ],
+      "exit_code": 0,
+      "seconds": 5.5,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    },
+    "demos": {
+      "command": [
+        "python.exe",
+        "examples/run_all_demos.py"
+      ],
+      "exit_code": 0,
+      "seconds": 120.7,
+      "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+      "dirty": false
+    }
+  },
+  "version": "0.3.0",
+  "commit": "9c813e3ec2fe70fc847b56cce719753d1a0e43dc",
+  "dirty": false,
+  "python": "3.13.15",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "matplotlib": "3.11.2"
+  }
+}
