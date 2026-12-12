@@ -384,7 +384,7 @@ If you use this model in research, please cite the software (see also [CITATION.
 
 ```bibtex
 @software{amputee_thermal_model,
-  title   = {Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation},
+  title   = {Amputee Thermal Model: Physics-Based Residual Limb Temperature Simulation},
   author  = {Chrispin Kabuya},
   version = {0.3.0},
   year    = {2026},
