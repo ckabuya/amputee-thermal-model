@@ -7,6 +7,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Added
+- Zenodo DOI for v0.3.0 (10.5281/zenodo.25129903) in `CITATION.cff` (`doi` and `identifiers`), the README BibTeX entry, the formulation document and the roadmap.
+
+### Fixed
+- `scripts/reproduce_release.py` replaces the repository and home paths in step logs with `<repo>` and `<home>`, so release logs carry no local paths.
+
 ## [0.3.0] - 2026-12-12 (physics-first Phase 1)
 
 Phase 1 of the roadmap: the formulation, parameter provenance, trajectory validation and a validation protocol fixed before new data. The model equations and default parameters are unchanged from v0.2.0. `scripts/reproduce_release.py` reproduces every v0.2.0 result exactly (only run times differ); 462 tests pass with 6 strict xfails. Outputs in `docs/changes/metrics/release_v0.3.0/`.

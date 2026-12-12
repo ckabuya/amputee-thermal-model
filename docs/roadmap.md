@@ -24,7 +24,7 @@ Sensor and ML work continues, but only on top of a physics model whose error is 
 | Dimensionless justification of lumping | **Done** | Fourier, Biot and perfusion numbers per layer ([mathematics.md](mathematics.md), "Dimensionless Groups") |
 | Global sensitivity (Morris, Sobol) and model reach | **Done** | 13 factors, 10 observations ([limitations.md](limitations.md) §6) |
 | Calibration with leave-one-study-out | **Done** | χ²/dof 3.26 with two parameters; gaps G1–G5 recorded, not tuned away |
-| Reproducible numbers, archived releases | **Done** | `scripts/reproduce_release.py`; Zenodo doi:10.5281/zenodo.25097431 |
+| Reproducible numbers, archived releases | **Done** | `scripts/reproduce_release.py`; Zenodo doi:10.5281/zenodo.25097431 (v0.2.0), doi:10.5281/zenodo.25129903 (v0.3.0) |
 | **A standalone document of the physics and mathematics, without code** | **Done** (1.1) | [model_formulation.md](model_formulation.md) and its PDF: governing equations, derivations, assumptions, initial and boundary conditions, all variables and parameters |
 | **A parameter ledger with sources and status** | **Done** (1.2); sources still open for many values | [parameters.md](parameters.md) and [parameters.csv](parameters.csv), checked against the code by the test suite. Tissue properties, muscle perfusion and metabolism, skin emissivity and convection now have verified ranges. Geometry, liner and socket properties other than conductivity, core and arterial temperature, walking metabolism, moisture constants and lesion parameters remain assumed and are flagged |
 | **Anatomical layers** | **Partial** | Muscle, a combined skin + subcutaneous layer, liner and socket. No bone (tibia, fibula), no separate fat layer, no distal end. |
