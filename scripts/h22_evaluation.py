@@ -24,7 +24,6 @@ import itertools
 import json
 import warnings
 
-
 from amputee_thermal_model.validation import acceptance as acc
 from amputee_thermal_model.validation.calibration import (
     calibrate,
