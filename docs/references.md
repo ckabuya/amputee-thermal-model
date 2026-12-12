@@ -63,6 +63,8 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 27. de Dear, R. J., Arens, E. A., Hui, Z., & Oguro, M. (1997). Convective and radiative heat transfer coefficients for individual human body segments. *International Journal of Biometeorology*, 40(3), 141–156. https://doi.org/10.1007/s004840050035. Whole-body natural convection 3.4 (standing) and 3.3 (seated) W/m²·K; radiation 4.5 W/m²·K; forced convection h_c = 10.3 v^0.6.
 28. Steketee, J. (1973). Spectral emissivity of skin and pericardium. *Physics in Medicine and Biology*, 18(5), 686–694. https://doi.org/10.1088/0031-9155/18/5/307. Skin emissivity 0.98 ± 0.01, independent of wavelength from 1 to 14 µm.
 
+29. Alvarez, G. E., Zhao, K., Kosiba, W. A., et al. (2006). Relative roles of local and reflex components in cutaneous vasoconstriction during skin cooling in humans. *Journal of Applied Physiology*, 100(6), 2083–2088. https://doi.org/10.1152/japplphysiol.01265.2005 (gap G2, hypothesis d)
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.

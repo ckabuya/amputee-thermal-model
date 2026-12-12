@@ -569,10 +569,25 @@ See [verification.md](verification.md).
 
 ## Sensitivity Analysis
 
-Key parameters ranked by influence on skin temperature:
-1. h_base (convective coefficient) - direct ambient coupling
-2. q_walk_muscle_vol (activity heat) - main transient driver
-3. perfusion_scale - modulates core heat delivery
-4. liner k, thickness - thermal resistance
-5. RH, η_seal - evaporative cooling
-6. Socket ε, k - secondary ambient coupling
+The v0.2.0 global sensitivity analysis (Morris screening, then Sobol indices; 13 factors varied uniformly over the ranges in [parameters.md](parameters.md)) ranks the factors for each measured observable. Total-order Sobol indices S_T, from `docs/changes/metrics/release_v0.2.0/sensitivity.log`:
+
+| Observable | Largest S_T |
+|---|---|
+| Klute 2014 rest end | perfusion_scale 0.68, t_arterial 0.22, h_base 0.06 |
+| Klute 2014 walk change | hyperemia_factor 0.48, arterial_flow_exponent 0.19, t_arterial 0.15 |
+| Klute 2014 recovery change | hyperemia_factor 0.43, perfusion_scale 0.21, arterial_flow_exponent 0.19 |
+| Peery 2005 rest change (after donning) | liner_k_scale 0.50, perfusion_scale 0.33, h_base 0.11 |
+| Peery 2005 walk change | hyperemia_factor 0.72, arterial_flow_exponent 0.14, perfusion_scale 0.13 |
+| Ghoseiri 2021 bare limb | perfusion_scale 0.58, h_base 0.26, t_arterial 0.16 |
+| Mathur 2016 walk change, 10 °C | hyperemia_factor 0.76, arterial_flow_exponent 0.09, t_arterial 0.08 |
+| Mathur 2016 recovery change, 10 °C | perfusion_scale 0.77, hyperemia_factor 0.29, liner_k_scale 0.05 |
+| Mathur 2016 walk change, 25 °C | hyperemia_factor 0.57, arterial_flow_exponent 0.21, t_arterial 0.17 |
+| Mathur 2016 recovery change, 25 °C | perfusion_scale 0.79, hyperemia_factor 0.26, arterial_flow_exponent 0.05 |
+
+In short:
+- resting perfusion (`perfusion_scale`) dominates resting levels, the bare limb and the recovery phases;
+- exercise hyperemia (`hyperemia_factor`) dominates the walking responses;
+- liner conductivity dominates the response after donning;
+- the surface coefficient `h_base` matters only for the bare limb and, weakly, for resting levels.
+
+(v0.1.x ranked `h_base` first and the activity heat second. That ranking was not based on a global analysis and is superseded.)
