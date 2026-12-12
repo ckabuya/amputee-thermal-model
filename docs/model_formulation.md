@@ -840,7 +840,7 @@ The scheme conserves energy and converges at second order in the cell size; refi
 
 ## Appendix B. Correspondence with the implementation
 
-This appendix is for readers who want to trace an equation into the software; the rest of the document does not depend on it. The implementation is `amputee-thermal-model` version 0.2.0 ([doi:10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431)).
+This appendix is for readers who want to trace an equation into the software; the rest of the document does not depend on it. The implementation is `amputee-thermal-model` version 0.3.0 ([doi:10.5281/zenodo.25129903](https://doi.org/10.5281/zenodo.25129903)); the equations are unchanged since version 0.2.0 ([doi:10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431)).
 
 | Equation | Implementation (module `core.solver` unless noted) |
 |---|---|

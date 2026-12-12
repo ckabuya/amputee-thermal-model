@@ -80,6 +80,15 @@ def steps(out: Path) -> list[tuple[str, list[str]]]:
     ]
 
 
+def scrub_paths(text: str, root: Path, home: Path) -> str:
+    """Replace the repository and home directories with placeholders, in both
+    slash styles, so archived logs carry no local paths."""
+    for path, tag in ((root, "<repo>"), (home, "<home>")):
+        for form in {str(path), path.as_posix()}:
+            text = text.replace(form, tag)
+    return text
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
@@ -125,6 +134,11 @@ def main():
             rc = subprocess.run(
                 cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT
             ).returncode
+        log_path = out / f"{name}.log"
+        log_path.write_text(
+            scrub_paths(log_path.read_text(encoding="utf-8", errors="replace"), ROOT, Path.home()),
+            encoding="utf-8",
+        )
         dt = time.time() - t0
         manifest["steps"][name] = {
             "command": [Path(c).name if c == sys.executable else c for c in cmd],

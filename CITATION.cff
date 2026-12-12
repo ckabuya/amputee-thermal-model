@@ -9,11 +9,14 @@ authors:
 title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
 version: 0.3.0
 date-released: 2026-12-12
-doi: "10.5281/zenodo.25097430"
+doi: "10.5281/zenodo.25129903"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25097430"
     description: "Concept DOI: all versions (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.25129903"
+    description: "Version 0.3.0"
   - type: doi
     value: "10.5281/zenodo.25097431"
     description: "Version 0.2.0"
