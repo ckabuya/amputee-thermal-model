@@ -66,6 +66,10 @@ def steps(out: Path) -> list[tuple[str, list[str]]]:
         ("calibration", [py, "scripts/calibration_report.py", "--json", j("calibration")]),
         ("lumping", [py, "scripts/lumping_error_report.py", "--json", j("lumping")]),
         ("mathur_targets", [py, "scripts/derive_mathur_targets.py", "--json", j("mathur_targets")]),
+        (
+            "mathur_trajectories",
+            [py, "scripts/mathur_trajectory_report.py", "--json", j("mathur_trajectories")],
+        ),
         ("ml_holdout", [py, "scripts/ml_holdout_report.py", "--json", j("ml_holdout")]),
         ("sensitivity", [py, "scripts/sensitivity_report.py", "--json", j("sensitivity")]),
         ("basic_simulation", [py, "examples/basic_simulation.py"]),

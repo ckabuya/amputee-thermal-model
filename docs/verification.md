@@ -185,6 +185,48 @@ The 10 °C post-walk cooling is the largest disagreement. It is gap G2 in [limit
 
 **Uniform start (v0.1 behaviour, `initial_temp=`)**: Each benchmark profile now stores a measured rest‑start skin temperature in ``BenchmarkProfile.initial_temp_c``. When that value is used as the simulation ``initial_temp`` the ``initial_condition_rmse_floor_c`` reported by ``compare_to_benchmark`` is zero, because the initial point is an input rather than an independent prediction. If a different ``initial_temp`` is supplied, the ``initial_condition_rmse_floor_c`` quantifies the unavoidable RMSE contribution from that imposed offset (e.g. ≈ 2.6 °C for a 4.5 °C difference across three target points). The ``rmse_excluding_initial_c`` field reports the RMSE after omitting that non‑independent point.
 
+### 3.1a Trajectory comparison on the Mathur data (roadmap 1.5)
+
+The summary points above test three numbers per session. This section compares the whole 35 min skin–liner interface record with the model, phase by phase. Produced by `scripts/mathur_trajectory_report.py` (also run by `scripts/reproduce_release.py`); full numbers in `docs/changes/metrics/mathur_trajectories.json`. The raw data are not redistributed.
+
+Definitions:
+
+- Error e(t) = model − measured, °C. Measured value is the mean of the lateral and medial skin channels.
+- **Shape RMSE**: RMSE after subtracting each series' own mean over 9–10 min, so a constant level offset does not count. It measures the response, not the level.
+- **Slope**: least-squares rate within the phase, °C/min.
+- **Site ±**: half the mean |lateral − medial| difference, a lower bound on the measurement uncertainty from sensor placement.
+- Phases: rest 0–10 min, walk 10–20 min, rest 20–35 min.
+
+| Session | Phase | Bias | RMSE | max\|e\| | Shape RMSE | Slope meas. / model | Site ± |
+|---|---|---|---|---|---|---|---|
+| 10 °C S1 | rest | −2.54 | 2.55 | 2.90 | 0.55 | −0.022 / +0.000 | 0.27 |
+| | walk | −1.28 | 1.33 | 1.95 | 0.85 | −0.009 / +0.105 | 0.46 |
+| | rest 2 | +0.15 | 0.49 | 0.89 | 2.27 | −0.109 / −0.003 | 1.10 |
+| | all | −1.03 | 1.57 | 2.90 | 1.58 | | 0.68 |
+| 10 °C S2 | rest | −5.76 | 5.76 | 6.00 | 0.27 | +0.001 / +0.000 | 0.51 |
+| | walk | −5.11 | 5.11 | 5.45 | 0.47 | +0.123 / +0.105 | 0.30 |
+| | rest 2 | −4.56 | 4.61 | 5.69 | 1.22 | −0.168 / −0.003 | 0.26 |
+| | all | −5.06 | 5.11 | 6.00 | 0.85 | | 0.34 |
+| 25 °C S1 | rest | +3.55 | 3.55 | 3.75 | 0.14 | +0.027 / −0.000 | 0.43 |
+| | walk | +3.33 | 3.34 | 3.60 | 0.23 | +0.135 / +0.078 | 0.50 |
+| | rest 2 | +2.41 | 2.42 | 3.57 | 1.07 | +0.057 / −0.003 | 1.04 |
+| | all | +3.00 | 3.05 | 3.75 | 0.72 | | 0.71 |
+| 25 °C S2\* | rest | −1.33 | 1.36 | 1.60 | 0.25 | +0.053 / −0.000 | — |
+| | walk | −1.87 | 1.90 | 2.40 | 0.59 | +0.197 / +0.078 | — |
+| | rest 2 | −2.28 | 2.28 | 2.36 | 0.88 | −0.006 / −0.003 | — |
+| | all | −1.89 | 1.95 | 2.40 | 0.67 | | — |
+
+\* Lateral and medial skin channels are identical on 86 % of samples (defective); no site spread.
+
+Findings (recorded, not acted on):
+
+1. **The level dominates the error.** Whole-record RMSE is 1.6–5.1 °C; shape RMSE is 0.7–1.6 °C. The two sessions under the same climate start 3.1 °C (10 °C) and 4.4 °C (25 °C) apart, while the model gives one trajectory per climate. The absolute level therefore depends on a pre-protocol state that the protocol does not record, and it cannot be judged from these data alone.
+2. **First rest: the steady-state start is roughly consistent.** Measured drift is small (−0.022 to +0.053 °C/min), and shape RMSE is 0.14–0.55 °C.
+3. **Walk: the rate is right at 10 °C S2 and too low at 25 °C.** At 10 °C S2 the rate is 0.105 vs 0.123 °C/min. At 25 °C the model rises at 0.078 °C/min against measured 0.135 and 0.197, a factor of 1.7–2.5 too slow. At 10 °C S1 the measured skin stays flat (−0.009) while the model rises.
+4. **Final rest: the largest shape error, and the model has no recovery dynamics.** The model is flat (−0.003 °C/min) in every session. At 10 °C the measured skin cools at 0.11 and 0.17 °C/min, a drop of 1.5–1.8 °C over 15 min. At 25 °C it keeps warming (S1 +0.057 °C/min) or stays flat (S2). This is gap G2 ([limitations.md](limitations.md) §6). Cooling at 10 °C but not at 25 °C is the signature predicted by hypothesis (d), cold-induced vasoconstriction, but two sessions per climate do not exclude the other hypotheses.
+5. **Time constants are not identifiable from 10–15 min phases.** The exponential fit reached its bounds in most phases. It gave a measured τ only for 10 °C S1 walk (0.8 min), 10 °C S1 rest 2 (9.7 min) and 25 °C S2 rest 2 (13.2 min), and never for the model, whose responses are close to linear over a phase. Slopes are the usable rate metric; the acceptance criteria in roadmap item 1.6 should be stated in slopes and shape errors, not in τ.
+6. **Uncertainty.** Site spread is 0.26–1.10 °C. In the first rest and the walk, shape errors are of the same order. Level biases (1.3–5.8 °C) and the final-rest shape errors at 10 °C (1.2–2.3 °C) exceed it.
+
 ### 3.2 Klute et al. (2014)
 
 **Reference**: Klute, Huff & Ledoux (2014). Does activity affect residual limb skin temperatures? *Clin Orthop Relat Res* 472, 3062–3067. https://doi.org/10.1007/s11999-014-3741-4
