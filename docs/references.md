@@ -65,6 +65,8 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 
 29. Alvarez, G. E., Zhao, K., Kosiba, W. A., et al. (2006). Relative roles of local and reflex components in cutaneous vasoconstriction during skin cooling in humans. *Journal of Applied Physiology*, 100(6), 2083–2088. https://doi.org/10.1152/japplphysiol.01265.2005 (gap G2, hypothesis d)
 
+30. Liew, H., Tang, W., Plassmann, P., et al. (2024). Infrared thermography shows that a temperature difference of 2.2 °C (4 °F) or greater between corresponding sites of neuropathic feet does not always lead to a diabetic foot ulcer. *Journal of Diabetes Science and Technology*, 19(6), 1624–1634. https://doi.org/10.1177/19322968241249970. Sets the scale of the O1 level tolerance in [validation_protocol.md](validation_protocol.md); 20.3 % of plantar regions in ulcer-free feet exceeded 2.2 °C over 12 months.
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
