@@ -216,6 +216,13 @@ class ThermalParameters:
     # 2018, doi:10.1007/s11517-017-1758-z). 0 (default) = off, as in v0.3.0.
     interface_friction_w_m2: float = 0.0
 
+    # Hypothesis 2.2b: skin perfusion at full activity relative to rest,
+    # 1 + (E - 1) * a_perf with the same lagged activity state as muscle
+    # hyperemia. Bounded by about 1.4x early in exercise (Tew et al. 2010,
+    # doi:10.1007/s00421-010-1596-2) and calf reactive hyperaemia 3.9x
+    # (Hoffmann et al. 1995). 1 (default) = off, as in v0.3.0.
+    skin_exercise_factor: float = 1.0
+
     skin_vasomotor: str = "off"
     vasomotor_doubling_c: float = 4.5
     vasomotor_tau_s: float = 720.0

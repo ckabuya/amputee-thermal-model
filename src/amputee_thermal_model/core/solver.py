@@ -448,6 +448,15 @@ def muscle_flow_multiplier(a_perf: float, params: ThermalParameters) -> float:
     return 1.0 + (params.hyperemia_factor - 1.0) * min(max(a_perf, 0.0), 1.0)
 
 
+def skin_exercise_multiplier(a_perf: float, params: ThermalParameters) -> float:
+    """Skin perfusion relative to rest during activity: ``1 + (E − 1)·a_perf`` (H2.2b).
+
+    E is ``params.skin_exercise_factor`` (1 = off); ``a_perf`` is the same
+    lagged activity state that drives muscle hyperemia.
+    """
+    return 1.0 + (params.skin_exercise_factor - 1.0) * min(max(a_perf, 0.0), 1.0)
+
+
 CORE_MODELS = ("exercise", "fixed")
 
 
@@ -905,13 +914,16 @@ def create_ode_system(
             v_i, v_l = y[n_temp + 4], y[n_temp + 5]
         else:
             v_i, v_l = v_eq_i, v_eq_l
+        # Exercise skin perfusion (H2.2b); 1 when skin_exercise_factor is 1.
+        F_s = skin_exercise_multiplier(a_perf, params)
+        s_i, s_l = v_i * F_s, v_l * F_s
         Q_perf_si = perfusion_heat_rate(
-            T_si, params.perfusion_skin * v_i, conductances.V_skin_intact, params, T_art
+            T_si, params.perfusion_skin * s_i, conductances.V_skin_intact, params, T_art
         )
         # Localized inflammation / wound-bed hyperemia (P1.2)
         Q_perf_sl = perfusion_heat_rate(
             T_sl,
-            params.perfusion_skin * getattr(params, "loc_perfusion_scale", 1.0) * v_l,
+            params.perfusion_skin * getattr(params, "loc_perfusion_scale", 1.0) * s_l,
             conductances.V_skin_loc,
             params,
             T_art,
@@ -1097,6 +1109,7 @@ def create_ode_system(
             "skin_vasomotor_intact": v_i,
             "skin_vasomotor_loc": v_l,
             "muscle_flow_multiplier": F_m,
+            "skin_exercise_multiplier": F_s,
             # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
             "T_interface_intact": T_surf_i,
             "T_interface_loc": T_surf_l,
