@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-77 parameters: 23 sourced (S), 2 calibrated (C), 46 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+82 parameters: 25 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -140,6 +140,11 @@ verified reference.
 | `arterial_flow_exponent`: Flow exponent of arterial temperature | n | 1 | - | calibration bound; sensitivity | cal. 0–2; sens. 0–2 | A | – | Low-NTU counter-current limit |
 | `core_rise_walk_c`: Core temperature rise while walking | DeltaT_w | 0.3 | K | calibrated (one fit); sensitivity | cal. 0–1; sens. 0–1 | A | – | Mechanism: doi:10.1113/ep085383; Value not sourced |
 | `core_tau_s`: Core rise time constant | tau_c | 900 | s | sensitivity | sens. 300–1800 | A | – | to source |
+| `vasomotor_doubling_c`: Skin temperature rise that doubles skin perfusion (H2.2a; used only with skin_vasomotor="local") | D_v | 4.5 | K | fixed | – | S | 4.5 (4.5–10) | doi:10.1109/TBME.1987.325969; Charny et al. 1987 eq. 28; 10 K corresponds to Q10 = 2. Pre-registered range 4.5-10 K |
+| `vasomotor_tau_s`: Skin vasomotor time constant (H2.2a) | tau_v | 720 | s | fixed | – | S | 720 (300–1200) | doi:10.1109/TBME.1987.325969; Charny et al. 1987 eq. 29, fitted to forearm vasodilation; use for cooling assumed. Pre-registered range 5-20 min |
+| `vasomotor_t_ref_c`: Skin temperature at which the vasomotor multiplier is 1 (H2.2a) | T_ref | 34 | °C | fixed | – | A | 33–35 | to source; Thermoneutral mean-skin set point of Stolwijk-family models (about 34.1 °C). Pre-registered range 33-35 °C |
+| `vasomotor_min`: Lower limit of the skin vasomotor multiplier (H2.2a) | v_min | 0.1 | - | fixed | – | A | – | to source; Assumed |
+| `vasomotor_max`: Upper limit of the skin vasomotor multiplier (H2.2a) | v_max | 5 | - | fixed | – | A | – | to source; Assumed |
 
 ## Surface exchange
 
