@@ -423,6 +423,22 @@ def perfusion_heat_rate(
     return omega * rho_b * cp_b * V * (T_art - T_tissue)
 
 
+SKIN_VASOMOTOR_MODES = ("off", "local")
+
+
+def vasomotor_equilibrium(T_skin: float, params: ThermalParameters) -> float:
+    """Equilibrium skin-perfusion multiplier of hypothesis H2.2a.
+
+    ``2**((T_skin - T_ref) / D)`` clipped to ``[vasomotor_min, vasomotor_max]``:
+    perfusion doubles for every D above T_ref and halves for every D below
+    (Charny et al. 1987, eq. 28). Returns 1 when ``skin_vasomotor == "off"``.
+    """
+    if params.skin_vasomotor == "off":
+        return 1.0
+    v = 2.0 ** ((T_skin - params.vasomotor_t_ref_c) / params.vasomotor_doubling_c)
+    return min(max(v, params.vasomotor_min), params.vasomotor_max)
+
+
 def muscle_flow_multiplier(a_perf: float, params: ThermalParameters) -> float:
     """Muscle perfusion relative to rest: ``1 + (H − 1)·a_perf`` (P0.5).
 
@@ -758,7 +774,16 @@ def create_ode_system(
     it is the half-open window [start, end) from the doffing parameters; the
     piecewise integrator passes a constant per segment so that the topology
     never changes inside a solver step (v0.2.0 P1.4).
+
+    With ``params.skin_vasomotor == "local"`` (H2.2a) the state may carry two
+    more entries after ``core_offset``: the vasomotor multipliers of the intact
+    and localized skin. Without them the multipliers take their equilibrium
+    values, which is what the algebraic steady state uses.
     """
+    if params.skin_vasomotor not in SKIN_VASOMOTOR_MODES:
+        raise ValueError(
+            f"skin_vasomotor must be one of {SKIN_VASOMOTOR_MODES}, got {params.skin_vasomotor!r}"
+        )
 
     # Update capacitances with actual liner properties
     C_liner_intact = conductances.V_liner_intact * liner.rho * liner.cp
@@ -847,6 +872,7 @@ def create_ode_system(
         a_perf = y[n_temp + 2] if has_perf_state else activity
         has_core_state = len(y) > n_temp + 3
         core_offset = y[n_temp + 3] if has_core_state else 0.0
+        has_vaso_state = len(y) > n_temp + 4
 
         if has_localized:
             T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_temp]
@@ -872,13 +898,20 @@ def create_ode_system(
         Q_perf_m = perfusion_heat_rate(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
         )
+        # Skin vasomotor multipliers (H2.2a); 1 when skin_vasomotor is "off".
+        v_eq_i = vasomotor_equilibrium(T_si, params)
+        v_eq_l = vasomotor_equilibrium(T_sl, params)
+        if has_vaso_state:
+            v_i, v_l = y[n_temp + 4], y[n_temp + 5]
+        else:
+            v_i, v_l = v_eq_i, v_eq_l
         Q_perf_si = perfusion_heat_rate(
-            T_si, params.perfusion_skin, conductances.V_skin_intact, params, T_art
+            T_si, params.perfusion_skin * v_i, conductances.V_skin_intact, params, T_art
         )
         # Localized inflammation / wound-bed hyperemia (P1.2)
         Q_perf_sl = perfusion_heat_rate(
             T_sl,
-            params.perfusion_skin * getattr(params, "loc_perfusion_scale", 1.0),
+            params.perfusion_skin * getattr(params, "loc_perfusion_scale", 1.0) * v_l,
             conductances.V_skin_loc,
             params,
             T_art,
@@ -1025,6 +1058,9 @@ def create_ode_system(
                 params.core_tau_s, 1e-9
             )
             dydt.append(d_core)
+        if has_vaso_state:
+            tau_v = max(params.vasomotor_tau_s, 1e-9)
+            dydt.extend([(v_eq_i - v_i) / tau_v, (v_eq_l - v_l) / tau_v])
 
         if has_localized:
             q_skin_met, q_perf_skin, q_evap = (
@@ -1049,6 +1085,8 @@ def create_ode_system(
             "Q_ambient": Q_amb + q_exposed,
             "T_arterial": T_art,
             "core_offset": core_offset,
+            "skin_vasomotor_intact": v_i,
+            "skin_vasomotor_loc": v_l,
             "muscle_flow_multiplier": F_m,
             # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
             "T_interface_intact": T_surf_i,
@@ -1328,7 +1366,13 @@ def bare_limb_heat_balance(
         out.append(
             Q_s * frac
             + extra
-            + perfusion_heat_rate(T_z, params.perfusion_skin * perf_scale, V_z, params, T_art)
+            + perfusion_heat_rate(
+                T_z,
+                params.perfusion_skin * perf_scale * vasomotor_equilibrium(T_z, params),
+                V_z,
+                params,
+                T_art,
+            )
             + G_mz * (T_m - T_z)
             + c.G_lat_s * (T_other - T_z)
             - Q_out
@@ -1465,6 +1509,13 @@ def simulate_subject(
     # tissue in the steady-state and donning starts; 0 for the v0.1 uniform start.
     core0 = 0.0 if initial_state == "uniform" else core_temperature_offset_steady(a0, params)
     y0 = np.concatenate([T0, [0.0, 0.0, a0, core0]])
+    if params.skin_vasomotor != "off":
+        # H2.2a: vasomotor states start at equilibrium with the initial skin.
+        T_si0 = T0[1]
+        T_sl0 = T0[2] if has_localized else T0[1]
+        y0 = np.concatenate(
+            [y0, [vasomotor_equilibrium(T_si0, params), vasomotor_equilibrium(T_sl0, params)]]
+        )
 
     # Time evaluation points
     if t_eval is None:

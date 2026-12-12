@@ -201,6 +201,21 @@ class ThermalParameters:
     core_rise_walk_c: float = 0.3
     core_tau_s: float = 900.0
 
+    # Temperature-dependent skin perfusion, hypothesis H2.2a (roadmap 2.2,
+    # docs/hypotheses/H2.2_skin_vasomotor.md). "off" (default) keeps the
+    # constant skin perfusion of v0.3.0. "local": skin perfusion is
+    # perfusion_skin * v, where v relaxes with vasomotor_tau_s towards
+    # 2**((T_skin - vasomotor_t_ref_c) / vasomotor_doubling_c), clipped to
+    # [vasomotor_min, vasomotor_max]. Doubling per 4.5 °C and the 12 min lag
+    # are from Charny et al. 1987 (doi:10.1109/TBME.1987.325969), eqs. 28-29;
+    # the lag was fitted to vasodilation, so its use for cooling is assumed.
+    skin_vasomotor: str = "off"
+    vasomotor_doubling_c: float = 4.5
+    vasomotor_tau_s: float = 720.0
+    vasomotor_t_ref_c: float = 34.0
+    vasomotor_min: float = 0.1
+    vasomotor_max: float = 5.0
+
     # Muscle mean-to-surface resistance (v0.2.0 P2.3). "perfused": exact for a
     # perfused cylinder (modified Bessel profile), so it falls as perfusion
     # rises; "uniform": 1/(8 pi k L), exact only without perfusion (P0.2 to

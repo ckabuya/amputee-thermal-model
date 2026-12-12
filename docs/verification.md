@@ -227,6 +227,31 @@ Findings (recorded, not acted on):
 5. **Time constants are not identifiable from 10–15 min phases.** The exponential fit reached its bounds in most phases. It gave a measured τ only for 10 °C S1 walk (0.8 min), 10 °C S1 rest 2 (9.7 min) and 25 °C S2 rest 2 (13.2 min), and never for the model, whose responses are close to linear over a phase. Slopes are the usable rate metric; the acceptance criteria in roadmap item 1.6 should be stated in slopes and shape errors, not in τ.
 6. **Uncertainty.** Site spread is 0.26–1.10 °C. In the first rest and the walk, shape errors are of the same order. Level biases (1.3–5.8 °C) and the final-rest shape errors at 10 °C (1.2–2.3 °C) exceed it.
 
+### 3.1b Hypothesis 2.2a: local skin vasomotor control (rejected)
+
+The pre-registration is in [hypotheses/H2.2_skin_vasomotor.md](hypotheses/H2.2_skin_vasomotor.md). The comparison was produced by `scripts/h22_evaluation.py`; the numbers are in `docs/changes/metrics/h22_evaluation.json`. Both models were recalibrated with the same two parameters.
+
+| | Baseline | H2.2a (nominal) |
+|---|---|---|
+| Fitted perfusion_scale / hyperemia_factor | 0.389 / 5.27 | 0.458 / 4.67 |
+| χ²/dof, in sample | 3.26 | 3.34 |
+| Leave-one-study-out, held-out Σz² | 47.1 | 52.9 |
+| 10 °C final-rest change (measured −1.54 / −1.84) | +0.38 | +0.41 |
+| 25 °C final-rest change (measured +1.01 / −0.05) | +0.22 | +0.21 |
+
+**Over the pre-registered ranges** (27 settings, each recalibrated: D 4.5–10 °C, τ_v 5–20 min, T_ref 33–35 °C), the 10 °C final-rest change stays between +0.40 and +0.42 °C.
+
+**The four rules:**
+
+1. G2 fails. S2 is a fail (O2) and lies outside the model's reach (M1). S1 is inconclusive, because its site spread is large.
+2. The 25 °C contrast holds.
+3. No other observation changes verdict.
+4. Leave-one-study-out gets worse.
+
+**Verdict: rejected**, as stated in advance. The option stays in the code, off by default (`skin_vasomotor="local"`).
+
+**Bound on any skin vasomotor mechanism.** Skin perfusion is a small heat term in this geometry. At 10 °C, with default perfusion, cutting skin perfusion to 0.1× lowers the steady interface temperature by 1.2 °C; raising it to 5× raises it by 2.3 °C. The closing gap is about 2 °C. A reflex vasoconstriction (H2.2b) would have to run to near-complete constriction within one 15 min rest to close it, and less is available at the calibrated perfusion_scale of 0.39. This is an upper bound, not a test of H2.2b.
+
 ### 3.2 Klute et al. (2014)
 
 **Reference**: Klute, Huff & Ledoux (2014). Does activity affect residual limb skin temperatures? *Clin Orthop Relat Res* 472, 3062–3067. https://doi.org/10.1007/s11999-014-3741-4

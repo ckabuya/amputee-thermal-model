@@ -71,7 +71,7 @@ Each item is a physical hypothesis. It is added as an option, verified against a
 | Item | Gap addressed | Done when |
 |---|---|---|
 | **2.1 Anatomical layers**: bone (tibia) core, separate subcutaneous fat, a distal end region | G1(d), G4(b) | Extended 1-D or 2-D reference agrees; regional temperatures compared with Ghoseiri 2021 and Klute 2014 site data |
-| **2.2 Temperature-dependent skin perfusion** (vasoconstriction and vasodilation) with literature thresholds | G2, G4(a) | Hypothesis accepted or rejected in the change record |
+| **2.2 Temperature-dependent skin perfusion** (vasoconstriction and vasodilation) with literature thresholds | G2, G4(a) | **Done**: local form rejected (pre-registered; [verification.md](verification.md) §3.1b); reflex form bounded |
 | **2.3 Centrally driven sweating** (sweat drive from core temperature or activity) | G2(b) | Same |
 | **2.4 Interface friction heat source**, sized from published shear or pistoning data; included only if such data exist | G1(b) | Same, or documented as untestable |
 | **2.5 Bayesian calibration and uncertainty propagation**: posterior over the *calibrated* parameters only, with *fixed* parameters held at their literature values; predictions reported with intervals | G5 | Posterior predictive intervals per study; leave-one-study-out repeated |

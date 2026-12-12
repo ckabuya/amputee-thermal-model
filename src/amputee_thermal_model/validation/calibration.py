@@ -261,6 +261,7 @@ class CalibrationResult:
     residuals: list[dict] = field(default_factory=list)
     success: bool = True
     message: str = ""
+    fixed: dict = field(default_factory=dict)
 
     @property
     def reduced_chi2(self) -> float:
@@ -273,14 +274,20 @@ def calibrate(
     x0: Sequence[float] | None = None,
     bounds: dict[str, tuple[float, float]] | None = None,
     observations: Sequence[Observation] = OBSERVATIONS,
+    fixed: dict | None = None,
 ) -> CalibrationResult:
     """Weighted least squares on z-residuals over ``train_studies``.
+
+    ``fixed`` holds parameter settings applied in every evaluation but not
+    fitted, for example a model option under test (roadmap 2.2). They are
+    returned in ``CalibrationResult.fixed``.
 
     The covariance is ``s² (JᵀJ)⁻¹`` with J the Jacobian of the z-residuals
     and ``s² = χ²/dof`` (taken as 1 when dof ≤ 0, in which case the result
     is not a fit but an interpolation and is flagged as such).
     """
     param_names = list(param_names)
+    fixed = dict(fixed or {})
     train_studies = list(train_studies or STUDY_MODELS)
     bounds = {**PARAMETER_BOUNDS, **(bounds or {})}
     lo = np.array([bounds[p][0] for p in param_names])
@@ -292,7 +299,7 @@ def calibrate(
     scale = np.where(hi > lo, hi - lo, 1.0)
 
     def residuals(u):
-        theta = dict(zip(param_names, lo + u * scale, strict=True))
+        theta = {**fixed, **dict(zip(param_names, lo + u * scale, strict=True))}
         return np.array([r["z"] for r in predict(theta, train_studies, observations)])
 
     sol = least_squares(
@@ -300,7 +307,7 @@ def calibrate(
     )
     x = lo + sol.x * scale
     theta = dict(zip(param_names, x, strict=True))
-    res = predict(theta, train_studies, observations)
+    res = predict({**fixed, **theta}, train_studies, observations)
     n_obs = len(res)
     dof = n_obs - len(param_names)
     chi2 = float(sum(r["z"] ** 2 for r in res))
@@ -332,6 +339,7 @@ def calibrate(
         residuals=res,
         success=bool(sol.success),
         message=str(sol.message),
+        fixed=fixed,
     )
 
 
@@ -339,14 +347,15 @@ def leave_one_study_out(
     param_names: Sequence[str],
     studies: Sequence[str] | None = None,
     observations: Sequence[Observation] = OBSERVATIONS,
+    fixed: dict | None = None,
 ) -> list[dict]:
     """Fit on all studies but one; predict the held-out study."""
     studies = list(studies or STUDY_MODELS)
     out = []
     for held in studies:
         train = [s for s in studies if s != held]
-        cal = calibrate(param_names, train, observations=observations)
-        test = predict(cal.values, [held], observations)
+        cal = calibrate(param_names, train, observations=observations, fixed=fixed)
+        test = predict({**cal.fixed, **cal.values}, [held], observations)
         out.append(
             {
                 "held_out": held,
