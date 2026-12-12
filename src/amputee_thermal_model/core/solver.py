@@ -950,6 +950,9 @@ def create_ode_system(
         # still air (convection only, inside a cavity). Liner and socket are
         # off the body, so their convection uses the resting coefficient.
         Q_skin_out_i = Q_skin_out_l = Q_liner_in_i = Q_liner_in_l = 0.0
+        # Liner-socket friction heat while walking (hypothesis 2.4); none doffed.
+        q_fric = 0.0 if bare else params.interface_friction_w_m2 * activity
+        Q_fric_i, Q_fric_l = q_fric * A_skin_intact, q_fric * A_skin_loc
         if bare:
             h_skin = convective_coefficient(params, activity)
             Q_skin_out_i, T_surf_i = exposed_surface_loss(
@@ -1030,6 +1033,7 @@ def create_ode_system(
             + G_lk_intact * (T_k - T_li)
             + conductances.G_lat_l * (T_ll - T_li)
             - Q_liner_in_i
+            + Q_fric_i
         ) / C_liner_intact
 
         dT_ll = (
@@ -1037,6 +1041,7 @@ def create_ode_system(
             + G_lk_loc * (T_k - T_ll)
             + conductances.G_lat_l * (T_li - T_ll)
             - Q_liner_in_l
+            + Q_fric_l
         ) / C_liner_loc
 
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
@@ -1069,6 +1074,7 @@ def create_ode_system(
                 Q_evap_si + Q_evap_sl,
             )
             q_exposed = Q_skin_out_i + Q_skin_out_l + Q_liner_in_i + Q_liner_in_l
+            q_fric_total = Q_fric_i + Q_fric_l
         else:
             # 4-node model: the single skin node is the intact-zone equation,
             # whose terms scale with (1 - α); the full-ring values are /(1 - α).
@@ -1077,12 +1083,15 @@ def create_ode_system(
             f = 1.0 / (1.0 - params.localized_fraction)
             q_skin_met, q_perf_skin, q_evap = Q_skin_intact * f, Q_perf_si * f, Q_evap_si * f
             q_exposed = (Q_skin_out_i + Q_liner_in_i) * f
+            q_fric_total = Q_fric_i * f
         terms = {
             "Q_metabolic": Q_muscle + q_skin_met,
             "Q_perfusion": Q_perf_m + q_perf_skin,
             "Q_evaporation": q_evap,
             # Socket surface, plus exposed skin and liner faces while doffed (P1.4)
             "Q_ambient": Q_amb + q_exposed,
+            # Liner-socket friction heat (hypothesis 2.4; 0 by default)
+            "Q_friction": q_fric_total,
             "T_arterial": T_art,
             "core_offset": core_offset,
             "skin_vasomotor_intact": v_i,
@@ -1102,7 +1111,7 @@ def create_ode_system(
         """Heat terms (W) at state ``y``: sources, sinks and arterial temperature.
 
         Internal conduction cancels in the total energy balance, so
-        ``sum_i C_i dT_i/dt = Q_metabolic + Q_perfusion − Q_evaporation − Q_ambient``.
+        ``sum_i C_i dT_i/dt = Q_metabolic + Q_perfusion + Q_friction − Q_evaporation − Q_ambient``.
         """
         return evaluate(t, y)[1]
 
