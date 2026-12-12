@@ -184,6 +184,7 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
 ### G4: Ghoseiri bare limb
 
 - Roadmap 2.1 bound ([hypotheses/H2.1_fat_layer.md](hypotheses/H2.1_fat_layer.md)): a subcutaneous fat layer of the measured size (Sherk et al. 2010: 10.6 mm, range 3–17 mm) brings the bare limb to the measured 27.7 °C at the upper end of that range. It also cuts the walking rises (Klute 3.1 °C measured, 1.3 °C modelled at 10.6 mm), and the fit fails. It is adopted only together with a walking heat path that bypasses the fat: exercise skin blood flow, or interface heat (2.4).
+- Roadmap 2.4 bound ([hypotheses/H2.4_interface_friction.md](hypotheses/H2.4_interface_friction.md)): liner–socket friction heat, sized from published shear and slip data (0–55 W/m² at full activity), was tested together with the fat layer. With 10.6 mm of fat it lifts the Klute walking rise from 1.3 to 1.8 °C (3.1 °C measured), and the best 10 °C final-rest change is −0.45 °C (−1.69 °C measured). It also cools the 25 °C final rest, against the measured contrast. Friction is not adopted; it remains an opt-in parameter (`interface_friction_w_m2`, default 0). Exercise-driven skin blood flow is the remaining candidate and needs measured during-walking data.
 
 
 - **(a) Low resting perfusion** [supported]: P2.2 shows this observable is controlled by resting perfusion and the surface coefficient `h_base`, not by anything inside the socket. A lower residual-limb perfusion closes it, but conflicts with the walking observables at the default hyperemia.

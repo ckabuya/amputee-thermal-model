@@ -229,7 +229,14 @@ def check_energy_budget() -> ValidationResult:
     E = ode.capacitances @ Y[:6]
     terms = [ode.heat_terms(t, Y[:, k]) for k, t in enumerate(r.time_sec)]
     net = np.array(
-        [d["Q_metabolic"] + d["Q_perfusion"] - d["Q_evaporation"] - d["Q_ambient"] for d in terms]
+        [
+            d["Q_metabolic"]
+            + d["Q_perfusion"]
+            + d.get("Q_friction", 0.0)
+            - d["Q_evaporation"]
+            - d["Q_ambient"]
+            for d in terms
+        ]
     )
     evap = np.array([d["Q_evaporation"] for d in terms])
     integral = float(trapezoid(net, r.time_sec))
