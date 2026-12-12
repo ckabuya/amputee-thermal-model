@@ -4,7 +4,7 @@
 
 **PDF version:** [model_formulation.pdf](model_formulation.pdf). Regenerate it with `python scripts/build_formulation_pdf.py`.
 
-This document sets out the physical basis of the model and its mathematics, independently of the software. It gives the governing equations, how the model equations are derived from them, the physical assumptions, the initial and boundary conditions, and the definitions of all variables and parameters. Section 13 lists the parameter values with their status. Values marked *assumed* have no literature source yet; giving every value a source is roadmap item 1.2.
+This document sets out the physical basis of the model and its mathematics, independently of the software. It gives the governing equations, how the model equations are derived from them, the physical assumptions, the initial and boundary conditions, and the definitions of all variables and parameters. Section 13 lists every parameter with its role in the model (fixed, population, calibrated, sensitivity or scenario), the range the model uses, and the evidence for its value. Values marked *assumed* have no literature source yet; sourcing them, with literature ranges, is roadmap item 1.2.
 
 ---
 
@@ -659,56 +659,114 @@ On each interval between breakpoints, the right-hand side is continuous and piec
 
 ## 13. Parameter values
 
-**Status** is one of:
+Each parameter is described in two independent ways.
 
-- **S**, sourced: the value comes from the literature or a physical constant, with a source given;
-- **C**, calibrated or set to reproduce a measured quantity;
-- **A**, assumed: a plausible value with no source yet (roadmap item 1.2);
-- **V**, scenario variable, set per simulation.
+**Role in the model**, meaning what is done with the value. A parameter can have several roles.
 
-| Symbol | Value | Unit | Status | Source or note |
-|------------|------------|---------|----|------------------------------|
-| $L$ | 0.14 | m | A | Typical transtibial segment |
-| $R_m$ | 0.040 | m | A | |
-| $t_s$ | 0.005 | m | A | Skin and subcutaneous tissue together |
-| $t_k$ | 0.004 | m | A | |
-| $\lambda$ | 1.0 | – | A | Cylinder |
-| $k_m,\ \rho_m,\ c_m$ | 0.50, 1060, 3600 | SI | A | Typical soft-tissue values; source to be cited |
-| $k_s,\ \rho_s,\ c_s$ | 0.42, 1100, 3500 | SI | A | Same |
-| $k_k,\ \rho_k,\ c_k$ | 0.15, 1500, 1200 | SI | A | Laminate socket; compare Klute et al. (2007) |
-| $\rho_b,\ c_b$ | 1050, 3600 | SI | A | |
-| Liner, silicone: $k_l,\rho_l,c_l,t_l,\varphi_l$ | 0.16, 1120, 1350, 0.006, 0.002 | SI, – | A | Conductivity within the range measured by Klute et al. (2007); $\varphi_l$ order of magnitude |
-| Liner, polyurethane gel | 0.14, 1080, 1450, 0.007, 0.002 | | A | |
-| Liner, thermoplastic elastomer | 0.18, 960, 1600, 0.008, 0.001 | | A | |
-| Liner, foam with fabric | 0.085, 350, 1300, 0.009, 0.05 | | A | |
-| $q_m^0,\ q_m^w,\ q_s^0$ | 700, 2800, 360 | W m⁻³ | A | Bounded in sensitivity analysis |
-| $\omega_m,\ \omega_s$ | 5.0×10⁻⁴, 4.0×10⁻⁴ | s⁻¹ | A | Bounded in sensitivity analysis |
-| $\sigma_p$ | 1.0 (healthy) | – | C/V | Calibrated in the population fit; lower for vascular disease |
-| $T_c,\ T_a^0$ | 37.0, 35.0 | °C | A | Counter-current pre-cooling of limb arterial blood |
-| $H$ | 4 | – | S/A | Leg blood flow rises about 8-fold in light knee-extension exercise ([doi:10.1113/jphysiol.2006.127423](https://doi.org/10.1113/jphysiol.2006.127423)); half of that assumed for slow walking with an atrophic residual limb |
-| $\tau_h$ | 20 | s | S | Femoral flow response time 17–28 s at exercise onset ([doi:10.1152/jappl.1998.85.5.1622](https://doi.org/10.1152/jappl.1998.85.5.1622)) |
-| $n$ | 1 | – | A | Low-NTU counter-current limit (section 5.4) |
-| $\Delta T_w,\ \tau_c$ | 0.3, 900 | K, s | A | Mechanism supported ([doi:10.1113/ep085383](https://doi.org/10.1113/ep085383)); values assumed for slow walking |
-| $\alpha$ | 0.15 | – | V | Lesion extent |
-| $k_s^\ell,\ \sigma_\ell,\ R''_{\text{gap}},\ b^\ell$ | 0.36, 1, 0, 1 (defaults) | SI | V | Changed per lesion condition; $\sigma_\ell$ priors 2 ± 0.5 (wound) and 3 ± 1 (inflammation), bounded to 1–6 |
-| $h_0,\ \kappa_h$ | 6.0, 2.0 | W m⁻² K⁻¹, – | A | Still indoor air; bounded in sensitivity analysis |
-| $\varepsilon,\ \varepsilon_s$ | 0.88, 0.98 | – | A | Socket surface; human skin in long-wave infrared |
-| $T_{\text{on}},\ \Delta T_{sw}$ | 33.0, 5.0 | °C, K | A | Assumed onset; no source yet |
-| $\dot q_{\max}$ | 200 | W m⁻² | C | Set so that the Klute 2014 protocol produces about 1 g of sweat (measured 0.97 ± 0.75 g, [doi:10.1682/jrrd.2015.06.0121](https://doi.org/10.1682/jrrd.2015.06.0121)) |
-| $M_{\text{cap}},\ \tau_d$ | 0.03, 60 | kg m⁻², s | A | Order of magnitude |
-| $g_{\text{dry}}$ | 6.6×10⁻¹⁰ | kg m⁻² s⁻¹ Pa⁻¹ | S | Transepidermal water loss 4–10 g m⁻² h⁻¹ ([doi:10.1111/pai.70376](https://doi.org/10.1111/pai.70376)) |
-| $g_{\text{wet}}$ | 1.77×10⁻⁶ | kg m⁻² s⁻¹ Pa⁻¹ | S | $D_v/(R_v T\,\delta)$ for a 0.1 mm gap; results are insensitive to it |
-| $\mathrm{LR}$ | 16.5 | K kPa⁻¹ | S | Lewis relation (ASHRAE Fundamentals) |
-| $L_v,\ \sigma_{SB}$ | 2.43×10⁶, 5.670×10⁻⁸ | SI | S | Physical constants |
-| $T_\infty,\ \phi$ | 10–30, 0.35–0.85 | °C, – | V | Scenario |
+- **Fixed**: the same value in every simulation.
+- **Population**: drawn separately for each synthetic subject from a normal distribution, mean ± SD, truncated to [min, max] (or to ≥ 0 where no bounds are given).
+- **Calibrated**: left free when fitting to measured studies, within physiological bounds. The fits free two or three parameters: $\sigma_p$ and $H$, plus one of $h_0$ or $\Delta T_w$.
+- **Sensitivity**: varied uniformly over the stated range in the global sensitivity analysis (Morris and Sobol, 13 factors).
+- **Scenario**: set by the simulated situation (room, condition, protocol).
 
-The global sensitivity analysis (Morris and Sobol, 13 factors) shows which of these matter most for the measured observables:
+**Evidence for the default value:**
 
-- resting perfusion dominates resting and bare-limb temperatures;
-- exercise hyperemia dominates the walking responses;
+- **S**, sourced from the literature or a physical constant;
+- **C**, calibrated to a measured quantity;
+- **A**, assumed: a plausible value without a source yet.
+
+The column **Literature / normal range** gives a measured range only where one has already been verified. "To source (1.2)" marks the ranges that roadmap item 1.2 will add from the literature, with verified references. Model ranges come from the software and are not literature ranges. Many are deliberately wide, so that the analysis does not depend on an uncertain default.
+
+### 13.1 Geometry and materials
+
+| Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
+|--------|-----------|------|---------|---------------|--------|-----------------|
+| $L$ | 0.14 | m | Population | 0.14 ± 0.015, [0.10, 0.20] | A | To source (1.2) |
+| $R_m$ | 0.040 | m | Population | 0.040 ± 0.003, [0.030, 0.055] | A | To source (1.2) |
+| $t_s$ | 0.005 | m | Population | 0.005 ± 0.001, [0.003, 0.008] | A | To source (1.2); skin and subcutaneous tissue together |
+| $t_k$ | 0.004 | m | Population | 0.004 ± 0.001, [0.002, 0.007] | A | To source (1.2) |
+| $\lambda$ | 1.0 | – | Fixed | – | A | Cylinder |
+| $k_m,\ \rho_m,\ c_m$ | 0.50, 1060, 3600 | SI | Fixed | – | A | To source (1.2) |
+| $k_s,\ \rho_s,\ c_s$ | 0.42, 1100, 3500 | SI | Fixed | – | A | To source (1.2) |
+| $k_k,\ \rho_k,\ c_k$ | 0.15, 1500, 1200 | SI | Fixed | – | S ($k_k$) | Sockets 0.148–0.150 W m⁻¹ K⁻¹ (Klute et al., 2007) |
+| $\rho_b,\ c_b$ | 1050, 3600 | SI | Fixed | – | A | To source (1.2) |
+| Liner type | silicone | – | Population | silicone 0.40, polyurethane gel 0.25, thermoplastic elastomer 0.20, foam with fabric 0.15 (probabilities) | A | – |
+| $k_l$ (by liner) | 0.16, 0.14, 0.18, 0.085 | W m⁻¹ K⁻¹ | Fixed per liner; Sensitivity | × 0.6–1.5 for all liners | S (range) | Liners 0.085–0.266 W m⁻¹ K⁻¹ (Klute et al., 2007) |
+| $\rho_l,\ c_l$ (by liner) | 1120/1350; 1080/1450; 960/1600; 350/1300 | SI | Fixed per liner | – | A | To source (1.2) |
+| $t_l$ (by liner) | 6, 7, 8, 9 | mm | Fixed per liner | – | A | To source (1.2) |
+| $\varphi_l$ (by liner) | 0.002, 0.002, 0.001, 0.05 | – | Fixed per liner | – | A | To source (1.2); order of magnitude |
+| $R''_{\text{fit}}$ | 0 | m² K W⁻¹ | Sensitivity | 0–0.01 (an air gap of up to about 0.25 mm) | A | To source (1.2) |
+
+### 13.2 Physiology
+
+| Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
+|--------|-----------|------|---------|---------------|--------|-----------------|
+| $q_m^0$ | 700 | W m⁻³ | Population; Sensitivity | 700 ± 100 (≥ 0); sensitivity 350–1400 | A | To source (1.2) |
+| $q_m^w$ | 2800 | W m⁻³ | Population; Calibration bound; Sensitivity | 2800 ± 400 (≥ 0); bound 1000–8000 | A | To source (1.2) |
+| $q_s^0$ | 360 | W m⁻³ | Population | 360 ± 50 (≥ 0) | A | To source (1.2) |
+| $\omega_m$ | 5.0×10⁻⁴ | s⁻¹ | Population | 5.0 ± 1.0 ×10⁻⁴ (≥ 0) | A | To source (1.2) |
+| $\omega_s$ | 4.0×10⁻⁴ | s⁻¹ | Population | 4.0 ± 1.0 ×10⁻⁴ (≥ 0) | A | To source (1.2) |
+| $\sigma_p$ | 1.0 | – | Population (by condition, section 13.4); Calibrated; Sensitivity | Calibration and sensitivity 0.3–2.0; population bounds 0.1–2.0 | C | Reduced resting flow in diabetes ([doi:10.1089/dia.2008.0009](https://doi.org/10.1089/dia.2008.0009)); range to source (1.2) |
+| $T_c$ | 37.0 | °C | Fixed | – | A | To source (1.2) |
+| $T_a^0$ | 35.0 | °C | Sensitivity | 34.0–36.5 | A | To source (1.2) |
+| $H$ | 4 | – | Calibrated; Sensitivity | 1–8 | S/A | Leg blood flow rises about 8-fold in light one-leg knee extension ([doi:10.1113/jphysiol.2006.127423](https://doi.org/10.1113/jphysiol.2006.127423)); half of that assumed for slow walking with an atrophic limb |
+| $\tau_h$ | 20 | s | Sensitivity | 10–60 | S | Femoral flow response time 17.3 s upright, 27.6 s supine ([doi:10.1152/jappl.1998.85.5.1622](https://doi.org/10.1152/jappl.1998.85.5.1622)) |
+| $n$ | 1 | – | Calibration bound; Sensitivity | 0–2 | A | Low-NTU counter-current limit (section 5.4) |
+| $\Delta T_w$ | 0.3 | K | Calibrated (one fit); Sensitivity | 0–1 | A | Mechanism supported ([doi:10.1113/ep085383](https://doi.org/10.1113/ep085383)); value to source (1.2) |
+| $\tau_c$ | 900 | s | Sensitivity | 300–1800 | A | To source (1.2) |
+
+### 13.3 Surface exchange and moisture
+
+| Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
+|--------|-----------|------|---------|---------------|--------|-----------------|
+| $h_0$ | 6.0 | W m⁻² K⁻¹ | Calibrated (one fit); Sensitivity | 3–12 | A | To source (1.2); still indoor air |
+| $\kappa_h$ | 2.0 | – | Sensitivity | 1–3 | A | To source (1.2) |
+| $\varepsilon$ | 0.88 | – | Fixed | – | A | To source (1.2) |
+| $\varepsilon_s$ | 0.98 | – | Fixed | – | A | To source (1.2) |
+| $T_{\text{on}},\ \Delta T_{sw}$ | 33.0, 5.0 | °C, K | Fixed | – | A | To source (1.2) |
+| $\dot q_{\max}$ | 200 | W m⁻² | Fixed | – | C | Set so that the Klute 2014 protocol gives about 1 g of sweat; measured 0.97 ± 0.75 g ([doi:10.1682/jrrd.2015.06.0121](https://doi.org/10.1682/jrrd.2015.06.0121)) |
+| $M_{\text{cap}},\ \tau_d$ | 0.03, 60 | kg m⁻², s | Fixed | – | A | To source (1.2) |
+| $g_{\text{dry}}$ | 6.6×10⁻¹⁰ | kg m⁻² s⁻¹ Pa⁻¹ | Fixed | – | S | Transepidermal water loss 4–10 g m⁻² h⁻¹ ([doi:10.1111/pai.70376](https://doi.org/10.1111/pai.70376)) |
+| $g_{\text{wet}}$ | 1.77×10⁻⁶ | kg m⁻² s⁻¹ Pa⁻¹ | Fixed | – | S | $D_v/(R_v T\,\delta)$ for a 0.1 mm gap; results are insensitive to it |
+| $\mathrm{LR}$ | 16.5 | K kPa⁻¹ | Fixed | – | S | Lewis relation (ASHRAE Fundamentals) |
+| $L_v,\ \sigma_{SB}$ | 2.43×10⁶, 5.670×10⁻⁸ | SI | Fixed | – | S | Physical constants |
+
+### 13.4 Scenario and lesion parameters
+
+| Symbol | Default | Unit | Role | Range used in model | Evidence | Literature / normal range |
+|--------|-----------|------|---------|---------------|--------|-----------------|
+| $T_\infty$ | 25 | °C | Scenario | Synthetic cohort: 10, 20, 25, 30; study rooms as reported | – | – |
+| $\phi$ | 0.5 | – | Scenario | Synthetic cohort: 0.35, 0.60, 0.85 | – | – |
+| $A(t),\ D(t)$ | – | – | Scenario | Protocol (section 9) | – | – |
+| $\alpha$ | 0.15 | – | Population | 0.15 ± 0.03, [0.08, 0.25] | A | To source (1.2) |
+| $\sigma_\ell$ | 1 | – | Population (by condition) | See table below; bounds 1–6 with a lesion, 0.5–2 without | A | Clinical hotspot differences of about 0.2–1.5 °C are reproduced by these priors (periwound +0.5 °C, [doi:10.1002/ajh.23571](https://doi.org/10.1002/ajh.23571); 2.2 °C alarm threshold, [doi:10.1177/19322968241249970](https://doi.org/10.1177/19322968241249970)) |
+| $k_s^\ell$ | 0.36 | W m⁻¹ K⁻¹ | Population (by condition) | See table below; bounds 0.2–0.6 | A | To source (1.2) |
+| $R''_{\text{gap}}$ | 0 | m² K W⁻¹ | Population (by condition) | See table below; bounds 0–0.06 | A | Derived: 2–3 mm dressing foam at $k$ 0.05–0.1 gives 0.005–0.06; to source (1.2) |
+| $b^\ell$ | 1 | – | Population (by condition) | See table below; bounds 0.5–4 | A | To source (1.2) |
+| $Q_{\text{hs}}$ | 0 | W | Fixed | 0 (inflammation acts through $\sigma_\ell$) | – | – |
+
+**Population priors by condition** (mean ± SD, truncated to the bounds above). In lesion-free subjects, $\sigma_\ell$ is drawn from 1 ± 0.25 within [0.5, 2] to represent ordinary regional variation of skin blood flow, so that healthy and early pre-ulcer skin overlap.
+
+| Condition | $\sigma_p$ | $\sigma_\ell$ | $k_s^\ell$ | $R''_{\text{gap}}$ | $b^\ell$ |
+|------------|------------|------------|------------|------------|------------|
+| Healthy | 1.0 ± 0.3 | 1 ± 0.25 | 0.42 ± 0.02 | 0 | 1 |
+| Diabetic vascular | 0.5 ± 0.15 | 1 ± 0.25 | 0.42 ± 0.02 | 0 | 1 |
+| Pre-ulcer hotspot | 1.0 ± 0.3 | 3.0 ± 1.0 | 0.42 ± 0.02 | 0 | 1 |
+| Ulcer wound | 0.8 ± 0.24 | 2.0 ± 0.5 | 0.30 ± 0.03 | 0.03 ± 0.015 | 2.0 ± 0.5 |
+| Diabetic pre-ulcer | 0.5 ± 0.15 | 3.0 ± 1.0 | 0.42 ± 0.02 | 0 | 1 |
+| Diabetic ulcer | 0.45 ± 0.135 | 2.0 ± 0.5 | 0.30 ± 0.03 | 0.03 ± 0.015 | 2.0 ± 0.5 |
+
+The SD of $\sigma_p$ is 30 % of the mean in every condition. This is an assumption: skin blood flow varies widely between people. The default $k_s^\ell$ = 0.36 applies only to single simulations; the synthetic cohort uses the condition priors.
+
+### 13.5 What the sensitivity analysis shows
+
+The global sensitivity analysis varies the 13 factors marked *Sensitivity* over their model ranges. It ranks which of them matter for the measured observables:
+
+- resting perfusion ($\sigma_p$) dominates resting and bare-limb temperatures;
+- exercise hyperemia ($H$) dominates the walking responses;
 - liner conductivity dominates the donning response.
 
-Assumed values with high sensitivity are therefore the first to source or measure.
+Assumed values with high sensitivity are therefore the first to source or to measure in roadmap Phases 1 and 3.
 
 ---
 
