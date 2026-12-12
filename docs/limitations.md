@@ -137,7 +137,7 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
 | # | Gap (model vs measured) | Test | Candidate explanations, most likely first |
 |---|---|---|---|
 | G1 | **Klute 2014 30-min walking rise:** +1.9 °C vs +3.1 °C (95 % CI 2.4–3.8), interface, donning start | `test_solver.py` Klute CI (strict) | (a) residual-limb perfusion contrast; (b) interface friction and shear heating; (c) sensor and sampling effects; (d) 1-D geometry. Rejected: sweat in a sealed liner (P1.1), core-temperature rise (P1.6), lumping error (P2.3) |
-| G2 | **Mathur 2016 10 °C post-walk cooling:** −1.69 °C measured; the model cannot go below −1.24 °C anywhere in the 13-factor box (P2.2, re-run in P2.3) | Calibration χ² (`test_calibration.py`, strict) | (a) non-equilibrium start; (b) centrally driven sweating that evaporates after walking; (c) data limits |
+| G2 | **Mathur 2016 10 °C post-walk cooling:** −1.69 °C measured; the model cannot go below −1.24 °C anywhere in the 13-factor box (P2.2, re-run in P2.3) | Calibration χ² (`test_calibration.py`, strict) | (a) non-equilibrium start; (b) centrally driven sweating that evaporates after walking; (c) data limits; (d) cold-induced skin vasoconstriction (hypothesis) |
 | G3 | **Mathur 2016 start temperature t0:** the equilibrium start misses by up to 5.6 °C | `test_benchmarks.py` (strict) | Pre-protocol history: the liner was at 28–30 °C in 10 °C air, so the sessions did not start in equilibrium (P2.1a). The `donning` or `uniform` start can be selected instead |
 | G4 | **Ghoseiri 2021 bare limb after 30 min seated:** 30.8 °C vs 27.7 ± 0.8 °C | `test_solver.py` (strict) | (a) low resting perfusion of traumatic residual limbs; (b) distal and regional cooling missing in 1-D; (c) uncertain room conditions |
 | G5 | **Population fit:** χ²/dof 3.3 > 2 (two-parameter fit) | `test_calibration.py` (strict) | Follows from G1, G2 and G4. More free parameters do not help (P2.2: the four walking factors are not identifiable from skin temperature alone) |
@@ -171,6 +171,12 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
   - Two subjects, one session each.
   - Logger clock glitches.
   - One defective channel (S2, 25 °C).
+- **(d) Cold-induced skin vasoconstriction** [hypothesis, to test].
+  - The model's skin perfusion follows activity only, never temperature. In the cold, skin blood flow falls, through a reflex response to whole-body cooling and through the direct effect of local cooling (Alvarez et al. 2006, doi:10.1152/japplphysiol.01265.2005).
+  - Subjects sat in shorts in a 10 °C chamber for 35 min. A progressive reflex vasoconstriction would lower residual-limb perfusion as the session goes on, and the cooling would show most after the walk, when exercise hyperemia fades.
+  - The sensitivity analysis supports the lever: the 10 °C recovery change is controlled mostly by resting perfusion (Sobol S_T 0.77). A constant perfusion cannot reproduce it; the hypothesis is a perfusion that falls over time in the cold.
+  - Predicted signature: cooling during the final rest at 10 °C but not at 25 °C (measured: −1.54 and −1.84 °C at 10 °C; +1.01 and −0.05 °C at 25 °C), and a downward drift already in the first rest at 10 °C. The first-rest data are mixed: −0.19 °C for S1 but +0.15 °C for S2, so the hypothesis is not yet supported by them.
+  - *Evidence:* skin blood flow (laser Doppler) or skin–core temperature gradient during a cold session; a temperature-dependent perfusion option tested against all studies (roadmap Phase 2), not fitted to this gap alone.
 
 ### G4: Ghoseiri bare limb
 

@@ -10,6 +10,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ### Changed
 - Roadmap revised to put physics first (`docs/roadmap.md`): the goal is a physically justified, experimentally validated and reproducible model, which then serves as the foundation for sensors and ML. The roadmap adds a code-free model formulation document, a parameter ledger with sources, trajectory validation with pre-specified acceptance criteria, a blind-prediction phantom study, and three documentation inconsistencies to fix first.
 
+### Fixed
+- Documentation inconsistencies (roadmap item 1.3). `docs/verification.md` §3.1 replaced the v0.1 Mathur table (rounded targets such as a +3 °C walk rise at 10 °C, and RMSE figures from per-profile tuning) with the measured targets from the raw data and the v0.2.0 model values from the release files. §6.2, §6.3 and §8 now match the v0.2.0 cohort check, the population priors and the non-strict permutation xfail. The sensitivity ranking in `docs/mathematics.md` now gives the v0.2.0 Sobol results: resting perfusion and exercise hyperemia dominate, not the surface coefficient. Gap G2 in `docs/limitations.md` lists cold-induced skin vasoconstriction as hypothesis (d), with its evidence (Alvarez et al. 2006), the predicted signature and the measurement that would test it; the first-rest data are mixed and do not yet support it.
+
 ### Added
 - Zenodo DOI for v0.2.0 (10.5281/zenodo.25097431; concept DOI 10.5281/zenodo.25097430): DOI badge in the README, `doi` and `identifiers` in `CITATION.cff`, `doi` in the BibTeX entry.
 - `CONTRIBUTING.md`: issue reporting, development setup, pre-PR checks, project rules, support and governance. JOSS submission moved to Q3 2027 in the roadmap (JOSS requires six months of public history).

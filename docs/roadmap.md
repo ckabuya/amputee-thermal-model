@@ -33,7 +33,7 @@ Sensor and ML work continues, but only on top of a physics model whose error is 
 | **Pre-specified acceptance criteria** | **Partial** | The gap register explains failures after the fact. There is no protocol fixing, before new data arrive, what counts as agreement and what counts as a missing mechanism. |
 | **Experimental data collected to test this model** | **Missing** | All validation uses published or reused data. |
 
-### Inconsistencies found during this review (to fix first)
+### Inconsistencies found during this review (fixed in 1.3)
 
 1. [verification.md](verification.md) §3.1 still shows a v0.1 Mathur table (for example "ΔWalk +3 °C" at 10 °C) and old RMSE claims. They contradict the release data: the measured walk change at 10 °C is −0.29 / +0.78 °C (`docs/changes/metrics/release_v0.2.0/mathur_targets.json`).
 2. The "Sensitivity Analysis" ranking at the end of [mathematics.md](mathematics.md) puts the surface coefficient first. The v0.2.0 Sobol analysis shows that resting perfusion and exercise hyperemia dominate.

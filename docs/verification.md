@@ -136,26 +136,36 @@ The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.m
 **Reference**: "Temperature Profile of the Residual Limb for two Trans-tibial Amputee Subjects"
 DOI: 10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8
 
-**Data**: Two transtibial subjects, 10°C and 25°C ambient, rest-walk-rest protocol.
+**Data**: two transtibial subjects, 10 °C and 25 °C chamber, 40 % RH, 10 min seated rest, 10 min treadmill walk at 0.62 m/s, 15 min seated rest (Mathur et al. 2016). The targets are derived from the raw files by `scripts/derive_mathur_targets.py`: the mean of the lateral and medial skin thermocouples over the first 30 s and over the last minute of each period. All numbers below are from the v0.2.0 release files in `docs/changes/metrics/release_v0.2.0/`.
 
-| Condition | Subject | Skin Rest Start | Skin Walk End | Skin Rest End | ΔWalk |
-|-----------|---------|-----------------|---------------|---------------|-------|
-| 10°C | S1 | ~28°C | ~31°C | ~29°C | +3°C |
-| 25°C | S1 | ~32.5°C | ~35.5°C | ~33.5°C | +3°C |
+**Measured** (`mathur_targets.json`, °C):
 
-**Model Calibration**: Using `fit_to_benchmark()` to optimize:
-- h_base: 6–10 W/m²·K
-- q_walk_muscle_vol: 2500–3000 W/m³
-- perfusion_scale: 0.8–1.2
-- t_arterial: 33–37°C
+| Session | Rest start | Pre-walk | Walk end | Rest end | Walk change | Recovery change |
+|---|---|---|---|---|---|---|
+| S1, 10 °C | 31.31 | 31.12 | 30.83 | 29.29 | −0.29 | −1.54 |
+| S2, 10 °C | 34.44 | 34.59 | 35.37 | 33.53 | +0.78 | −1.84 |
+| S1, 25 °C | 29.05 | 29.26 | 30.47 | 31.48 | +1.21 | +1.01 |
+| S2, 25 °C | 33.42 | 34.10 | 35.75 | 35.70 | +1.65 | −0.05 |
 
-**Default Parameter RMSE** (no calibration): 1.4–2.7°C  
-**Calibrated RMSE** (with `fit_to_benchmark`): ~0.9–1.4°C (hitting parameter bounds)
+The walk change is walk end minus pre-walk; the recovery change is rest end minus walk end. At 10 °C, subject 1's skin falls during the walk and both subjects cool by about 1.7 °C afterwards. The S2 25 °C session has a defective channel: the lateral and medial skin channels are identical on 86 % of samples.
 
-**Note**: The model with default parameters does not achieve the 0.3–0.6°C RMSE previously claimed. Calibration pushes parameters to physiological limits (perfusion_scale → 3–5×, h_base → 12–15 W/m²·K) to reach ~0.9°C RMSE, indicating structural model limitations (lumped 1D approximation, missing axial conduction, simplified perfusion). This is documented as a known limitation.
+**Model, v0.2.0 defaults, started in equilibrium with the prosthesis on** (`calibration.json` "default", `physics_baseline.json`, `benchmark_validation.log`):
+
+| Observable | Measured (mean of 2 subjects ± SD used in calibration) | Model | z |
+|---|---|---|---|
+| Walk change, 10 °C | +0.25 ± 0.76 | +1.01 | 1.0 |
+| Recovery change, 10 °C | −1.69 ± 0.50 | −0.05 | 3.3 |
+| Walk change, 25 °C | +1.43 ± 0.50 | +0.74 | −1.4 |
+| Recovery change, 25 °C | +0.48 ± 0.75 | −0.03 | −0.7 |
+
+The model's start (29.05 °C at 10 °C, 32.70 °C at 25 °C) is its own steady state, not a fit to the measured start. RMSE over the three later targets: S1 10 °C 1.34, S2 10 °C 4.88, S1 25 °C 2.85, S2 25 °C 2.04 °C. Most of it is an offset between subjects (S2 is 3–5 °C warmer than S1 in the same chamber), which a single default physiology cannot represent.
+
+The 10 °C post-walk cooling is the largest disagreement. It is gap G2 in [limitations.md §6](limitations.md): no parameter set in the 13-factor sensitivity box reaches below −1.24 °C.
+
+(v0.1.x showed a table with rounded targets of unknown origin, such as a +3 °C walk rise at 10 °C, together with RMSE figures from per-profile tuning. The raw data do not support those targets and the figures are withdrawn; see `subjects/profiles.py`.)
 
 **Initial conditions (v0.2.0 P1.3)**:
-- Benchmarks start from their own `initial_state`: Klute 2014 from `donning`, and Mathur from `steady_state`, which makes the Mathur t0 a prediction (28.18 / 32.53 °C against 28.0 / 32.5 °C measured).
+- Benchmarks start from their own `initial_state`: Klute 2014 from `donning`, and Mathur from `steady_state`. The pre-protocol history of the Mathur sessions is not documented, and the liner was already at 28–30 °C at t0, far above the chamber air.
 - Benchmarks are compared on the skin–liner interface temperature, where the sensors sit.
 - An explicit `initial_temp` reproduces the uniform start described below.
 
@@ -226,19 +236,11 @@ Both remain available. Their accuracy has not been re-benchmarked under realisti
 
 ### 6.2 Feature Table Integrity
 
-**Test**: Verify expected number of subjects, runs, and no missing values.
-
-**Expected** (48 subjects, 4 temps, 3 RH, 4 conditions):
-- 48 unique subjects
-- 576 runs (48 × 4 × 3)
-- 40,896 time-series rows (576 × ~71 time points)
+**Test**: `check_feature_table_integrity()` generates a small cohort (4 subjects, 8 runs) and checks the number of subjects and runs and that no feature is missing.
 
 ### 6.3 Parameter Distributions
 
-Verify generated subject parameters fall within physiological ranges:
-- Perfusion_scale: 0.3–1.2 (diabetic can go lower)
-- Hotspot heat: 0–3 W
-- Geometry within anatomical ranges
+The population priors and their truncation bounds are listed in [parameters.md](parameters.md) and checked against the code by `tests/test_parameter_ledger.py`. For example, the whole-limb perfusion scale is drawn per condition (means 0.45–1.0, SD 30 % of the mean) within 0.1–2.0. The fixed lesion heat source is zero in v0.2.0: inflammation acts through the lesion perfusion scale (1–6).
 
 ## 7. Running Validation
 
@@ -271,7 +273,7 @@ comp = compare_to_benchmark("mathur_25c_subject1")
 | Physical monotonicity, RH effect, transients | Strict, with a minimum effect size | pass |
 | Lumping (P2.3) | Lumped vs 1-D finite-volume walking response ≤ 0.03 °C | pass |
 | Benchmarks and calibration | Inside published CIs; population fit χ²/dof < 2 inside bounds | **fail**: strict xfails G1–G5 ([limitations.md §6](limitations.md)) |
-| ML permutation | Subject-wise CV p < 0.05 | **fail** (p = 0.050): strict xfail |
+| ML permutation | Subject-wise CV p < 0.05 | **fail** (p = 0.050): xfail, not strict, because the result sits on the test boundary (p = 0.025 on Python 3.10; §5.4) |
 | Unseen climate | Subject + climate holdout > 0.5 (2 classes) | **fail** (0.375): strict xfail |
 | Data quality | No NaN/Inf; correct dimensions | pass |
 
