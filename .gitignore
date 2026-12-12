@@ -23,6 +23,7 @@ Thumbs.db
 
 # Generated data and outputs
 *.csv
+!docs/parameters.csv
 *.pkl
 *.png
 *.json
