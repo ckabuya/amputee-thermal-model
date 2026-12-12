@@ -24,4 +24,4 @@ session    phase  bias   RMSE  max|e| | shape RMSE | slope meas/model °C/min | 
 * lateral and medial skin channels identical (defective); site spread not usable.
 shape = error after removing each series' mean over 9-10 min (response, not level).
 
-wrote C:\Users\chris\Documents\amputee_data_modelling\docs\changes\metrics\release_v0.3.0\mathur_trajectories.json
+wrote <repo>\docs\changes\metrics\release_v0.3.0\mathur_trajectories.json

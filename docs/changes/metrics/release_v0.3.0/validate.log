@@ -1,26 +1,57 @@
 Running validation tests...
-Generating dataset:   0%|          | 0/8 [00:00<?, ?it/s]Generating dataset:  75%|███████▌  | 6/8 [00:00<00:00, 51.53it/s]Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 39.62it/s]
-Extracting features...
-Creating time-series dataframe...
-Saved time-series to test_validation_data\timeseries.csv
-Saved features to test_validation_data\features.csv
-Generating dataset:   0%|          | 0/72 [00:00<?, ?it/s]Generating dataset:   8%|▊         | 6/72 [00:00<00:01, 55.03it/s]Generating dataset:  17%|█▋        | 12/72 [00:00<00:01, 50.39it/s]Generating dataset:  25%|██▌       | 18/72 [00:00<00:01, 48.60it/s]Generating dataset:  33%|███▎      | 24/72 [00:00<00:00, 49.39it/s]Generating dataset:  40%|████      | 29/72 [00:00<00:00, 48.29it/s]Generating dataset:  47%|████▋     | 34/72 [00:00<00:00, 45.92it/s]Generating dataset:  54%|█████▍    | 39/72 [00:00<00:00, 44.18it/s]Generating dataset:  61%|██████    | 44/72 [00:00<00:00, 44.37it/s]Generating dataset:  68%|██████▊   | 49/72 [00:01<00:00, 43.91it/s]Generating dataset:  75%|███████▌  | 54/72 [00:01<00:00, 43.36it/s]Generating dataset:  82%|████████▏ | 59/72 [00:01<00:00, 43.18it/s]Generating dataset:  89%|████████▉ | 64/72 [00:01<00:00, 42.28it/s]Generating dataset:  96%|█████████▌| 69/72 [00:01<00:00, 40.88it/s]Generating dataset: 100%|██████████| 72/72 [00:01<00:00, 44.47it/s]
-Extracting features...
-Creating time-series dataframe...
-Saved time-series to test_validation_data\timeseries.csv
-Saved features to test_validation_data\features.csv
-Generating dataset:   0%|          | 0/32 [00:00<?, ?it/s]Generating dataset:  12%|█▎        | 4/32 [00:00<00:00, 37.47it/s]Generating dataset:  28%|██▊       | 9/32 [00:00<00:00, 41.74it/s]Generating dataset:  44%|████▍     | 14/32 [00:00<00:00, 42.85it/s]Generating dataset:  59%|█████▉    | 19/32 [00:00<00:00, 45.03it/s]Generating dataset:  75%|███████▌  | 24/32 [00:00<00:00, 46.42it/s]Generating dataset:  94%|█████████▍| 30/32 [00:00<00:00, 48.46it/s]Generating dataset: 100%|██████████| 32/32 [00:00<00:00, 46.29it/s]
-Extracting features...
-Creating time-series dataframe...
-Saved time-series to test_validation_data\timeseries.csv
-Saved features to test_validation_data\features.csv
-Generating dataset:   0%|          | 0/16 [00:00<?, ?it/s]Generating dataset:  31%|███▏      | 5/16 [00:00<00:00, 47.18it/s]Generating dataset:  62%|██████▎   | 10/16 [00:00<00:00, 45.77it/s]Generating dataset:  94%|█████████▍| 15/16 [00:00<00:00, 45.53it/s]Generating dataset: 100%|██████████| 16/16 [00:00<00:00, 45.53it/s]
+
+Generating dataset:   0%|          | 0/8 [00:00<?, ?it/s]
+Generating dataset:  75%|███████▌  | 6/8 [00:00<00:00, 51.53it/s]
+Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 39.62it/s]
 Extracting features...
 Creating time-series dataframe...
 Saved time-series to test_validation_data\timeseries.csv
 Saved features to test_validation_data\features.csv
 
-Validation complete. Results saved to C:\Users\chris\Documents\amputee_data_modelling\validation_results.json
+Generating dataset:   0%|          | 0/72 [00:00<?, ?it/s]
+Generating dataset:   8%|▊         | 6/72 [00:00<00:01, 55.03it/s]
+Generating dataset:  17%|█▋        | 12/72 [00:00<00:01, 50.39it/s]
+Generating dataset:  25%|██▌       | 18/72 [00:00<00:01, 48.60it/s]
+Generating dataset:  33%|███▎      | 24/72 [00:00<00:00, 49.39it/s]
+Generating dataset:  40%|████      | 29/72 [00:00<00:00, 48.29it/s]
+Generating dataset:  47%|████▋     | 34/72 [00:00<00:00, 45.92it/s]
+Generating dataset:  54%|█████▍    | 39/72 [00:00<00:00, 44.18it/s]
+Generating dataset:  61%|██████    | 44/72 [00:00<00:00, 44.37it/s]
+Generating dataset:  68%|██████▊   | 49/72 [00:01<00:00, 43.91it/s]
+Generating dataset:  75%|███████▌  | 54/72 [00:01<00:00, 43.36it/s]
+Generating dataset:  82%|████████▏ | 59/72 [00:01<00:00, 43.18it/s]
+Generating dataset:  89%|████████▉ | 64/72 [00:01<00:00, 42.28it/s]
+Generating dataset:  96%|█████████▌| 69/72 [00:01<00:00, 40.88it/s]
+Generating dataset: 100%|██████████| 72/72 [00:01<00:00, 44.47it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Generating dataset:   0%|          | 0/32 [00:00<?, ?it/s]
+Generating dataset:  12%|█▎        | 4/32 [00:00<00:00, 37.47it/s]
+Generating dataset:  28%|██▊       | 9/32 [00:00<00:00, 41.74it/s]
+Generating dataset:  44%|████▍     | 14/32 [00:00<00:00, 42.85it/s]
+Generating dataset:  59%|█████▉    | 19/32 [00:00<00:00, 45.03it/s]
+Generating dataset:  75%|███████▌  | 24/32 [00:00<00:00, 46.42it/s]
+Generating dataset:  94%|█████████▍| 30/32 [00:00<00:00, 48.46it/s]
+Generating dataset: 100%|██████████| 32/32 [00:00<00:00, 46.29it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Generating dataset:   0%|          | 0/16 [00:00<?, ?it/s]
+Generating dataset:  31%|███▏      | 5/16 [00:00<00:00, 47.18it/s]
+Generating dataset:  62%|██████▎   | 10/16 [00:00<00:00, 45.77it/s]
+Generating dataset:  94%|█████████▍| 15/16 [00:00<00:00, 45.53it/s]
+Generating dataset: 100%|██████████| 16/16 [00:00<00:00, 45.53it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to test_validation_data\timeseries.csv
+Saved features to test_validation_data\features.csv
+
+Validation complete. Results saved to <repo>\validation_results.json
   solver_convergence: PASS
     max_temp_diff_c: 7.944521925651316e-06
     threshold_c: 0.01
