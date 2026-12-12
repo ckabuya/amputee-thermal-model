@@ -84,6 +84,20 @@ The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.m
 
 `validation.calibration` fits shared physiological parameters to verified observations (Klute 2014, Peery 2005, Ghoseiri 2021) using their between-subject SDs, and predicts each study from a fit to the others. See the [change record](changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction). Result: parameters reach physiological bounds and held-out errors reach 1.4–2.0 SD, which points to a missing mechanism rather than a calibration problem.
 
+### 1.7 Decay to ambient with all sources off (roadmap 1.4)
+
+`tests/test_verification_additions.py`. Metabolism, perfusion, sweating and transepidermal water loss are switched off, so the only remaining exchange is with the room through the socket surface. The network is then a passive RC network whose coupling is cooperative (every off-diagonal term of the Jacobian is ≥ 0), so from a uniform start above ambient every node must cool monotonically and never undershoot.
+
+Test: every node starts at 37 °C in a 20 °C room, for 48 h (the slowest time constant is about 4 h), with 6 and with 4 nodes. Pass criterion: no node temperature rises between samples (tolerance 10⁻⁶ °C), no node falls below ambient, and every node ends within 0.001 °C of ambient. A second test checks that the metabolic, perfusion and evaporation terms are exactly zero in this configuration.
+
+### 1.8 Long-time limit equals the algebraic steady state (roadmap 1.4)
+
+The steady-state start solves the node balances with all time derivatives set to zero. The test integrates the full system for 24 h at constant activity from a uniform 30 °C and compares the end state with that algebraic solution. It covers rest at 20 °C and 10 °C, walking at 10 °C, and the 4-node model. Pass criterion: every node within 0.002 °C, and no drift from the steady-state start. The comparison is restricted to conditions in which the skin stays below sweat onset, because the algebraic steady state holds the sweat films at zero.
+
+### 1.9 Dimensional check of every source term (roadmap 1.4)
+
+Each term of the energy identity (metabolism, perfusion, evaporation, ambient loss) is rebuilt from the equations of [model_formulation.md](model_formulation.md) with SI dimensions carried as exponents of kg, m, s and K. Adding quantities with different dimensions raises an error. Pass criterion: every term has the dimensions of watts, and its value equals the code's value (relative 10⁻⁹ or better) at a walking state with a wet film, a permeable liner and an inflamed lesion. Intermediate quantities are checked too: vapour conductances in kg/(m² s Pa), vapour flux in kg/(m² s), the radiative coefficient in the units of the convective one.
+
 ## 2. Physical Boundary Checks
 
 ### 2.1 Ambient Temperature Monotonicity
@@ -272,6 +286,9 @@ comp = compare_to_benchmark("mathur_25c_subject1")
 | Linear network | Model vs exact RC solution | pass |
 | Physical monotonicity, RH effect, transients | Strict, with a minimum effect size | pass |
 | Lumping (P2.3) | Lumped vs 1-D finite-volume walking response ≤ 0.03 °C | pass |
+| Decay to ambient (1.4) | Sources off: monotone cooling, no undershoot, ambient within 0.001 °C after 48 h | pass |
+| Long-time limit (1.4) | 24 h integration within 0.002 °C of the algebraic steady state | pass |
+| Dimensions (1.4) | Every source term in watts and equal to the code's value | pass |
 | Benchmarks and calibration | Inside published CIs; population fit χ²/dof < 2 inside bounds | **fail**: strict xfails G1–G5 ([limitations.md §6](limitations.md)) |
 | ML permutation | Subject-wise CV p < 0.05 | **fail** (p = 0.050): xfail, not strict, because the result sits on the test boundary (p = 0.025 on Python 3.10; §5.4) |
 | Unseen climate | Subject + climate holdout > 0.5 (2 classes) | **fail** (0.375): strict xfail |
