@@ -1,0 +1,8 @@
+s1_10c: start 31.31  pre-walk 31.12  walk-end 30.83  end 29.29  (walk -0.29, recovery -1.54; liner start 30.30)
+s1_25c: start 29.05  pre-walk 29.26  walk-end 30.47  end 31.48  (walk +1.21, recovery +1.01; liner start 28.04)
+s2_10c: start 34.44  pre-walk 34.59  walk-end 35.37  end 33.53  (walk +0.78, recovery -1.84; liner start 29.43)
+s2_25c: start 33.42  pre-walk 34.10  walk-end 35.75  end 35.70  (walk +1.65, recovery -0.05; liner start 28.40)  DEFECT: lateral and medial skin channels identical on 86% of samples (from ~3 min)
+pooled walk_change_10c: +0.25 (SD of 2 = 0.76) [-0.29, 0.78]
+pooled recovery_change_10c: -1.69 (SD of 2 = 0.21) [-1.54, -1.84]
+pooled walk_change_25c: +1.43 (SD of 2 = 0.31) [1.21, 1.65]
+pooled recovery_change_25c: +0.48 (SD of 2 = 0.75) [1.01, -0.05]

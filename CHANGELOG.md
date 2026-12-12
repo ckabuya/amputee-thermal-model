@@ -9,7 +9,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [0.3.0] - 2026-12-12 (physics-first Phase 1)
 
-Phase 1 of the roadmap: the formulation, parameter provenance, trajectory validation and a validation protocol fixed before new data. The model equations and default parameters are unchanged from v0.2.0.
+Phase 1 of the roadmap: the formulation, parameter provenance, trajectory validation and a validation protocol fixed before new data. The model equations and default parameters are unchanged from v0.2.0. `scripts/reproduce_release.py` reproduces every v0.2.0 result exactly (only run times differ); 462 tests pass with 6 strict xfails. Outputs in `docs/changes/metrics/release_v0.3.0/`.
 
 ### Changed
 - `docs/physics_vs_ml_generation.md` cleaned up. Removed the paper-pitch sections and the outdated v0.1.0 framing. Extrapolation is now stated as bounded by validation, with the known failure (no cooling after walking at 10 °C) linked. Real-data needs now mention the calibrated and assumed parameters. Classifier-transfer numbers are kept with their source. The hybrid pipeline is marked as not implemented. The links to the formulation and the ledger are new.

@@ -1,0 +1,16 @@
+=== Basic thermal simulation ===
+Subject: EXAMPLE_001 (healthy)
+Protocol: 35 min, 200 output points
+Skin initial: 33.00 degC
+Skin maximum: 33.93 degC
+Skin final: 33.75 degC
+Socket final: 30.31 degC
+
+Condition comparison:
+condition                 final skin (degC)   max hotspot deltaT (degC)
+healthy                            33.75                -0.01
+diabetic_vascular                  32.90                -0.01
+pre_ulcer_hotspot                  34.05                 2.56
+ulcer_wound                        33.63                 3.41
+
+Saved figure: example_output\basic_simulation.png

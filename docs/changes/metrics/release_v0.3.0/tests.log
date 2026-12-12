@@ -1,0 +1,30 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\chris\Documents\amputee_data_modelling
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.10, cov-7.1.0
+collected 468 items
+
+tests\test_analysis.py .......                                           [  1%]
+tests\test_benchmarks.py .........x                                      [  3%]
+tests\test_calibration.py ........x                                      [  5%]
+tests\test_core_parameters.py .......................................... [ 14%]
+                                                                         [ 14%]
+tests\test_data.py .....................                                 [ 19%]
+tests\test_mathur_derivation.py ...                                      [ 19%]
+tests\test_ml.py ....................                                    [ 23%]
+tests\test_parameter_ledger.py ......................................... [ 32%]
+........................................................................ [ 48%]
+...............................................                          [ 58%]
+tests\test_reference_fd.py .............                                 [ 60%]
+tests\test_sensitivity.py .........                                      [ 62%]
+tests\test_sensors_and_holdout.py ...........                            [ 65%]
+tests\test_solver.py ................................................... [ 76%]
+.....................x..................x.......                         [ 86%]
+tests\test_subjects.py .....................                             [ 90%]
+tests\test_validation.py ............xx.......                           [ 95%]
+tests\test_validation_protocol.py ............                           [ 97%]
+tests\test_verification_additions.py ..........                          [100%]
+
+================= 462 passed, 6 xfailed in 193.63s (0:03:13) ==================
