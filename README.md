@@ -304,6 +304,7 @@ The outputs are linked rather than copied, so they cannot drift from the code.
 ## Documentation
 
 - [Model Description](docs/model_description.md): physics and assumptions
+- [Model Formulation](docs/model_formulation.md) ([PDF](docs/model_formulation.pdf)): the physics and mathematics without code: governing equations, derivations, assumptions, initial and boundary conditions, and every variable and parameter
 - [Mathematical Formulation](docs/mathematics.md): equations, conductances, dimensionless groups, lumping error
 - [Validation & Verification](docs/verification.md): what is verified and how
 - [Testing](docs/testing.md): the test suite and every tracked expected failure
