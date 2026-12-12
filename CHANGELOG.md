@@ -7,6 +7,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Changed
+- Roadmap revised to put physics first (`docs/roadmap.md`): the goal is a physically justified, experimentally validated and reproducible model, which then serves as the foundation for sensors and ML. The roadmap adds a code-free model formulation document, a parameter ledger with sources, trajectory validation with pre-specified acceptance criteria, a blind-prediction phantom study, and three documentation inconsistencies to fix first.
+
 ### Added
 - Zenodo DOI for v0.2.0 (10.5281/zenodo.25097431; concept DOI 10.5281/zenodo.25097430): DOI badge in the README, `doi` and `identifiers` in `CITATION.cff`, `doi` in the BibTeX entry.
 - `CONTRIBUTING.md`: issue reporting, development setup, pre-PR checks, project rules, support and governance. JOSS submission moved to Q3 2027 in the roadmap (JOSS requires six months of public history).
