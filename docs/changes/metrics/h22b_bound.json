@@ -1,0 +1,542 @@
+[
+  {
+    "layer_mm": null,
+    "skin_exercise_factor": 1.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 29.15588288680853,
+      "mathur_2016:walk_change_10c": 0.9983349151129097,
+      "mathur_2016:recovery_change_10c": 0.3847063426832946,
+      "mathur_2016:recovery_change_25c": 0.21554981107527738,
+      "klute_2014:walk_change_c": 2.4611506329242765
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 3.2638233567381594,
+    "fit": {
+      "perfusion_scale": 0.3889678632031761,
+      "hyperemia_factor": 5.265433804458569
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": null,
+    "skin_exercise_factor": 1.4,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 29.13120730771006,
+      "mathur_2016:walk_change_10c": 1.007189857373028,
+      "mathur_2016:recovery_change_10c": 0.29854945745012174,
+      "mathur_2016:recovery_change_25c": 0.17491817997100867,
+      "klute_2014:walk_change_c": 2.412593231428417
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 3.1016787067110565,
+    "fit": {
+      "perfusion_scale": 0.38421196574282696,
+      "hyperemia_factor": 4.8008567404745515
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": null,
+    "skin_exercise_factor": 2.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 29.088637451172602,
+      "mathur_2016:walk_change_10c": 1.0318838926693488,
+      "mathur_2016:recovery_change_10c": 0.16907019526263412,
+      "mathur_2016:recovery_change_25c": 0.11466787795784938,
+      "klute_2014:walk_change_c": 2.3451096425116056
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.8738043983172807,
+    "fit": {
+      "perfusion_scale": 0.3761639565937103,
+      "hyperemia_factor": 4.184053467173813
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": null,
+    "skin_exercise_factor": 3.9,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.89471329330361,
+      "mathur_2016:walk_change_10c": 1.1817036037560378,
+      "mathur_2016:recovery_change_10c": -0.21140573200411694,
+      "mathur_2016:recovery_change_25c": -0.05392238867426613,
+      "klute_2014:walk_change_c": 2.2014408640128984
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.3040045478586975,
+    "fit": {
+      "perfusion_scale": 0.3418488190611352,
+      "hyperemia_factor": 2.795061796338233
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": null,
+    "skin_exercise_factor": 8.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.62668728740628,
+      "mathur_2016:walk_change_10c": 1.6372887702207208,
+      "mathur_2016:recovery_change_10c": -0.8399197237926117,
+      "mathur_2016:recovery_change_25c": -0.2814844290763858,
+      "klute_2014:walk_change_c": 2.100450557234506
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 1.8596829501076804,
+    "fit": {
+      "perfusion_scale": 0.30000000000650445,
+      "hyperemia_factor": 1.3069334154103753
+    },
+    "at_bound": {
+      "perfusion_scale": true,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 3.0559769446538567,
+    "skin_exercise_factor": 1.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 29.03107792399273,
+      "mathur_2016:walk_change_10c": 1.1169101046769434,
+      "mathur_2016:recovery_change_10c": 0.24600736838053905,
+      "mathur_2016:recovery_change_25c": 0.14352597970335523,
+      "klute_2014:walk_change_c": 2.529978711145702
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.9266143990819224,
+    "fit": {
+      "perfusion_scale": 0.36378075567788815,
+      "hyperemia_factor": 4.590953465079074
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 3.0559769446538567,
+    "skin_exercise_factor": 1.4,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 29.01901882968471,
+      "mathur_2016:walk_change_10c": 1.122916838994346,
+      "mathur_2016:recovery_change_10c": 0.18865661781844167,
+      "mathur_2016:recovery_change_25c": 0.1172307220657629,
+      "klute_2014:walk_change_c": 2.4940952173048174
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.828670272425736,
+    "fit": {
+      "perfusion_scale": 0.3615754920691383,
+      "hyperemia_factor": 4.343792197341193
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 3.0559769446538567,
+    "skin_exercise_factor": 2.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.998221877786218,
+      "mathur_2016:walk_change_10c": 1.13623259193092,
+      "mathur_2016:recovery_change_10c": 0.10215574384037396,
+      "mathur_2016:recovery_change_25c": 0.07791908599165964,
+      "klute_2014:walk_change_c": 2.4423696109355397
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.6888055863408615,
+    "fit": {
+      "perfusion_scale": 0.35780807974852297,
+      "hyperemia_factor": 3.99627248424327
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 3.0559769446538567,
+    "skin_exercise_factor": 3.9,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.903129637694473,
+      "mathur_2016:walk_change_10c": 1.2093280060714484,
+      "mathur_2016:recovery_change_10c": -0.16699527704319905,
+      "mathur_2016:recovery_change_25c": -0.04079329158770406,
+      "klute_2014:walk_change_c": 2.3027368070656635
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 2.3099965920477206,
+    "fit": {
+      "perfusion_scale": 0.34113947104918213,
+      "hyperemia_factor": 3.0787614157179695
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 3.0559769446538567,
+    "skin_exercise_factor": 8.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.644432384088184,
+      "mathur_2016:walk_change_10c": 1.4663583776459497,
+      "mathur_2016:recovery_change_10c": -0.6758499429235734,
+      "mathur_2016:recovery_change_25c": -0.24130761997178496,
+      "klute_2014:walk_change_c": 2.1296946556417176
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 1.8521660104571045,
+    "fit": {
+      "perfusion_scale": 0.30000000000002924,
+      "hyperemia_factor": 1.819222834979425
+    },
+    "at_bound": {
+      "perfusion_scale": true,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 10.585847900497594,
+    "skin_exercise_factor": 1.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.68174492995742,
+      "mathur_2016:walk_change_10c": 0.1364183853165919,
+      "mathur_2016:recovery_change_10c": 0.6576274610476602,
+      "mathur_2016:recovery_change_25c": 0.347916406858225,
+      "klute_2014:walk_change_c": 1.28664512717069
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 6.267509407370025,
+    "fit": {
+      "perfusion_scale": 0.45911491259130477,
+      "hyperemia_factor": 7.999994225779648
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": true
+    }
+  },
+  {
+    "layer_mm": 10.585847900497594,
+    "skin_exercise_factor": 1.4,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.69845488074523,
+      "mathur_2016:walk_change_10c": 0.29700430438228764,
+      "mathur_2016:recovery_change_10c": 0.6116461616580935,
+      "mathur_2016:recovery_change_25c": 0.32474480397612027,
+      "klute_2014:walk_change_c": 1.4768135674673317
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 5.806403207327244,
+    "fit": {
+      "perfusion_scale": 0.46391466100621853,
+      "hyperemia_factor": 7.999999999999999
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": true
+    }
+  },
+  {
+    "layer_mm": 10.585847900497594,
+    "skin_exercise_factor": 2.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.634564725431545,
+      "mathur_2016:walk_change_10c": 0.4837631805038711,
+      "mathur_2016:recovery_change_10c": 0.5314641068782642,
+      "mathur_2016:recovery_change_25c": 0.28322413709161864,
+      "klute_2014:walk_change_c": 1.6834653876593322
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 5.275593339699837,
+    "fit": {
+      "perfusion_scale": 0.44588973404247734,
+      "hyperemia_factor": 7.322470748888686
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 10.585847900497594,
+    "skin_exercise_factor": 3.9,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.227232051081685,
+      "mathur_2016:walk_change_10c": 0.7684991402894497,
+      "mathur_2016:recovery_change_10c": 0.16343951235297283,
+      "mathur_2016:recovery_change_25c": 0.10266708924798706,
+      "klute_2014:walk_change_c": 1.7730354353438287
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 4.122547246014463,
+    "fit": {
+      "perfusion_scale": 0.34891102714288896,
+      "hyperemia_factor": 3.0875173152272324
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 10.585847900497594,
+    "skin_exercise_factor": 8.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.968130102094456,
+      "mathur_2016:walk_change_10c": 1.5138135709129799,
+      "mathur_2016:recovery_change_10c": -0.17374865235936454,
+      "mathur_2016:recovery_change_25c": -0.03558467797362397,
+      "klute_2014:walk_change_c": 2.2181220564350497
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 3.354592295901757,
+    "fit": {
+      "perfusion_scale": 0.3000000000000298,
+      "hyperemia_factor": 1.5029552840493945
+    },
+    "at_bound": {
+      "perfusion_scale": true,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 16.702638884565854,
+    "skin_exercise_factor": 1.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.73053648607241,
+      "mathur_2016:walk_change_10c": -0.23671647599963208,
+      "mathur_2016:recovery_change_10c": 0.5061079273525486,
+      "mathur_2016:recovery_change_25c": 0.25521847189428115,
+      "klute_2014:walk_change_c": 0.537441725099665
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 7.788659814223382,
+    "fit": {
+      "perfusion_scale": 0.34400816829393466,
+      "hyperemia_factor": 7.999999999999999
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": true
+    }
+  },
+  {
+    "layer_mm": 16.702638884565854,
+    "skin_exercise_factor": 1.4,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.089524654253136,
+      "mathur_2016:walk_change_10c": -0.11457705763125858,
+      "mathur_2016:recovery_change_10c": 0.5067619285471245,
+      "mathur_2016:recovery_change_25c": 0.25920325195900773,
+      "klute_2014:walk_change_c": 0.7475762713997973
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 7.3199884698421736,
+    "fit": {
+      "perfusion_scale": 0.4406626794877502,
+      "hyperemia_factor": 7.999999988672611
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": true
+    }
+  },
+  {
+    "layer_mm": 16.702638884565854,
+    "skin_exercise_factor": 2.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 28.13927235082515,
+      "mathur_2016:walk_change_10c": 0.0724860423827316,
+      "mathur_2016:recovery_change_10c": 0.5064395851130179,
+      "mathur_2016:recovery_change_25c": 0.25904960820722067,
+      "klute_2014:walk_change_c": 1.0299240074717133
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 6.7262438980929495,
+    "fit": {
+      "perfusion_scale": 0.456631472284477,
+      "hyperemia_factor": 7.999999999999999
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": true
+    }
+  },
+  {
+    "layer_mm": 16.702638884565854,
+    "skin_exercise_factor": 3.9,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.78135595538749,
+      "mathur_2016:walk_change_10c": 0.43720834319987034,
+      "mathur_2016:recovery_change_10c": 0.39852760699647405,
+      "mathur_2016:recovery_change_25c": 0.1966152174620568,
+      "klute_2014:walk_change_c": 1.427834360247175
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 5.585726590222407,
+    "fit": {
+      "perfusion_scale": 0.35597830141380293,
+      "hyperemia_factor": 3.7828324771221977
+    },
+    "at_bound": {
+      "perfusion_scale": false,
+      "hyperemia_factor": false
+    }
+  },
+  {
+    "layer_mm": 16.702638884565854,
+    "skin_exercise_factor": 8.0,
+    "model": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.52389012321615,
+      "mathur_2016:walk_change_10c": 1.130877247807927,
+      "mathur_2016:recovery_change_10c": 0.35844131852964267,
+      "mathur_2016:recovery_change_25c": 0.17132579914878576,
+      "klute_2014:walk_change_c": 2.0798286997826096
+    },
+    "measured": {
+      "ghoseiri_2021:bare_limb_surface_c": 27.7,
+      "mathur_2016:walk_change_10c": 0.25,
+      "mathur_2016:recovery_change_10c": -1.69,
+      "mathur_2016:recovery_change_25c": 0.48,
+      "klute_2014:walk_change_c": 3.1
+    },
+    "chi2_dof": 4.775990595815755,
+    "fit": {
+      "perfusion_scale": 0.3000000002452032,
+      "hyperemia_factor": 2.2450361662883367
+    },
+    "at_bound": {
+      "perfusion_scale": true,
+      "hyperemia_factor": false
+    }
+  }
+]

@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-83 parameters: 26 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+84 parameters: 27 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -146,6 +146,7 @@ verified reference.
 | `vasomotor_min`: Lower limit of the skin vasomotor multiplier (H2.2a) | v_min | 0.1 | - | fixed | – | A | – | to source; Assumed |
 | `vasomotor_max`: Upper limit of the skin vasomotor multiplier (H2.2a) | v_max | 5 | - | fixed | – | A | – | to source; Assumed |
 | `interface_friction_w_m2`: Liner-socket friction heat at full activity per skin area (hypothesis 2.4; 0 = off) | q_f | 0 | W/m² | scenario | – | S | 2–55 | doi:10.1007/s11517-017-1758-z; Shear x slip under load x gait frequency: 0.4-7.7 kPa (instrumented gel-liner socket, 2019), 5-7 mm bone-socket displacement under static load (Darter et al. 2016, Tucker et al. 2012; upper bound on liner-socket slip), 0.9 Hz assumed. Sanders et al. 1992 stance-peak shear 5-41 kPa (pre-gel-liner sockets) |
+| `skin_exercise_factor`: Skin perfusion at full activity relative to rest (hypothesis 2.2b; 1 = off) | E_s | 1 | - | scenario | – | S | 1.4–3.9 | doi:10.1007/s00421-010-1596-2; Thigh skin CVC 9 to 13 %CVCpeak in the first 3 min of knee-extension exercise without heating (Tew et al. 2010); calf skin reactive hyperaemia 3.9x as a generous ceiling (Hoffmann et al. 1995). No measurement of calf skin blood flow during walking was found |
 
 ## Surface exchange
 
