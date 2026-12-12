@@ -1,10 +1,11 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this software, please cite it using its DOI. To cite all versions, use the concept DOI 10.5281/zenodo.25097430."
 authors:
   - family-names: Kabuya
     given-names: Chrispin
     email: chrispin.kabuya@gmail.com
     orcid: "https://orcid.org/0000-0002-1797-9812"
+    affiliation: "University of Johannesburg and iYunivesithi Walter Sisulu"
 title: "Amputee Thermal Model: Physics-Inspired Residual Limb Temperature Simulation"
 version: 0.2.0
 date-released: 2026-12-11
@@ -20,16 +21,16 @@ url: "https://github.com/ckabuya/amputee-thermal-model"
 repository-code: "https://github.com/ckabuya/amputee-thermal-model"
 license: MIT
 keywords:
-  - thermal-model
-  - bioheat
-  - prosthetics
-  - amputee
-  - residual-limb
-  - synthetic-data
-  - machine-learning
-  - pennes-equation
-  - pre-ulcer
-  - skin-integrity
+  - prosthetic socket
+  - transtibial amputation
+  - residual limb
+  - bioheat transfer
+  - Pennes bioheat equation
+  - skin temperature
+  - wearable sensors
+  - pressure ulcer
+  - synthetic data
+  - machine learning
 references:
   - type: dataset
     title: "Temperature Profile of the Residual Limb for two Trans-tibial Amputee Subjects"
