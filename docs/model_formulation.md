@@ -798,6 +798,9 @@ Each property below is checked automatically in the test suite. The numbers are 
 - **Exact solution**: an isolated linear network relaxes to the capacity-weighted mean temperature, and the full linear network agrees with its exact matrix-exponential solution to 7×10⁻⁸ °C.
 - **Integrator independence**: explicit (Runge–Kutta 4/5) and implicit (Radau, LSODA) integrators, and tight tolerances, agree to within 10⁻⁵ °C.
 - **Lumping error**: compared with the resolved radial model of Appendix A, as summarised in assumption 3 of section 14.
+- **Decay to ambient**: with every source off, each node cools monotonically to ambient from a uniform start, as section 12.2 requires.
+- **Long-time limit**: a 24 h integration at constant activity ends within 0.002 °C of the algebraic steady state of section 8.
+- **Dimensions**: every source term, rebuilt from the equations of sections 5–7 with SI dimensions attached, is in watts and equals the implementation's value.
 - **Physical behaviour**:
   - warmer ambient air gives warmer skin;
   - more ambient humidity reduces evaporation through permeable liners;
