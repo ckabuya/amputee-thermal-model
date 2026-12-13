@@ -194,14 +194,22 @@ def _ghoseiri(params, liner_k_scale=1.0):
 _MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
 
 
+# Start of the Mathur sessions (gap G3). Default: equilibrium with the
+# prosthesis on at the chamber ambient, as in v0.3.0. Set "pre_ambient_c" to
+# start from a warmer room (the liner read 28-30 °C at t0 in the 10 °C chamber);
+# "initial_state" "donning" then means a fresh donning in that room.
+MATHUR_START: dict = {"initial_state": "steady_state", "pre_ambient_c": None}
+
+
 def _mathur(params, liner_k_scale=1.0):
-    # Same start as the benchmark profiles: equilibrium with the prosthesis on
-    # (pre-protocol history undocumented).
+    # Pre-protocol history is not reported (Mathur et al. 2016 give the
+    # instrumentation and donning sequence but not where or when); see MATHUR_START.
     out = {}
     for amb in (10, 25):
+        p = replace(params, t_ambient=float(amb), pre_ambient_c=MATHUR_START["pre_ambient_c"])
         at = _interface_series(
-            [0, 10, 20, 35], [0, 1, 0, 0], replace(params, t_ambient=float(amb)),
-            liner=_MATHUR_LINER, initial_state="steady_state", liner_k_scale=liner_k_scale,
+            [0, 10, 20, 35], [0, 1, 0, 0], p, liner=_MATHUR_LINER,
+            initial_state=MATHUR_START["initial_state"], liner_k_scale=liner_k_scale,
         )  # fmt: skip
         out[f"walk_change_{amb}c"] = at(20) - at(10)
         out[f"recovery_change_{amb}c"] = at(35) - at(20)
