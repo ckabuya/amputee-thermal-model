@@ -52,18 +52,23 @@ def measured_liner():
 
 
 def mathur_series(theta, amb):
+    """Liner and interface at TIMES, mean of the two subjects' own prostheses."""
     p = replace(
         cal._params(theta, "mathur_2016"),
         t_ambient=float(amb),
         pre_ambient_c=cal.MATHUR_START["pre_ambient_c"],
     )
     act = ActivityProfile(times_min=np.array(TIMES), activities=np.array([0.0, 1.0, 0.0, 0.0]))
-    r = simulate_subject(
-        "CAL", "healthy", Geometry(), cal._MATHUR_LINER, p, activity=act,
-        t_span=(0.0, 35 * 60.0), t_eval=np.array(TIMES) * 60.0,
-        initial_state=cal.MATHUR_START["initial_state"],
-    )  # fmt: skip
-    return [float(v) for v in r.T_liner_intact], [float(v) for v in r.T_interface_intact]
+    liners, skins = [], []
+    for liner, socket_m in cal.MATHUR_PROSTHESIS.values():
+        r = simulate_subject(
+            "CAL", "healthy", replace(Geometry(), socket_thickness=socket_m), liner, p,
+            activity=act, t_span=(0.0, 35 * 60.0), t_eval=np.array(TIMES) * 60.0,
+            initial_state=cal.MATHUR_START["initial_state"],
+        )  # fmt: skip
+        liners.append(r.T_liner_intact)
+        skins.append(r.T_interface_intact)
+    return [float(v) for v in np.mean(liners, 0)], [float(v) for v in np.mean(skins, 0)]
 
 
 def run(name, start, pre):

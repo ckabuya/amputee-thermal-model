@@ -23,7 +23,10 @@ The Mathur 10 °C sessions began out of equilibrium: the limb and prosthesis arr
   - Climate chamber at 10, 15, 20 or 25 °C, zero wind, 40 % RH; shorts, with no clothing over the prosthesis.
   - Protocol: 10 min rest, 10 min treadmill at 0.62 m/s, 15 min rest.
   - The paper does **not** state where the donning took place, how long the subject was in the chamber before t = 0, or the prosthesis temperature before donning.
-- **Number of participants.** The paper describes **one** participant (male, 68 years, 6 mm Technogel liner), tested in two sets two months apart. The data files are labelled subject 1 and subject 2. Whether these are two people or the two sets of one person is being checked against the dataset record. This does not change the test below, but it does change how the Mathur spread is described (between sessions or between people).
+- **Participants.** The journal paper describes one participant. The dataset record (University of Strathclyde, data produced 14 Feb 2014 to 23 Sep 2015) and Mathur's PhD thesis (University of Strathclyde 2016, Table 3.1) describe **two**, so the two data files are two people:
+  - Subject 1: 68 years, 70 kg, Otto Bock Technogel polyurethane liner 6 mm, thermoset socket 4 mm.
+  - Subject 2: 63 years, 69.8 kg, **Pe-lite closed-cell foam liner 5 mm**, thermoplastic socket 4.7 mm.
+  The model simulates both with the 6 mm gel liner. That is corrected separately; without a refit it changes the Mathur predictions by at most 0.15 °C. The thesis does not describe the pre-session conditions either.
 
 ## Implementation (opt-in, off by default)
 
@@ -102,3 +105,14 @@ What the result shows:
   - perfusion_scale sits at its lower bound (0.3) in every warm scenario;
   - the pre-session room temperature is not reported. 23 °C is assumed; 20–25 °C spans χ²/dof 1.38–1.55.
 - **G2 is reduced but not closed.** The measured skin stays level for the first 10 min while the liner cools, and the model skin cools at once (P3). The skin is buffered in a way the model is not, which points to the slower tissue response of the fat layer (H2.1). The next test, to be pre-registered separately, is the warm start together with the fat layer.
+
+### After the subject 2 liner correction
+
+Subject 2 wore a 5 mm Pe-lite foam liner and a 4.7 mm thermoplastic socket (thesis Table 3.1). The Mathur sessions are now simulated per subject with each subject's own prosthesis, and the two results are averaged. `docs/changes/metrics/g3_warm_start.json` holds this re-run; the table above is the run before the correction. The changes are small and the decision stands:
+
+| Scenario | χ²/dof | LOSO Σz² | Liner RMSE 10 / 25 °C | Mathur final rest 10 °C | Klute walk |
+|---|---|---|---|---|---|
+| Baseline | 3.22 | 46.8 | 3.87 / 1.64 | +0.37 | 2.46 |
+| Warm arrival 23 °C (primary) | 1.39 | 15.8 | 0.59 / 0.72 | −0.43 | 3.03 |
+
+C1 and C3 still pass. C2 still fails (−0.43 against ≤ −0.65).

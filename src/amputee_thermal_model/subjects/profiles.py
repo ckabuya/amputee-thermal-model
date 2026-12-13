@@ -76,10 +76,20 @@ class BenchmarkProfile:
 # skin falls from 31.3 to 29.3 °C with no rise during walking), so they were
 # replaced; the profiles now use the shared default physiology.
 #
-# Subject 2 is not described in the 2016 paper (single subject, 68-year-old
-# male, 70 kg); its sessions (2015-09-23) are assumed to follow the same
-# protocol, which their walking-induced rise from ~11 min supports.
+# Two participants (dataset record; Mathur PhD thesis, University of
+# Strathclyde 2016, Table 3.1; the 2016 paper describes subject 1 only), same
+# protocol. Their prostheses differ (thesis Table 3.1):
+#   subject 1: Otto Bock Technogel polyurethane liner 6 mm, thermoset socket 4 mm;
+#   subject 2: Pe-lite closed-cell foam liner 5 mm, thermoplastic socket 4.7 mm.
+# Before this correction both subjects were simulated with the 6 mm gel liner.
 _MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
+MATHUR_PROSTHESIS = {
+    1: (_MATHUR_LINER, 0.004),
+    2: (
+        replace(LINER_LIBRARY["pelite_foam_fabric"], name="pelite_5mm", thickness_m=0.005),
+        0.0047,
+    ),
+}  # subject: (liner, socket thickness in m)
 
 # (subject, ambient °C): (targets, file, note)
 _MATHUR_TARGETS = {
@@ -96,6 +106,7 @@ _MATHUR_TARGETS = {
 
 def _mathur_profile(subject: int, ambient: int) -> BenchmarkProfile:
     targets, fname, note = _MATHUR_TARGETS[(subject, ambient)]
+    liner, socket_m = MATHUR_PROSTHESIS[subject]
     keys = ("skin_rest_start", "skin_pre_walk", "skin_walk_end", "skin_rest_end")
     return BenchmarkProfile(
         name=f"mathur_{ambient}c_subject{subject}",
@@ -108,9 +119,9 @@ def _mathur_profile(subject: int, ambient: int) -> BenchmarkProfile:
                 length=0.14,
                 r_muscle_out=0.040,
                 skin_thickness=0.005,
-                socket_thickness=0.004,
+                socket_thickness=socket_m,
             ),
-            liner=_MATHUR_LINER,
+            liner=liner,
             params=ThermalParameters(t_ambient=float(ambient), rh=0.40),
         ),
         target_temperatures=dict(zip(keys, targets, strict=True)),
