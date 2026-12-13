@@ -92,3 +92,13 @@ In every refit, perfusion_scale is at its lower bound (0.3). The pre-session 28 
 - **Next, by rule.**
   - **Walls.** The wall offset passed C1, so it is worth a dedicated test. But that test needs a reported chamber wall temperature, and Mathur's thesis (section 3.2) gives only "a climate-controlled chamber with zero wind velocity and 40% humidity level". Without a source, the offset stays an assumed sensitivity, not a candidate for adoption.
   - **Walking convection.** `h_walk_scale` did not pass C1, but it is the only candidate that corrects the shape. It can be mapped to gait from data instead of being fitted. Mathur's thesis records the shank angle of subject 2 during the same treadmill walks with an IMU on the shank (section 3.3, Figures 3.6–3.10). The shank's swing speed through still air, together with a forced-convection correlation, gives a sourced walking coefficient for the socket.
+
+## Source audit (2026-12-14)
+
+The emissivity sources were re-read against the page images. Two entries above are wrong; the values listed are kept as pre-registered, and the corrections are recorded here.
+
+- **Davesne 2020.** The ~0.83 for polypropylene is from Figure 85, measured at **60–150 °C**. At room temperature (Figure 84, integrating sphere), uncoated polypropylene is **0.957**. Polyamide 6 at 0.95–0.96 (Figure 68) is correct.
+- **Fluke Modline 4 manual.** Table 6.11 (3.36–3.50 µm) gives **0.97** for every plastic listed, not 0.96–0.97. The manual also has an 8–14 µm table (Table 6.1), the band that matters for radiation near room temperature. It gives plastics **0.92–0.96**: epoxy 0.95, acrylic 0.95, polypropylene 0.96, nylon 0.96.
+- **Low et al. 2024.** The 0.81 for blank polypropylene is correct (Figure 2). It is a **0.5 mm** hot-pressed film. The methods give the band as 4–15 µm and the figure caption as 5–14 µm.
+
+**Consequence.** For thick socket plastics at room temperature the sources agree on **0.92–0.97 (central about 0.95)**. The model default of 0.88 lies below them, and the low end of the pre-registered range (0.81–0.83) comes from a thin film and from hot samples. The O4 result is unchanged: across 0.81–0.97 emissivity moves the liner RMSE by 0.4 °C, so it is still ruled out as a main cause. Within the narrower room-temperature range, going from 0.88 to 0.97 made the 10 °C liner RMSE worse (1.79 → 2.02, with χ²/dof 1.50 → 1.46). The ledger now records 0.95 (0.81–0.97). Whether to change the default is a separate, pre-registered question for the owner.

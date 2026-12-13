@@ -106,3 +106,18 @@ At the default perfusion, the same sourced inflow change has two to three times 
 
 - **Bazett's cold-room arterial inflow is physical, but in this model it is too weak to explain G2.** Within the sourced range it moves the post-walk cooling by 0.1–0.2 °C. It improves the overall fit slightly (χ²/dof −8 % at the central setting) without harming any study.
 - **The limiting factor is again the resting perfusion bound.** The fit holds resting perfusion at 0.3 (pushed by the Ghoseiri bare limb, G4). That leaves the limb only weakly coupled to its blood, so any change in blood temperature barely reaches the skin. G2 and G4 pull resting perfusion in opposite directions. That conflict, not a missing outer or arterial process, is now the main structural question for the Mathur and Ghoseiri gaps.
+
+## Source audit (2026-12-14)
+
+Table I and Experiment 12 were re-read against the page images (pp. 6–7, 10). The quotations and the Experiment 12 values are correct. Three corrections:
+
+- **Room temperature.** The coldest brachial row is at **7.2–11.9 °C**, not 7–11.5 °C.
+- **Rows omitted.** The evidence table is a selection. Table I also has radial values of 28.9 °C (4 °C, 35 min), 25.1 °C (6 °C, 51 min) and 21.5–22.2 °C (9 °C, 95–103 min), all without brachial values. They concern the cold hand and do not change the transfer, which uses the brachial and the hand-warmed radial values.
+- **Per-kelvin derivation.** The drops were divided by Mathur's 13 K room change rather than by Bazett's own room changes (8.4–14.8 K). Paired within subject, Table I gives:
+  - 0.09 °C/K (subject D, brachial, 22.0 → 13.0 °C);
+  - 0.13 °C/K (subject D, hand-warmed radial);
+  - 0.26 °C/K (subject B, brachial, 22.0 → 7.2–11.9 °C at the midpoint; 0.22–0.32 over that room range).
+
+  The central value (mean 0.16) is essentially the 0.15 used, but the **upper end is about 0.26, not 0.23**. The grid's top corner (k 0.23, τ 15 min, |z| improvement 0.46) therefore does not cover the whole sourced range.
+
+The pre-registered decision was made at the central setting, which is unchanged, so A1 stays not adopted. The grid is not re-run, because changing it after seeing the result would be post hoc. A re-test of A1 should use 0.09–0.26 and, after R1, sourced resting perfusion. The ledger row is corrected.
