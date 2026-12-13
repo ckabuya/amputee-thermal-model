@@ -80,3 +80,11 @@ Whatever the outcome, the ledger should record that the default is not the sourc
   - the socket emissivity (0.88, assumed, not sourced);
   - a warmer pre-session state than equilibrium at 23 °C (for example, walking to the laboratory);
   - the chamber wall temperature, which the model takes as equal to the air temperature.
+
+## Source audit (2026-12-14)
+
+**Re-read and correct:**
+- de Dear et al. 1997 (doi:10.1007/s004840050035): whole-body natural convection 3.4 W/m²K standing and 3.3 seated; forced convection h_c = 10.3 v^0.6.
+- Mathur's zero wind velocity (Mathur et al. 2016; thesis section 3.2).
+
+**Not verified against a source document:** the Churchill–Chu correlation and the air-property fits in `scripts/o1_outer_convection.py`. These were written in standard textbook form from memory. The result agrees with de Dear's still-air values (3.3–4.6 against 3.3–3.4), but the correlation should be checked against Churchill & Chu (1975, Int J Heat Mass Transfer 18:1323) or a heat-transfer textbook.

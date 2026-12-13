@@ -79,3 +79,17 @@
   - the walls and the pre-session state could lift the level of the liner curve, but they are not reported and they cannot change its shape.
 - **The shape misfit is on the inside.** Most telling is the post-walk phase. In the model, the liner–socket interface warms after the walk because heat from the walking-warmed skin (hyperaemia) keeps flowing outward. The measured interface keeps cooling. This points to the same place as G2, the Mathur 10 °C skin recovery (|z| about 2.5 in every O4 scenario): the size or duration of the post-walk tissue heating, or the heat path through the liner.
 - **Caveat on the derivation.** It assumes a rigid-leg lever and the hip fixed in the room. Leg geometry is bracketed widely (f = 0.45–0.65), and both correlations agree within 0.2. The IMU figures were used only to check the stride, because the gyroscope clips.
+
+## Source audit (2026-12-14)
+
+The thesis text (sections 3.2, 3.3.1 and 3.3.4) and Figures 3.6–3.8 were re-read against the page images. The belt speed, zero wind velocity, stride periods (about 1.6 s at 10 °C, 1.7 s at 15 °C) and gyroscope clipping at +250 °/s are correct. Two corrections:
+
+- **Stance 60 %.** This is the thesis's general description of the gait cycle (it cites a gait textbook). It was not measured on these subjects.
+- **Shank angle.** Figure 3.7 reaches about **+14°** in one stride (others +10° to +11°), so the range is −16° to +14°, not −16° to +12°. The angle was not used in the derivation.
+
+**Not verified against a source document:**
+- the Churchill–Bernstein correlation;
+- the Churchill–Usagi combination (n = 3);
+- the air-property fits in `scripts/o5_walking_convection.py`.
+
+These were written in standard textbook form from memory. They agree with de Dear's whole-body correlation within 0.2 in the multiplier, but they should be checked against Churchill & Bernstein (1977, J Heat Transfer 99:300) or a heat-transfer textbook.
