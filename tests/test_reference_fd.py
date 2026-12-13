@@ -119,7 +119,9 @@ class TestReferenceModel:
     def test_perfused_steady_state_matches_bessel_conductance(self):
         """Muscle perfusion only: the lumped 'perfused' core resistance gives the
         resolved steady state; the parabolic 'uniform' value does not."""
-        base = {**CONDUCTION, "perfusion_scale": 1.0, "perfusion_skin": 0.0}
+        # Socket follows h_base, as when this tolerance was set; with the O3
+        # default (3.4) the lumped-vs-resolved error is 0.011 K.
+        base = {**CONDUCTION, "perfusion_scale": 1.0, "perfusion_skin": 0.0, "h_socket_base": None}
         act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
         te = np.array([0.0, 300.0])
         p = ThermalParameters(t_ambient=10.0, **base)

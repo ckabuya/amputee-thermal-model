@@ -75,7 +75,7 @@ def main():
     # ----------------------------------------------------------------------
     # 3. Fit key parameters to Mathur 25°C benchmark
     # ----------------------------------------------------------------------
-    param_names = ["h_base", "q_walk_muscle_vol", "perfusion_scale"]
+    param_names = ["h_socket_base", "q_walk_muscle_vol", "perfusion_scale"]
     initial_guess = [6.0, 2800.0, 1.0]
     bounds = [(2.0, 20.0), (1000.0, 5000.0), (0.3, 2.0)]
 
@@ -100,7 +100,7 @@ def main():
         perfusion_scale=fitted_params["perfusion_scale"],
         t_core=37.0,
         t_arterial=35.0,
-        h_base=fitted_params["h_base"],
+        h_socket_base=fitted_params["h_socket_base"],
     )
     spec_post = SubjectSpec(
         subject_id="MATHUR_25C_SUBJ1_FITTED",
@@ -134,7 +134,7 @@ def main():
             q_basal_muscle_vol=700.0,
             q_walk_muscle_vol=fitted_params["q_walk_muscle_vol"],
             perfusion_scale=fitted_params["perfusion_scale"],
-            h_base=fitted_params["h_base"],
+            h_socket_base=fitted_params["h_socket_base"],
             t_core=37.0,
             t_arterial=35.0,
         )
@@ -158,7 +158,7 @@ def main():
             q_basal_muscle_vol=700.0,
             q_walk_muscle_vol=fitted_params["q_walk_muscle_vol"],
             perfusion_scale=fitted_params["perfusion_scale"],
-            h_base=fitted_params["h_base"],
+            h_socket_base=fitted_params["h_socket_base"],
             t_core=37.0,
             t_arterial=35.0,
         )
@@ -337,7 +337,7 @@ def main():
 
     # Check fitted values against the displayed ranges rather than assuming plausibility.
     parameter_specs = [
-        ("h_base (convective coeff.)", "h_base", 5.0, 15.0, ".2f", "W/m²·K"),
+        ("h_socket_base (socket convective coeff.)", "h_socket_base", 5.0, 15.0, ".2f", "W/m²·K"),
         ("q_walk_muscle_vol (walk metabolic)", "q_walk_muscle_vol", 2000.0, 4000.0, ".0f", "W/m³"),
         ("perfusion_scale (global)", "perfusion_scale", 0.5, 1.5, ".2f", "-"),
     ]

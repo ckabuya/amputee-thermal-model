@@ -58,6 +58,7 @@ _ISOLATED = {
     "perfusion_muscle": 0.0,
     "perfusion_skin": 0.0,
     "h_base": 0.0,
+    "h_socket_base": None,  # socket follows h_base
     "emissivity": 0.0,
     "max_sweat_flux_w_m2": 0.0,
     "liner_seal_factor": 0.0,
