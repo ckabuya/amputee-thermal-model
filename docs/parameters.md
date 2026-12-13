@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-84 parameters: 27 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+85 parameters: 28 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 

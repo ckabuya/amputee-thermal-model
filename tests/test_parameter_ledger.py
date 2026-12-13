@@ -64,6 +64,9 @@ def test_ids_unique():
 @pytest.mark.parametrize("row", ROWS, ids=[r["id"] for r in ROWS])
 def test_default_matches_code(row):
     value = eval(row["code"], {}, NAMESPACE)  # noqa: S307 - trusted repo file
+    if row["default"] == "":  # optional parameter, off by default (e.g. pre_ambient_c)
+        assert value is None, row["code"]
+        return
     assert _close(float(row["default"]), float(value)), row["code"]
 
 

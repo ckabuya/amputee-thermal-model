@@ -1512,16 +1512,23 @@ def simulate_subject(
     # and the lagged hyperemia activity (starts at the initial activity level).
     a0 = activity.activity_at(float(t_span[0]))
     n_temp0 = 6 if has_localized else 4
+    # G3: a warm start in a cold room computes the initial state at the
+    # pre-session ambient (``params.pre_ambient_c``); None keeps t_ambient.
+    params0 = (
+        params
+        if params.pre_ambient_c is None
+        else replace(params, t_ambient=float(params.pre_ambient_c))
+    )
     if initial_state == "uniform":
         T0 = np.full(n_temp0, 32.5 if initial_temp is None else float(initial_temp))
     elif initial_state == "steady_state":
         ode0 = create_ode_system(
-            conductances, liner, params, lambda _t: a0, has_localized, geometry=geometry
+            conductances, liner, params0, lambda _t: a0, has_localized, geometry=geometry
         )
         T0 = prosthesis_steady_state(ode0, n_temp0, float(t_span[0]), a0)
     else:  # donning
-        T_m0, T_si0, T_sl0 = bare_limb_steady_state(geometry, conductances, params, a0)
-        ta = params.t_ambient
+        T_m0, T_si0, T_sl0 = bare_limb_steady_state(geometry, conductances, params0, a0)
+        ta = params0.t_ambient
         T0 = (
             np.array([T_m0, T_si0, T_sl0, ta, ta, ta])
             if has_localized

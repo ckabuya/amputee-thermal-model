@@ -223,6 +223,13 @@ class ThermalParameters:
     # (Hoffmann et al. 1995). 1 (default) = off, as in v0.3.0.
     skin_exercise_factor: float = 1.0
 
+    # Gap G3: room temperature (°C) before the session. When set, the
+    # "steady_state" and "donning" initial states are computed at this ambient
+    # instead of t_ambient, so a session can start warm in a cold chamber
+    # (Mathur et al. 2016: liner at 28-30 °C at t0 in a 10 °C chamber).
+    # None (default) = the initial state uses t_ambient, as in v0.3.0.
+    pre_ambient_c: float | None = None
+
     skin_vasomotor: str = "off"
     vasomotor_doubling_c: float = 4.5
     vasomotor_tau_s: float = 720.0
