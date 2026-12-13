@@ -36,6 +36,30 @@ LOSO is run for the 0.7 cases.
 - **D1.** If χ²/dof at perfusion_scale 0.7 with A1 central is no more than 10 % above the reference (1.50), propose **fixing `perfusion_scale` at the sourced value** and adopting A1. Both changes would be the owner's decision.
 - **D2.** Otherwise, record which observations carry the increase. If Ghoseiri carries most of it, the conclusion is that **G4 is forcing the calibrated perfusion below every source**. G4 then needs its own explanation, for example regional or distal cooling, or the unsourced exposed-skin convection coefficient. No change of default.
 
-## Result
+## Result (2026-12-14)
 
-To be added after the run.
+`scripts/r1_sourced_perfusion.py` writes `docs/changes/metrics/r1_sourced_perfusion.json`. Warm start. Fixing `perfusion_scale` leaves one fitted parameter, so the 0.7 and 1.0 cases have 9 degrees of freedom against 8; the total χ² is given as well.
+
+| Case | Fitted hyperemia | χ² | χ²/dof | LOSO Σz² | χ² without Ghoseiri | Ghoseiri bare limb (meas 27.70) | G2: Mathur 10 °C recovery (meas −1.69) | Liner RMSE 10 °C / 25 °C |
+|---|---|---|---|---|---|---|---|---|
+| Reference (scale fitted → 0.30) | 7.44 | 12.03 | 1.50 | 17.4 | 10.78 | 28.63 (z 1.12) | −0.39 (z 2.61) | 1.79 / 0.50 |
+| Reference + A1 | 7.40 | 11.03 | 1.38 | 17.4 | 9.72 | 28.65 (z 1.15) | −0.49 (z 2.40) | 1.79 / 0.50 |
+| Scale 0.7 | 4.64 | 20.18 | 2.24 | 24.1 | 10.65 | 30.26 (z 3.09) | −0.53 (z 2.32) | 1.03 / 0.97 |
+| **Scale 0.7 + A1** | 4.61 | 18.41 | **2.05** | 22.1 | **8.88** | 30.26 (z 3.09) | −0.73 (z 1.92) | 1.05 / 0.97 |
+| Scale 1.0 | 3.92 | 26.84 | 2.98 | | 12.46 | 30.85 (z 3.79) | −0.58 (z 2.22) | 0.83 / 1.20 |
+| Scale 1.0 + A1 | 3.87 | 24.68 | 2.74 | | 10.30 | 30.85 (z 3.79) | −0.85 (z 1.69) | 0.85 / 1.21 |
+
+**Predictions:**
+
+- **P1 partly confirmed.** At 0.7 the bare limb warms by 1.63 °C, just above the predicted 0.6–1.5 °C. Its |z| rises to 3.09 (predicted above 1.8).
+- **P2 confirmed.** Without A1, G2 moves 0.14 °C towards the measurement (predicted 0.05–0.3). With A1 it moves 0.34 °C (predicted 0.2–0.5).
+- **P3 confirmed.** χ²/dof rises from 1.50 to 2.24. Ghoseiri's z² rises by 8.3 while χ² rises by 8.2 in total; the other nine observations together are slightly better.
+
+**Decision:** D1 fails (χ²/dof 2.05 at 0.7 with A1, against at most 1.65). **D2 applies.** Ghoseiri carries the whole increase. Without it, the sourced perfusion with A1 fits the other nine observations better than the reference does (χ² 8.88 against 10.78), and the Klute end-of-rest temperature improves (z −0.93 → +0.30).
+
+**Conclusion.** The bare-limb observation (G4) alone holds the calibrated resting perfusion at 0.3, below every source (Gulati 2022: 0.7; IT'IS: 0.67–3.4; Rink 2017: residual-limb skin perfusion not different from able limbs). The 0.3 bound is therefore not a physiological finding. It is the calibration absorbing an unexplained bare-limb loss. G4 needs its own explanation, for example regional or distal cooling of the bare limb or the unsourced exposed-skin convection, and A1 should be re-assessed once it has one. No default changes here.
+
+Two further points:
+
+- At sourced perfusion the 10 °C liner sensor fits much better (RMSE 1.79 → 1.03 °C), but the 25 °C liner fits worse (0.50 → 0.97 °C).
+- The fitted hyperaemia factor falls from 7.4 to 4.6 at 0.7. That is close to the ledger default of 4, which is half the roughly 8-fold rise measured in light knee extension (doi:10.1113/jphysiol.2006.127423), halved for slow walking as an assumption. Part of the high fitted value at the 0.3 bound was therefore compensating for the low resting perfusion.
