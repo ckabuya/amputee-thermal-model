@@ -34,7 +34,7 @@ from ..core.solver import (
     STEFAN_BOLTZMANN,
     ThermalConductances,
     compute_conductances,
-    convective_coefficient,
+    socket_convective_coefficient,
 )
 
 NODE_NAMES_6 = ("muscle", "skin_intact", "skin_loc", "liner_intact", "liner_loc", "socket")
@@ -47,7 +47,7 @@ def _ambient_conductance(
     """Socket node -> ambient (W/K), radiation linearised about ambient."""
     T_inf = params.t_ambient + 273.15
     h = (
-        convective_coefficient(params, activity)
+        socket_convective_coefficient(params, activity)
         + 4 * params.emissivity * STEFAN_BOLTZMANN * T_inf**3
     )
     if h <= 0.0:
@@ -234,7 +234,8 @@ def dimensionless_groups(
         },
     }
     T_inf = params.t_ambient + 273.15
-    h_tot = params.h_base + 4 * params.emissivity * STEFAN_BOLTZMANN * T_inf**3
+    h_rad = 4 * params.emissivity * STEFAN_BOLTZMANN * T_inf**3
+    h_tot = socket_convective_coefficient(params, 0.0) + h_rad
     A_out = 2 * np.pi * r_k * L
     R_surface = 1.0 / (h_tot * A_out)
 
