@@ -23,7 +23,10 @@ The Mathur 10 °C sessions began out of equilibrium: the limb and prosthesis arr
   - Climate chamber at 10, 15, 20 or 25 °C, zero wind, 40 % RH; shorts, with no clothing over the prosthesis.
   - Protocol: 10 min rest, 10 min treadmill at 0.62 m/s, 15 min rest.
   - The paper does **not** state where the donning took place, how long the subject was in the chamber before t = 0, or the prosthesis temperature before donning.
-- **Number of participants.** The paper describes **one** participant (male, 68 years, 6 mm Technogel liner), tested in two sets two months apart. The data files are labelled subject 1 and subject 2. Whether these are two people or the two sets of one person is being checked against the dataset record. This does not change the test below, but it does change how the Mathur spread is described (between sessions or between people).
+- **Participants.** The journal paper describes one participant. The dataset record (University of Strathclyde, data produced 14 Feb 2014 to 23 Sep 2015) and Mathur's PhD thesis (University of Strathclyde 2016, Table 3.1) describe **two**, so the two data files are two people:
+  - Subject 1: 68 years, 70 kg, Otto Bock Technogel polyurethane liner 6 mm, thermoset socket 4 mm.
+  - Subject 2: 63 years, 69.8 kg, **Pe-lite closed-cell foam liner 5 mm**, thermoplastic socket 4.7 mm.
+  The model simulates both with the 6 mm gel liner. That is corrected separately; without a refit it changes the Mathur predictions by at most 0.15 °C. The thesis does not describe the pre-session conditions either.
 
 ## Implementation (opt-in, off by default)
 
