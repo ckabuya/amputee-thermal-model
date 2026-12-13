@@ -74,6 +74,35 @@ LOSO is run for the central case.
 - **D2.** If G4 |z| ≤ 1.5 but χ² > 12.03: G4 is explained by anatomy. The observations that carry the remaining χ² (expected: the walking rises, G1) are named as the next gap. No default change.
 - **D3.** If G4 |z| > 1.5: composition does not explain G4 at sourced perfusion. The next candidates are the arterial inflow to a bare limb at 23 °C and the exposed-skin convection.
 
-## Result
+## Result (2026-12-14)
 
-To be added after the run.
+`scripts/g4_limb_composition.py` writes `docs/changes/metrics/g4_limb_composition.json`. The R1 reference reproduces R1 exactly (χ² 18.41).
+
+| Case | Hyperaemia (fitted) | χ² | χ²/dof | LOSO Σz² | Bare limb, G4 (meas 27.70) | Klute walk (meas 3.10) | Peery rest (meas 0.80) | G2 (meas −1.69) | Liner RMSE 10 / 25 °C |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 reference (no fat) | 4.61 | 18.41 | 2.05 | 22.1 | 30.26 (z 3.09) | 2.30 | 1.29 | −0.73 | 1.05 / 0.97 |
+| **Central (Sherk mean)** | **8.00 (bound)** | **50.38** | 5.60 | 50.4 | **28.80 (z 1.33)** | 0.77 | 3.11 (z 4.62) | −0.45 | 2.42 / 0.68 |
+| Fat −1 SD | 8.00 (bound) | 24.73 | 2.75 | | 29.70 (z 2.41) | 2.03 | 2.29 | −0.53 | 1.46 / 0.74 |
+| Fat +1 SD | 8.00 (bound) | 54.43 | 6.05 | | 28.32 (z 0.75) | 0.46 | 3.09 | −0.51 | 2.93 / 0.84 |
+
+**Predictions:**
+
+- **P1 confirmed.** The central composition lowers the bare limb by 1.46 °C, to 28.80 °C (predicted 1.0–2.5, to 27.8–29.3).
+- **P2 not confirmed.** The Klute walking rise falls to 0.77 °C, far below the predicted 1.3–2.0.
+- **P3 confirmed in size, not in direction.** G2 moves by 0.28 °C, but *away* from the measurement (−0.73 → −0.45).
+- **P4 not confirmed.** χ² rises to 50.38, far above R1 (18.41), instead of falling.
+
+**Decision: D2 applies.** G4 |z| is 1.33 (≤ 1.5), but χ² is far above 12.03. G4 is explained by the sourced anatomy, and every other observation of a change over time gets worse. The observations that carry χ² in the central case are:
+- the Peery rest change after donning (z 4.62);
+- the Klute walking rise and recovery (z −2.56 and +2.33);
+- the Mathur walking changes (z −1.84 at 10 °C, −2.31 at 25 °C);
+- G2 (z 2.48).
+
+The hyperaemia factor sits at its upper bound (8) in all three fat cases, so the calibration has no lever left. **No default change.**
+
+## What it means
+
+- **G4 is an anatomy gap.** With Sherk's composition, sourced perfusion and the sourced outer size, the bare limb comes within 1.1 °C of the measurement (|z| 1.33). The +1 SD case gives |z| 0.75. A calibrated perfusion below every source is no longer needed to fit it.
+- **The transients are the problem.** A cooler bare limb makes the rise after donning larger (Peery +3.1 °C against +0.8 measured). A smaller muscle core under fat delivers less walking heat to the socket (Klute +0.8 against +3.1). The fat that explains the bare limb isolates the socket from the muscle's walking heat.
+- **Caveat on the method.** The evaluation lumps 15.7 mm of skin and fat into one node with one temperature and one heat capacity. That is defensible for steady states such as the bare limb, where the series conductivity is right, but crude for changes over time. The transient misfits above may be partly an artefact of the lumping. This cannot be settled with a process patch. It needs separate skin and fat nodes in the model, which is a roadmap 2.1 implementation item.
+- **Next step.** Implement a proper fat node (opt-in, off by default, with tests), so that skin and fat have their own temperatures and capacities. Then repeat this pre-registered comparison. If the transient misfits persist with a resolved fat layer, the walking heat path through or around the fat is the next gap. That is where H2.2b (walking skin perfusion) and H2.4 (friction) were aimed, and both should then be re-tested on the sourced anatomy.
