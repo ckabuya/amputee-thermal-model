@@ -1,0 +1,156 @@
+{
+  "activity": {
+    "5min": 0.0,
+    "12min": 1.0,
+    "15min": 1.0,
+    "18min": 1.0,
+    "20min": 0.0,
+    "25min": 0.0,
+    "30min": 0.0
+  },
+  "resistances": {
+    "R_muscle_skin_K_W": 0.6270684696798686,
+    "R_skin_liner_K_W": 0.6078944003148309,
+    "R_liner_socket_K_W": 0.7307788645383748,
+    "G_lat_skin_W_K": 0.00429649843503171
+  },
+  "walk_25C": {
+    "skin_t0": 33.24629848465298,
+    "skin_10": 33.24538132850542,
+    "skin_20": 34.135072968283545,
+    "skin_35": 33.99339753836931,
+    "walk_rise": 0.8896916397781283,
+    "rest_drift_0_10": -0.0009171561475653789,
+    "muscle_20": 35.77042063991291,
+    "socket_10": 30.456956259205057,
+    "initial_state": "steady_state",
+    "iface_walk_rise": 0.7252810327342587
+  },
+  "walk_10C": {
+    "skin_t0": 30.40172201202616,
+    "skin_10": 30.40189591226596,
+    "skin_20": 31.66145160378341,
+    "skin_35": 31.40727997178535,
+    "walk_rise": 1.2595556915174484,
+    "rest_drift_0_10": 0.000173900239801128,
+    "muscle_20": 34.885047263469296,
+    "socket_10": 23.76811369209587,
+    "initial_state": "steady_state",
+    "iface_walk_rise": 0.9735412212672081
+  },
+  "benchmarks": {
+    "mathur_10c_subject1": {
+      "walk_rise": 0.9997917458464478,
+      "rmse_excluding_initial": 1.1338751427822529
+    },
+    "mathur_25c_subject1": {
+      "walk_rise": 0.7384430435040557,
+      "rmse_excluding_initial": 3.1159433737760556
+    },
+    "mathur_10c_subject2": {
+      "walk_rise": 1.1196979951472343,
+      "rmse_excluding_initial": 3.6495127934269176
+    },
+    "mathur_25c_subject2": {
+      "walk_rise": 0.8334676324717236,
+      "rmse_excluding_initial": 1.518792427168698
+    },
+    "klute_2014_baseline": {
+      "walk_rise": 2.1209027259796187,
+      "rmse_excluding_initial": 0.6365861913279464
+    }
+  },
+  "doffing": {
+    "bare_limb": {
+      "seconds": 0.15706279998994432,
+      "skin_10": 35.11238535869799,
+      "skin_15": 32.82472132618881,
+      "skin_drop_doffed": 2.287664032509184,
+      "liner_15": 30.109327590498758,
+      "socket_15": 29.449181678862356,
+      "skin_25": 34.22272548191828
+    },
+    "legacy": {
+      "seconds": 0.0902615999802947,
+      "skin_10": 35.11238657671555,
+      "skin_15": 30.818090791884604,
+      "skin_drop_doffed": 4.294295784830947,
+      "liner_15": 30.818090790734786,
+      "socket_15": 30.818090789393857,
+      "skin_25": 34.02465448889373
+    }
+  },
+  "dimensionless": {
+    "bout_s": 600.0,
+    "h_surface_w_m2k": 8.690038602070786,
+    "layers": {
+      "muscle": {
+        "length_m": 0.04,
+        "diffusivity_m2_s": 1.310272536687631e-07,
+        "diffusion_time_s": 12211.2,
+        "fourier_bout": 0.04913522012578616,
+        "biot_layer": 0.13667367820140264,
+        "perfusion_number_rest": 6.048,
+        "perfusion_depth_rest_m": 0.016265001215808886,
+        "perfusion_number_walk": 24.192,
+        "perfusion_depth_walk_m": 0.008132500607904443
+      },
+      "skin": {
+        "length_m": 0.0049999999999999975,
+        "diffusivity_m2_s": 1.0909090909090909e-07,
+        "diffusion_time_s": 229.16666666666643,
+        "fourier_bout": 2.618181818181821,
+        "biot_layer": 0.08302043036585512,
+        "perfusion_number_rest": 0.0899999999999999,
+        "perfusion_depth_rest_m": 0.016666666666666666
+      },
+      "liner": {
+        "length_m": 0.005999999999999998,
+        "diffusivity_m2_s": 1.0582010582010582e-07,
+        "diffusion_time_s": 340.1999999999998,
+        "fourier_bout": 1.763668430335098,
+        "biot_layer": 0.3013779268962413
+      },
+      "socket": {
+        "length_m": 0.003999999999999997,
+        "diffusivity_m2_s": 8.333333333333333e-08,
+        "diffusion_time_s": 191.9999999999997,
+        "fourier_bout": 3.125000000000005,
+        "biot_layer": 0.24059330021601144,
+        "biot_surface": 0.2317343627218874
+      }
+    },
+    "network": {
+      "time_constants_s": [
+        86.42716258002437,
+        104.53282717220841,
+        201.4281342881373,
+        381.22933395627587,
+        638.8016984355858,
+        16584.18559324791
+      ],
+      "slowest_s": 16584.18559324791,
+      "fastest_s": 86.42716258002437,
+      "stiffness_ratio": 191.88626698108166
+    }
+  },
+  "cohort": {
+    "runs": 40,
+    "runs_with_sweat": 20,
+    "mean_max_hotspot_diff_by_condition": {
+      "healthy": 0.034317494231862256,
+      "diabetic_vascular": -0.03041211809661206,
+      "pre_ulcer_hotspot": 0.4923440770358347,
+      "ulcer_wound": 0.5308786493039623
+    },
+    "mean_sweat_produced_g_by_ambient": {
+      "10.0": 0.0004988947586730088,
+      "30.0": 1.2996581077369096
+    },
+    "mean_microclimate_rh_by_ambient": {
+      "10.0": 0.8473509165187961,
+      "30.0": 0.9975178924682284
+    },
+    "seconds_per_run": 0.11056712865829468
+  }
+}

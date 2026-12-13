@@ -40,7 +40,7 @@ def test_network_matrix_is_a_conductance_laplacian(has_localized):
 
 
 def test_isolated_network_conserves_energy_exactly():
-    C, K, b = _network(h_base=0.0)
+    C, K, b = _network(h_base=0.0, h_socket_base=0.0)
     assert not np.any(b)
     T0 = np.array([37.0, 34.0, 36.0, 28.0, 30.0, 22.0])
     T = analytic_linear_response(C, K, b, T0, np.array([0.0, 600.0, 3600.0, 2e5]))

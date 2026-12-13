@@ -1,4 +1,4 @@
-"""Separate socket-surface convection via h_socket_base (hypothesis O2; off by default)."""
+"""Separate socket-surface convection via h_socket_base (hypothesis O2; default 3.4 since O3)."""
 
 from dataclasses import replace
 
@@ -32,9 +32,12 @@ def _run(params, profile=WALK, minutes=30.0):
     )  # fmt: skip
 
 
-def test_default_is_unchanged():
-    p = ThermalParameters()
-    assert p.h_socket_base is None
+def test_default_is_sourced_still_air_value():
+    assert ThermalParameters().h_socket_base == 3.4
+
+
+def test_none_follows_h_base():
+    p = ThermalParameters(h_socket_base=None)
     for a in (0.0, 0.5, 1.0):
         assert socket_convective_coefficient(p, a) == convective_coefficient(p, a)
 
@@ -47,7 +50,7 @@ def test_socket_coefficient_scales_with_walking():
 
 
 def test_equal_to_h_base_reproduces_default():
-    p = ThermalParameters(t_ambient=10.0)
+    p = ThermalParameters(t_ambient=10.0, h_socket_base=None)
     a = _run(p)
     b = _run(replace(p, h_socket_base=p.h_base))
     for name in ("T_interface_intact", "T_liner_socket_intact"):
@@ -55,7 +58,7 @@ def test_equal_to_h_base_reproduces_default():
 
 
 def test_lower_socket_coefficient_warms_the_prosthesis():
-    p = ThermalParameters(t_ambient=10.0, pre_ambient_c=23.0)
+    p = ThermalParameters(t_ambient=10.0, pre_ambient_c=23.0, h_socket_base=None)
     base = _run(p)
     low = _run(replace(p, h_socket_base=3.4))
     assert np.all(low.T_liner_socket_intact[1:] > base.T_liner_socket_intact[1:])
@@ -64,12 +67,12 @@ def test_lower_socket_coefficient_warms_the_prosthesis():
 def test_bare_limb_observable_ignores_socket_coefficient():
     theta = {"perfusion_scale": 0.5, "hyperemia_factor": 5.0}
     a = cal._ghoseiri(cal._params(theta, "ghoseiri_2021"))
-    b = cal._ghoseiri(cal._params({**theta, "h_socket_base": 3.4}, "ghoseiri_2021"))
+    b = cal._ghoseiri(cal._params({**theta, "h_socket_base": None}, "ghoseiri_2021"))
     assert a == b
 
 
 def test_linear_network_uses_socket_coefficient():
-    p = ThermalParameters()
+    p = ThermalParameters(h_socket_base=None)
     c = compute_conductances(Geometry().with_liner(LINER), LINER, p)
     g_default = analysis._ambient_conductance(c, p, 0.0)
     g_low = analysis._ambient_conductance(c, replace(p, h_socket_base=3.4), 0.0)

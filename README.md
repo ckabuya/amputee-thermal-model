@@ -285,7 +285,7 @@ python examples/run_all_demos.py   # writes ./assets/demos/*.png and sample_tele
 | Benchmark comparison | Liner and fit trade-offs |
 |:---|:---|
 | ![Benchmark](assets/demos/01_physics_fidelity.png) | ![Liner and fit](assets/demos/02_liner_fit_tradeoff.png) |
-| Mathur 25 °C subject 1, fitting h_base, walking muscle heat and perfusion. RMSE falls from 3.07 to 0.81 °C, but **h_base and perfusion end on their bounds**: three sparse points cannot identify three parameters. This is not validation; see the calibration table above. | Peak skin temperature and cooling time across liner material, thickness and socket fit. A relative design comparison. |
+| Mathur 25 °C subject 1, fitting the socket convection coefficient (`h_socket_base` since O3; `h_base` in v0.3.0), walking muscle heat and perfusion. Numbers from the v0.3.0 release; they change with the O3 default and are regenerated at the next release. RMSE falls from 3.07 to 0.81 °C, but **h_base and perfusion end on their bounds**: three sparse points cannot identify three parameters. This is not validation; see the calibration table above. | Peak skin temperature and cooling time across liner material, thickness and socket fit. A relative design comparison. |
 
 | Hotspot detection and sensor placement | Streaming edge inference |
 |:---|:---|

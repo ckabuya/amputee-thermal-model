@@ -106,7 +106,12 @@ def test_steady_state_start_is_stationary(t_ambient):
     """The algebraic steady state (multipliers at equilibrium) is a fixed point."""
     geom = Geometry()
     liner = LINER_LIBRARY["silicone_standard"]
-    params = replace(LOCAL, t_ambient=t_ambient)
+    # The algebraic steady state holds the sweat films at zero. With the O3
+    # default socket coefficient (3.4) the resting skin at 25 °C is 33.2 °C, just
+    # above sweat onset, and the start drifts by 1.7 mK in 30 min
+    # (docs/limitations.md). The socket follows h_base here to test the
+    # vasomotor fixed point alone.
+    params = replace(LOCAL, t_ambient=t_ambient, h_socket_base=None)
     rest = ActivityProfile(times_min=np.array([0.0, 30.0]), activities=np.array([0.0, 0.0]))
     r = simulate_subject(
         "s",

@@ -8,6 +8,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- O3, socket convection default: `h_socket_base` is now **3.4 W/m²K** (still air, de Dear et al. 1997), adopted after O2; exposed skin keeps `h_base` = 6. `h_socket_base = None` restores the previous behaviour. Recalibrated (equilibrium start): χ²/dof 3.22 → 3.19, LOSO Σz² 46.8 → 44.9. At the uncalibrated defaults the limb runs warmer (resting skin +0.64 °C at 10 °C, +0.25 °C at 25 °C); Mathur benchmark RMSE improves in three of four sessions and worsens for subject 1 at 25 °C (2.85 → 3.12). Two published-protocol tests at uncalibrated defaults now fail and are marked strict xfail (Klute end of rest 32.08 °C against 31.0 ± 1.0; Klute sweat 1.99 g against 0.97 ± 0.75). New sensitivity factor `h_socket_base` (3–12 W/m²K). The two benchmark-fitting examples now fit and sweep `h_socket_base`, because `h_base` no longer acts on the socket of a worn prosthesis. Before/after snapshots: `docs/changes/metrics/o3_socket_default/`; details in `docs/hypotheses/O2_socket_skin_convection.md#adoption-o3-2026-12-13`.
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added

@@ -39,8 +39,8 @@ def main():
 
     # Parameter fitting example
 
-    # Fit h_base, q_walk_muscle_vol, perfusion_scale to match target temperatures
-    param_names = ["h_base", "q_walk_muscle_vol", "perfusion_scale"]
+    # Fit h_socket_base (socket convection), q_walk_muscle_vol, perfusion_scale to match target temperatures
+    param_names = ["h_socket_base", "q_walk_muscle_vol", "perfusion_scale"]
     initial_guess = [6.0, 2800.0, 1.0]
     bounds = [(2.0, 20.0), (1000.0, 5000.0), (0.3, 2.0)]
 
@@ -136,7 +136,7 @@ def main():
     # Vary each parameter ±20% and observe effect on skin walk rise
     base_params = fitted_params.copy()
     param_ranges = {
-        "h_base": np.linspace(4.0, 12.0, 9),
+        "h_socket_base": np.linspace(4.0, 12.0, 9),
         "q_walk_muscle_vol": np.linspace(2000, 4000, 9),
         "perfusion_scale": np.linspace(0.5, 1.5, 9),
     }

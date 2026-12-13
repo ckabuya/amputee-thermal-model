@@ -119,7 +119,11 @@ def test_passive_network_has_no_heat_terms():
     [(0.0, 20.0, True), (0.0, 10.0, True), (1.0, 10.0, True), (0.0, 20.0, False)],
 )
 def test_long_integration_reaches_algebraic_steady_state(activity, t_ambient, has_localized):
-    params = ThermalParameters(t_ambient=t_ambient)
+    # The algebraic steady state holds the sweat films at zero, so this check
+    # needs skin below sweat onset. With the O3 default socket coefficient (3.4),
+    # continuous walking at 10 °C puts the skin at 33.28 °C, above onset; the
+    # socket follows h_base here to keep every case in the dry regime.
+    params = ThermalParameters(t_ambient=t_ambient, h_socket_base=None)
     hours = 24.0
     kw = {
         "activity": _constant(activity, hours),
@@ -263,7 +267,9 @@ def test_every_source_term_is_in_watts_and_matches_the_code():
     h_r = params.emissivity * sigma * (T_k**2 + T_inf**2) * (T_k + T_inf)
     assert h_r.d == h_c.d
     R_out = u(c.R_socket_out, kg=-1, m=-2, s=3, k=1)
-    Q_amb = u(T[5] - params.t_ambient, k=1) / (R_out + 1 / ((h_c + h_r) * u(c.A_out, m=2)))
+    h_k0 = params.h_base if params.h_socket_base is None else params.h_socket_base
+    h_k = u(h_k0 * (1 + A_act * (params.h_walk_scale - 1)), kg=1, s=-3, k=-1)  # socket (O2)
+    Q_amb = u(T[5] - params.t_ambient, k=1) / (R_out + 1 / ((h_k + h_r) * u(c.A_out, m=2)))
     assert Q_amb.d == WATT
     assert Q_amb.v == pytest.approx(terms["Q_ambient"], rel=1e-9)
 

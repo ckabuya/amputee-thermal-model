@@ -97,3 +97,42 @@ In both warm-start fits, perfusion_scale is at its lower bound (0.3), as in O1.
 - **The skin coefficient remains unsourced.** At 6 W/m²K it corresponds to about 0.4 m/s of air movement, which is more than a still room. Sourcing it needs Ghoseiri's room air speed, which is not reported.
 - **It applies to all studies.** The split applies 3.4 at the socket in the Klute and Peery rooms too. Neither study reports air speed, so those sockets may not have been in still air.
 - **The liner remains too cold.** At 20 min it is 23.9 °C against 26.6 °C measured. The remaining candidates are unchanged: socket emissivity (assumed), a warmer pre-session state and the chamber wall temperature.
+
+## Adoption (O3, 2026-12-13)
+
+The owner adopted `h_socket_base` = 3.4 as the default after this result. `h_socket_base = None` restores the earlier behaviour, in which the socket follows `h_base`. Before and after snapshots, from the same scripts, are in `docs/changes/metrics/o3_socket_default/`.
+
+**Calibration (equilibrium start, the default):**
+
+| | Before | After |
+|---|---|---|
+| χ²/dof, two-parameter fit | 3.22 | 3.19 |
+| LOSO Σz² | 46.8 | 44.9 |
+| χ² at uncalibrated defaults | 33.5 | 34.1 |
+
+**Reference outputs, uncalibrated defaults (`scripts/physics_baseline.py`):**
+
+| | Before | After |
+|---|---|---|
+| Skin, rest at 10 °C | 29.76 °C | 30.40 °C |
+| Skin, rest at 25 °C | 33.00 °C | 33.25 °C |
+| Socket at 10 min, 10 °C | 22.26 °C | 23.77 °C |
+| Mathur benchmark RMSE excluding the initial point, 10 °C S1 | 1.34 | 1.13 |
+| Same, 10 °C S2 | 4.21 | 3.65 |
+| Same, 25 °C S2 | 1.73 | 1.52 |
+| Same, 25 °C S1 | 2.85 | **3.12** (worse) |
+| Klute benchmark walk rise | 2.04 °C | 2.12 °C |
+| Combined surface coefficient (convection + radiation) | 11.3 W/m²K | 8.7 W/m²K |
+| Slowest network time constant | 4.0 h | 4.6 h |
+
+**Tests:**
+
+- Two published-protocol checks at the uncalibrated defaults now fail and are marked strict `xfail`, with their reasons:
+  - The Klute end of rest is 32.08 °C against 31.0 ± 1.0 °C. It was 31.82 °C before. The Klute walk and recovery checks are kept as a separate passing test.
+  - The Klute sweat mass is 1.99 g against 0.97 ± 0.75 g (Klute 2016).
+- Four verification tests keep `h_socket_base = None`, with the reason stated in each. They check the solver, not convection:
+  - The algebraic steady state holds sweat at zero, and with the new default the skin crosses sweat onset in two of their cases (walking at 10 °C, rest at 25 °C).
+  - The lumped-versus-resolved steady-state tolerance was set for the earlier default. The error with 3.4 is 0.011 K against a 0.01 K limit.
+- The dimensional check of the ambient term now uses the socket coefficient.
+
+**Sensitivity:** `h_socket_base` is a new sensitivity factor (3.0–12.0 W/m²K, from still air to moving indoor air). `h_base` now covers exposed skin only. The published sensitivity indices (v0.3.0) were computed with one coefficient and will change at the next release.
