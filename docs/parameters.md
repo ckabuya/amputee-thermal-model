@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-86 parameters: 28 sourced (S), 2 calibrated (C), 50 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+87 parameters: 29 sourced (S), 2 calibrated (C), 50 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -155,7 +155,8 @@ verified reference.
 | `h_base`: Convective coefficient at rest, exposed skin (and the socket when h_socket_base is empty) | h_0 | 6 | W/(m2 K) | calibrated (one fit); sensitivity | cal. 3–12; sens. 3–12 | A | 3.3 (3.3–3.4) | de Dear et al. 1997, doi:10.1007/s004840050035; Whole-body natural convection 3.4 standing, 3.3 seated (manikin, still air); Churchill-Chu for a vertical 0.14 m surface gives 3.3-4.6. Since O3 it acts on exposed skin only (bare limb, doffed liner); 6 corresponds to about 0.4 m/s with h_c = 10.3 v^0.6, more than still air. Not sourced; Ghoseiri 2021 reports no air speed |
 | `h_walk_scale`: Convection multiplier while walking | kappa_h | 2 | - | sensitivity | sens. 1–3 | A | – | de Dear et al. 1997, doi:10.1007/s004840050035; Forced convection h_c = 10.3 v^0.6 (whole body); not yet mapped to gait |
 | `h_socket_base`: Socket outer-surface convective coefficient at rest (empty = h_base) | h_0^k | 3.4 | W/(m2 K) | fixed; sensitivity | sens. 3–12 | A | 3.4 (3.3–4.6) | de Dear et al. 1997, doi:10.1007/s004840050035; Still-air value for the socket; Churchill-Chu for a vertical 0.14 m surface gives 3.3-4.6. O2: brings the Mathur 10 C liner sensor RMSE from 3.04 to 1.79 C (warm start) with the bare limb unchanged; chi2/dof +8 %, LOSO +10 %. Default since O3. Klute and Peery report no air speed, so their sockets may not have been in still air |
-| `emissivity`: Socket surface emissivity | epsilon | 0.88 | - | fixed | – | A | – | to source |
+| `emissivity`: Socket surface emissivity | epsilon | 0.88 | - | fixed | – | S | 0.88 (0.81–0.97) | Davesne 2020 (PhD thesis, Universite de Lille, Fig. 68 and 85); Low et al. 2024, doi:10.3390/molecules29204798; Fluke Process Instruments Modline 4 manual Rev. S 2019, Table 6.11; Polypropylene total hemispherical ~0.83 (Davesne), PP film 0.81 at 4-15 um (Low), polyamide 6 0.95-0.96 (Davesne), bulk plastics incl. epoxy and acrylic 0.96-0.97 at 3.4 um only (Fluke). Default is inside the range; O4 bounds it |
+| `radiant_offset_c`: Mean radiant (wall) temperature minus air temperature (hypothesis O4) | dT_r | 0 | K | scenario | – | A | – | Opt-in; no study reports wall temperature. O4 bounds +2 and +5 K in the Mathur chamber. The linearised analysis (validation.analysis) assumes 0 |
 | `skin_emissivity`: Skin emissivity | epsilon_s | 0.98 | - | fixed | – | S | 0.98 (0.97–0.99) | Steketee 1973, doi:10.1088/0031-9155/18/5/307; 0.98 ± 0.01, independent of wavelength 1-14 µm |
 
 ## Moisture

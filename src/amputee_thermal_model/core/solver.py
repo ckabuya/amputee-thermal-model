@@ -724,15 +724,21 @@ def ambient_heat_loss(
     ``h_rad`` is evaluated at the node temperature rather than the (slightly
     cooler) surface temperature; for a 4 mm socket the error in ``h_rad`` is
     below 0.5 %.
+
+    Radiation exchanges with walls at ``t_ambient + radiant_offset_c`` (O4). The
+    surface then sees one effective sink temperature, the h-weighted mean
+    ``(h_conv·T_air + h_rad·T_wall) / h_tot``; with zero offset this is T_air.
     """
     h_conv = socket_convective_coefficient(params, activity)
+    T_wall = params.t_ambient + params.radiant_offset_c
     T_s = T_socket + 273.15
-    T_inf = params.t_ambient + 273.15
-    h_rad = params.emissivity * STEFAN_BOLTZMANN * (T_s**2 + T_inf**2) * (T_s + T_inf)
+    T_r = T_wall + 273.15
+    h_rad = params.emissivity * STEFAN_BOLTZMANN * (T_s**2 + T_r**2) * (T_s + T_r)
     h_tot = h_conv + h_rad
     if h_tot <= 0.0 or A_out <= 0.0:
         return 0.0
-    return (T_socket - params.t_ambient) / (R_series + 1.0 / (h_tot * A_out))
+    T_sink = (h_conv * params.t_ambient + h_rad * T_wall) / h_tot
+    return (T_socket - T_sink) / (R_series + 1.0 / (h_tot * A_out))
 
 
 def convective_coefficient(params: ThermalParameters, activity: float) -> float:
@@ -763,13 +769,18 @@ def exposed_surface_loss(
 
     Surface exchange is convection plus linearised radiation,
     ``h = h_conv + 4 ε σ T̄³`` with T̄ the mean of surface and air (K),
-    approximated by the mean of node and air temperature.
+    approximated by the mean of node and air temperature. Radiation exchanges
+    with walls at ``t_ambient + radiant_offset_c`` (O4), giving the h-weighted
+    sink temperature as in ``ambient_heat_loss``.
     """
-    T_mean_k = 0.5 * (T_node + params.t_ambient) + 273.15
-    h = h_conv + 4.0 * emissivity * STEFAN_BOLTZMANN * T_mean_k**3
+    T_wall = params.t_ambient + params.radiant_offset_c
+    T_mean_k = 0.5 * (T_node + T_wall) + 273.15
+    h_rad = 4.0 * emissivity * STEFAN_BOLTZMANN * T_mean_k**3
+    h = h_conv + h_rad
     if area <= 0.0 or h <= 0.0:
         return 0.0, T_node
-    Q = (T_node - params.t_ambient) / (R_inner + 1.0 / (h * area))
+    T_sink = (h_conv * params.t_ambient + h_rad * T_wall) / h
+    Q = (T_node - T_sink) / (R_inner + 1.0 / (h * area))
     return Q, T_node - Q * R_inner
 
 

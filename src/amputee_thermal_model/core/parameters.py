@@ -279,6 +279,9 @@ class ThermalParameters:
     # Exposed skin keeps h_base. None = use h_base (pre-O3 behaviour).
     h_socket_base: float | None = 3.4
     emissivity: float = 0.88  # Surface emissivity
+    # Mean radiant (wall) temperature minus air temperature (K); 0 = walls at air
+    # temperature. Opt-in (hypothesis O4).
+    radiant_offset_c: float = 0.0
     # Moisture (v0.2.0 P1.1; see docs/changes/v0.2.0_physics_revision.md#p11)
     # Local sweating starts when skin under the liner exceeds this temperature
     # (thermoregulatory sweating requires mean skin above ~33 °C; Benzinger).
