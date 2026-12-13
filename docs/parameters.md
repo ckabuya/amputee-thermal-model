@@ -152,7 +152,7 @@ verified reference.
 
 | Parameter | Symbol | Default | Unit | Role | Model range | Evidence | Literature | Source and note |
 |---|---|---|---|---|---|---|---|---|
-| `h_base`: Convective coefficient at rest | h_0 | 6 | W/(m2 K) | calibrated (one fit); sensitivity | cal. 3–12; sens. 3–12 | A | 3.3 (3.3–3.4) | de Dear et al. 1997, doi:10.1007/s004840050035; Whole-body natural convection 3.4 standing, 3.3 seated (manikin, still air). Default is about 1.8 times higher; radiation is modelled separately |
+| `h_base`: Convective coefficient at rest | h_0 | 6 | W/(m2 K) | calibrated (one fit); sensitivity | cal. 3–12; sens. 3–12 | A | 3.3 (3.3–3.4) | de Dear et al. 1997, doi:10.1007/s004840050035; Whole-body natural convection 3.4 standing, 3.3 seated (manikin, still air); Churchill-Chu for a vertical 0.14 m surface gives 3.3-4.6. Default is 1.5-1.8 times higher; radiation is modelled separately. O1: the sourced value halves the Mathur 10 C liner misfit but warms the bare limb (G4); not adopted |
 | `h_walk_scale`: Convection multiplier while walking | kappa_h | 2 | - | sensitivity | sens. 1–3 | A | – | de Dear et al. 1997, doi:10.1007/s004840050035; Forced convection h_c = 10.3 v^0.6 (whole body); not yet mapped to gait |
 | `emissivity`: Socket surface emissivity | epsilon | 0.88 | - | fixed | – | A | – | to source |
 | `skin_emissivity`: Skin emissivity | epsilon_s | 0.98 | - | fixed | – | S | 0.98 (0.97–0.99) | Steketee 1973, doi:10.1088/0031-9155/18/5/307; 0.98 ± 0.01, independent of wavelength 1-14 µm |
