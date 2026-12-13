@@ -474,8 +474,28 @@ def core_temperature_offset_steady(activity: float, params: ThermalParameters) -
     return float(params.core_rise_walk_c) * float(activity)
 
 
+def resting_arterial_temperature(params: ThermalParameters, t: float | None = None) -> float:
+    """Resting arterial inflow temperature (°C) at time ``t`` (s).
+
+    ``t_arterial`` unless the A1 option is on (``arterial_cold_coeff`` > 0) and
+    the session room differs from the pre-session room. The inflow then relaxes
+    from ``t_arterial`` towards ``t_arterial − k·(T_pre − T_room)`` with time
+    constant ``arterial_cold_tau_s``: counter-current pre-cooling grows with the
+    time spent in a cold room (Bazett et al. 1948).
+    """
+    k = params.arterial_cold_coeff
+    if t is None or k == 0.0 or params.pre_ambient_c is None:
+        return params.t_arterial
+    shift = k * (params.pre_ambient_c - params.t_ambient)
+    tau = max(params.arterial_cold_tau_s, 1e-9)
+    return params.t_arterial - shift * (1.0 - np.exp(-max(t, 0.0) / tau))
+
+
 def arterial_temperature(
-    flow_multiplier: float, params: ThermalParameters, core_offset: float = 0.0
+    flow_multiplier: float,
+    params: ThermalParameters,
+    core_offset: float = 0.0,
+    t: float | None = None,
 ) -> float:
     """Arterial blood temperature reaching the residual limb (°C) (P0.5).
 
@@ -491,8 +511,10 @@ def arterial_temperature(
 
     ``core_offset`` (v0.2.0 P1.6) is the exercise rise of core temperature:
     the whole curve shifts by it, ``T_art = t_core + δ − ΔT_rest / F**n``.
+    With ``t`` given, the resting value may cool with time in a cold room (A1;
+    see ``resting_arterial_temperature``).
     """
-    dT_rest = params.t_core - params.t_arterial
+    dT_rest = params.t_core - resting_arterial_temperature(params, t)
     F = max(flow_multiplier, 1e-9)
     return params.t_core + core_offset - dT_rest / F**params.arterial_flow_exponent
 
@@ -930,7 +952,7 @@ def create_ode_system(
 
         # Perfusion with exercise hyperemia and flow-dependent arterial temperature
         F_m = muscle_flow_multiplier(a_perf, params)
-        T_art = arterial_temperature(F_m, params, core_offset)
+        T_art = arterial_temperature(F_m, params, core_offset, t)
         G_ms, G_ms_loc = muscle_skin_conductances(conductances, params, F_m)
         Q_perf_m = perfusion_heat_rate(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
