@@ -42,7 +42,7 @@ class TestMaterialProperties:
     """Tests for MATERIAL_PROPERTIES constants."""
 
     def test_material_properties_exist(self):
-        expected = {"muscle", "skin", "socket", "blood"}
+        expected = {"muscle", "skin", "socket", "blood", "fat"}
         assert set(MATERIAL_PROPERTIES.keys()) == expected
 
     def test_material_property_values(self):

@@ -107,6 +107,8 @@ def build_model(
 ) -> FDModel:
     if getattr(geometry, "distal_taper_ratio", 1.0) != 1.0:
         raise ValueError("the finite-volume reference is a cylinder: distal_taper_ratio must be 1")
+    if getattr(geometry, "fat_thickness", 0.0) > 0.0:
+        raise NotImplementedError("the finite-volume reference has no fat layer")
     g = geometry.with_liner(liner)
     L = g.length
     bounds = [0.0, g.r_muscle_out, g.r_skin_out, g.r_liner_out, g.r_socket_out]

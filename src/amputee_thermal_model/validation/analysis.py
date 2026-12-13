@@ -69,6 +69,10 @@ def linear_network(
     radiation on, it is linearised about ambient.
     """
     c = conductances
+    if getattr(c, "has_fat", False):
+        raise NotImplementedError(
+            "the linearised network has no fat node (fat_thickness must be 0)"
+        )
     rho_cp = {
         n: MATERIAL_PROPERTIES[n].rho * MATERIAL_PROPERTIES[n].cp
         for n in ("muscle", "skin", "socket")
@@ -194,6 +198,10 @@ def dimensionless_groups(
     liner = liner or LINER_LIBRARY["silicone_standard"]
     params = params or ThermalParameters()
     g = (geometry or Geometry()).with_liner(liner)
+    if getattr(g, "fat_thickness", 0.0) > 0.0:
+        raise NotImplementedError(
+            "the linearised analysis has no fat layer (fat_thickness must be 0)"
+        )
     taper = g.distal_taper_ratio
     L = g.length
     r_m = g.r_muscle_out * (1 + taper) / 2

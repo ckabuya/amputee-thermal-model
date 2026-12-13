@@ -74,6 +74,9 @@ class MaterialProperties:
 MATERIAL_PROPERTIES = {
     "muscle": MaterialProperties(k=0.50, rho=1060.0, cp=3600.0),
     "skin": MaterialProperties(k=0.42, rho=1100.0, cp=3500.0),
+    # Subcutaneous fat, used only when Geometry.fat_thickness > 0 (roadmap 2.1).
+    # IT'IS Tissue Properties Database V5.0 means.
+    "fat": MaterialProperties(k=0.211, rho=911.0, cp=2348.0),
     "socket": MaterialProperties(k=0.15, rho=1500.0, cp=1200.0),
     "blood": MaterialProperties(k=0.50, rho=1050.0, cp=3600.0),
 }
@@ -101,6 +104,10 @@ class Geometry:
     )
     # Reserved for a 2-segment axial model. Not implemented: True raises.
     use_axial_segments: bool = False
+    # Subcutaneous fat layer between muscle and skin (m), roadmap 2.1. 0 (default)
+    # keeps the five-layer network; > 0 adds a fat node, and the skin layer
+    # moves out by this thickness (r_skin_out = r_muscle_out + fat + skin).
+    fat_thickness: float = 0.0
 
     def __post_init__(self):
         if self.r_liner_out is None:
@@ -118,8 +125,12 @@ class Geometry:
         return replace(self, r_liner_out=self.r_skin_out + liner.thickness_m)
 
     @property
+    def r_fat_out(self) -> float:
+        return self.r_muscle_out + self.fat_thickness
+
+    @property
     def r_skin_out(self) -> float:
-        return self.r_muscle_out + self.skin_thickness
+        return self.r_muscle_out + self.fat_thickness + self.skin_thickness
 
     @property
     def r_socket_out(self) -> float:
@@ -154,6 +165,11 @@ class ThermalParameters:
     # Blood perfusion (1/s)
     perfusion_muscle: float = 0.0005
     perfusion_skin: float = 0.0004
+    # Fat node (only with Geometry.fat_thickness > 0; roadmap 2.1): resting
+    # perfusion (1/s) and basal heat generation (W/m³), IT'IS V5.0 means.
+    # Scaled by perfusion_scale like the other tissues; no exercise hyperaemia.
+    perfusion_fat: float = 4.97e-4
+    q_basal_fat_vol: float = 461.0
     perfusion_scale: float = 1.0  # <1.0 for diabetic/vascular reduced perfusion
     t_core: float = 37.0  # Core arterial blood temperature (°C)
     # Peripheral arterial temperature at RESTING flow, after counter-current

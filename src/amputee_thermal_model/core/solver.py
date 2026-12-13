@@ -136,6 +136,19 @@ class ThermalConductances:
     R_skin_half_loc: float = 0.0
     r_muscle_mean: float = 0.0
     length: float = 0.0
+    # Fat node (roadmap 2.1; only when Geometry.fat_thickness > 0). V_fat = 0
+    # keeps the network without fat. R_fat_half is the half-layer resistance
+    # of the full fat ring (K/W).
+    V_fat: float = 0.0
+    R_fat_half: float = 0.0
+
+    @property
+    def has_fat(self) -> bool:
+        return self.V_fat > 0.0
+
+    @property
+    def C_fat(self) -> float:
+        return self.V_fat * MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp
 
     @property
     def C_muscle(self) -> float:
@@ -203,7 +216,13 @@ def muscle_core_resistance(
 def muscle_skin_conductances(
     c: "ThermalConductances", params: ThermalParameters, flow_multiplier: float
 ) -> tuple[float, float]:
-    """(G_ms, G_ms_loc) at the given muscle flow multiplier (P2.3)."""
+    """(G_ms, G_ms_loc) at the given muscle flow multiplier (P2.3).
+
+    With a fat node the muscle does not touch the skin: both are 0, and the
+    muscle couples through ``fat_conductances``.
+    """
+    if c.has_fat:
+        return 0.0, 0.0
     if c.length <= 0.0:  # conductances built by hand: keep the stored values
         return c.G_ms, c.G_ms_loc
     alpha = params.localized_fraction
@@ -211,6 +230,26 @@ def muscle_skin_conductances(
     G_ms = (1 - alpha) / (R_core + c.R_skin_half_intact)
     G_ms_loc = alpha / (R_core + c.R_skin_half_loc) if alpha > 0 else 0.0
     return G_ms, G_ms_loc
+
+
+def fat_conductances(
+    c: "ThermalConductances", params: ThermalParameters, flow_multiplier: float
+) -> tuple[float, float, float]:
+    """(G_mf, G_fs, G_fs_loc): muscle -> fat and fat -> skin zones (roadmap 2.1).
+
+    Muscle mean -> fat node: muscle core resistance (perfusion-dependent, P2.3)
+    plus the inner half of the fat ring. Fat node -> skin zone: outer half of
+    the fat ring plus inner half of the skin layer, as sectors of fraction
+    1 - α and α. All 0 without fat.
+    """
+    if not c.has_fat:
+        return 0.0, 0.0, 0.0
+    alpha = params.localized_fraction
+    R_core = muscle_core_resistance(c.r_muscle_mean, c.length, params, flow_multiplier)
+    G_mf = 1.0 / (R_core + c.R_fat_half)
+    G_fs = (1 - alpha) / (c.R_fat_half + c.R_skin_half_intact)
+    G_fs_loc = alpha / (c.R_fat_half + c.R_skin_half_loc) if alpha > 0 else 0.0
+    return G_mf, G_fs, G_fs_loc
 
 
 def compute_conductances(
@@ -223,31 +262,40 @@ def compute_conductances(
     alpha = params.localized_fraction
     taper = geometry.distal_taper_ratio if hasattr(geometry, "distal_taper_ratio") else 1.0
 
-    # Radii (proximal)
+    # Radii (proximal). r_f is the fat outer radius; it equals r_m without fat.
     r_m_p = geometry.r_muscle_out
+    r_f_p = r_m_p + getattr(geometry, "fat_thickness", 0.0)
     r_s_p = geometry.r_skin_out
     r_l_p = geometry.r_liner_out
     r_k_p = geometry.r_socket_out
 
     # Radii (distal)
     r_m_d = r_m_p * taper
+    r_f_d = r_f_p * taper
     r_s_d = r_s_p * taper
     r_l_d = r_l_p * taper
     r_k_d = r_k_p * taper
 
     # Average radii for frustum calculations
     r_m = (r_m_p + r_m_d) / 2
+    r_f = (r_f_p + r_f_d) / 2
     r_s = (r_s_p + r_s_d) / 2
     r_l = (r_l_p + r_l_d) / 2
     r_k = (r_k_p + r_k_d) / 2
 
     # Volumes (frustum formula: V = πh/3 * (R² + Rr + r²))
     V_muscle = np.pi * L / 3 * (r_m_p**2 + r_m_p * r_m_d + r_m_d**2)
+    V_fat = (
+        np.pi
+        * L
+        / 3
+        * ((r_f_p**2 - r_m_p**2) + (r_f_p * r_f_d - r_m_p * r_m_d) + (r_f_d**2 - r_m_d**2))
+    )
     V_skin_total = (
         np.pi
         * L
         / 3
-        * ((r_s_p**2 - r_m_p**2) + (r_s_p * r_s_d - r_m_p * r_m_d) + (r_s_d**2 - r_m_d**2))
+        * ((r_s_p**2 - r_f_p**2) + (r_s_p * r_s_d - r_f_p * r_f_d) + (r_s_d**2 - r_f_d**2))
     )
     V_liner_total = (
         np.pi
@@ -295,8 +343,10 @@ def compute_conductances(
 
     # Resting value; recomputed with perfusion in the ODE (P2.3).
     R_muscle_core = muscle_core_resistance(r_m, L, params, 1.0)
-    R_skin_half_int = half_annulus(k_skin_intact, r_m, r_s)
-    R_skin_half_loc = half_annulus(k_skin_loc, r_m, r_s)
+    R_skin_half_int = half_annulus(k_skin_intact, r_f, r_s)
+    R_skin_half_loc = half_annulus(k_skin_loc, r_f, r_s)
+    has_fat = r_f > r_m
+    R_fat_half = half_annulus(MATERIAL_PROPERTIES["fat"].k, r_m, r_f) if has_fat else 0.0
     R_liner_half = half_annulus(k_liner, r_s, r_l)
     R_socket_half = half_annulus(k_socket, r_l, r_k)
 
@@ -304,8 +354,8 @@ def compute_conductances(
     # Muscle -> Skin (shared muscle node, split skin)
     R_ms_intact = (R_muscle_core + R_skin_half_int) / (1 - alpha)
     R_ms_loc = (R_muscle_core + R_skin_half_loc) / alpha
-    G_ms = 1.0 / R_ms_intact
-    G_ms_loc = 1.0 / R_ms_loc
+    G_ms = 0.0 if has_fat else 1.0 / R_ms_intact
+    G_ms_loc = 0.0 if has_fat else 1.0 / R_ms_loc
 
     # Skin -> Liner (outer half of skin + inner half of liner + optional gap)
     R_sl_intact = (R_skin_half_int + R_liner_half) / (1 - alpha)
@@ -355,7 +405,7 @@ def compute_conductances(
             return 2.0 / R_boundary
 
         scale = getattr(params, "lateral_coupling_scale", 1.0)
-        G_lat_s = scale * lateral_G(k_skin_loc, k_skin_intact, r_m, r_s)
+        G_lat_s = scale * lateral_G(k_skin_loc, k_skin_intact, r_f, r_s)
         G_lat_l = scale * lateral_G(liner.k, liner.k, r_s, r_l)
 
     # Outer surface area (frustum lateral area)
@@ -396,6 +446,8 @@ def compute_conductances(
         R_skin_half_loc=R_skin_half_loc,
         r_muscle_mean=r_m,
         length=L,
+        V_fat=V_fat if has_fat else 0.0,
+        R_fat_half=R_fat_half,
     )
 
 
@@ -900,7 +952,11 @@ def create_ode_system(
             1.0,
         )
 
-    n_temp = 6 if has_localized else 4
+    # Fat node (roadmap 2.1): its temperature is the last entry of the
+    # temperature block, so every other index is unchanged.
+    has_fat = conductances.has_fat
+    C_fat = conductances.C_fat
+    n_temp = (6 if has_localized else 4) + (1 if has_fat else 0)
     core_model = getattr(params, "core_model", "exercise")
     if core_model not in CORE_MODELS:
         raise ValueError(f"core_model must be one of {CORE_MODELS}, got {core_model!r}")
@@ -933,10 +989,12 @@ def create_ode_system(
         core_offset = y[n_temp + 3] if has_core_state else 0.0
         has_vaso_state = len(y) > n_temp + 4
 
+        T_f = y[n_temp - 1] if has_fat else 0.0
+        n_base = n_temp - (1 if has_fat else 0)
         if has_localized:
-            T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_temp]
+            T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_base]
         else:
-            T_m, T_si, T_li, T_k = y[:n_temp]
+            T_m, T_si, T_li, T_k = y[:n_base]
             T_sl = T_si
             T_ll = T_li
 
@@ -954,8 +1012,16 @@ def create_ode_system(
         F_m = muscle_flow_multiplier(a_perf, params)
         T_art = arterial_temperature(F_m, params, core_offset, t)
         G_ms, G_ms_loc = muscle_skin_conductances(conductances, params, F_m)
+        G_mf, G_fs, G_fs_loc = fat_conductances(conductances, params, F_m)
         Q_perf_m = perfusion_heat_rate(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
+        )
+        # Fat node: basal heat and resting perfusion only (no hyperaemia).
+        Q_fat = params.q_basal_fat_vol * conductances.V_fat
+        Q_perf_f = (
+            perfusion_heat_rate(T_f, params.perfusion_fat, conductances.V_fat, params, T_art)
+            if has_fat
+            else 0.0
         )
         # Skin vasomotor multipliers (H2.2a); 1 when skin_vasomotor is "off".
         v_eq_i = vasomotor_equilibrium(T_si, params)
@@ -1068,12 +1134,15 @@ def create_ode_system(
             )
 
         # ODEs
-        dT_m = (Q_muscle + Q_perf_m + G_ms * (T_si - T_m) + G_ms_loc * (T_sl - T_m)) / C_muscle
+        dT_m = (
+            Q_muscle + Q_perf_m + G_ms * (T_si - T_m) + G_ms_loc * (T_sl - T_m) + G_mf * (T_f - T_m)
+        ) / C_muscle
 
         dT_si = (
             Q_skin_intact
             + Q_perf_si
             + G_ms * (T_m - T_si)
+            + G_fs * (T_f - T_si)
             + G_sl_intact * (T_li - T_si)
             - Q_evap_si
             - Q_skin_out_i
@@ -1084,6 +1153,7 @@ def create_ode_system(
             Q_skin_loc
             + Q_perf_sl
             + G_ms_loc * (T_m - T_sl)
+            + G_fs_loc * (T_f - T_sl)
             + G_sl_loc * (T_ll - T_sl)
             - Q_evap_sl
             - Q_skin_out_l
@@ -1108,14 +1178,26 @@ def create_ode_system(
 
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
+        if has_fat:
+            dT_f = (
+                Q_fat
+                + Q_perf_f
+                + G_mf * (T_m - T_f)
+                + G_fs * (T_si - T_f)
+                + G_fs_loc * (T_sl - T_f)
+            ) / C_fat
+
         # Lagged activity driving hyperemia: da/dt = (activity - a) / tau
         tau = max(params.hyperemia_tau_s, 1e-9)
         da_perf = (activity - a_perf) / tau
 
         if has_localized:
-            dydt = [dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k, dM_intact, dM_loc]
+            dydt = [dT_m, dT_si, dT_sl, dT_li, dT_ll, dT_k]
         else:
-            dydt = [dT_m, dT_si, dT_li, dT_k, dM_intact, dM_loc]
+            dydt = [dT_m, dT_si, dT_li, dT_k]
+        if has_fat:
+            dydt.append(dT_f)
+        dydt += [dM_intact, dM_loc]
         if has_perf_state:
             dydt.append(da_perf)
         if has_core_state:
@@ -1147,8 +1229,8 @@ def create_ode_system(
             q_exposed = (Q_skin_out_i + Q_liner_in_i) * f
             q_fric_total = Q_fric_i * f
         terms = {
-            "Q_metabolic": Q_muscle + q_skin_met,
-            "Q_perfusion": Q_perf_m + q_perf_skin,
+            "Q_metabolic": Q_muscle + q_skin_met + Q_fat,
+            "Q_perfusion": Q_perf_m + q_perf_skin + Q_perf_f,
             "Q_evaporation": q_evap,
             # Socket surface, plus exposed skin and liner faces while doffed (P1.4)
             "Q_ambient": Q_amb + q_exposed,
@@ -1163,6 +1245,7 @@ def create_ode_system(
             # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
             "T_interface_intact": T_surf_i,
             "T_interface_loc": T_surf_l,
+            "T_fat": T_f if has_fat else float("nan"),
             "doffed": doffed,
         }
         return np.array(dydt), terms
@@ -1188,6 +1271,8 @@ def create_ode_system(
             C_liner_intact + C_liner_loc,
             C_socket,
         ]
+    if has_fat:
+        caps.append(C_fat)
 
     def moisture_diagnostics(t: float, y: np.ndarray) -> dict:
         """Microclimate RH (fraction) per zone and area-integrated sweat and escape (kg/s).
@@ -1268,6 +1353,8 @@ class SimulationResult:
     # v0.2.0 P1.4: True where the prosthesis is off (T_interface_* is then the
     # exposed skin surface temperature).
     doffed: np.ndarray | None = None
+    # Fat node temperature (roadmap 2.1); None without a fat layer.
+    T_fat: np.ndarray | None = None
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -1394,21 +1481,28 @@ def bare_limb_heat_balance(
     to the room air (dry skin; sweating is not included). The ulcer dressing
     layer stays on the localized zone (v0.2.0 P1.4). Uses the same exposed-
     surface law as the doffed phase of the ODE.
+
+    With a fat node (roadmap 2.1) ``T`` has a fourth entry, the fat
+    temperature, and a fourth balance is returned; the muscle then couples to
+    the skin zones only through the fat.
     """
-    T_m, T_si, T_sl = T
     c = conductances
+    T_m, T_si, T_sl = T[:3]
+    T_f = T[3] if c.has_fat else 0.0
     open_air = replace(params, liner_seal_factor=1.0)
     Q_m, Q_s = metabolic_heat_rate(activity, params, c.V_muscle, c.V_skin_intact + c.V_skin_loc)
     F_m = muscle_flow_multiplier(activity, params)
     T_art = arterial_temperature(F_m, params, core_temperature_offset_steady(activity, params))
     h_conv = convective_coefficient(params, activity)
     G_ms, G_ms_loc = muscle_skin_conductances(c, params, F_m)
+    G_mf, G_fs, G_fs_loc = fat_conductances(c, params, F_m)
     alpha = params.localized_fraction
     out = [
         Q_m
         + perfusion_heat_rate(T_m, params.perfusion_muscle, c.V_muscle, params, T_art, F_m)
         + G_ms * (T_si - T_m)
         + G_ms_loc * (T_sl - T_m)
+        + G_mf * (T_f - T_m)
     ]
     zones = (
         (
@@ -1422,6 +1516,7 @@ def bare_limb_heat_balance(
             0.0,
             G_ms,
             1.0,
+            G_fs,
         ),
         (
             T_sl,
@@ -1434,9 +1529,10 @@ def bare_limb_heat_balance(
             params.hotspot_heat_w,
             G_ms_loc,
             params.loc_moisture_boost,
+            G_fs_loc,
         ),
     )
-    for T_z, T_other, frac, R_in, A_z, V_z, perf_scale, extra, G_mz, boost in zones:
+    for T_z, T_other, frac, R_in, A_z, V_z, perf_scale, extra, G_mz, boost, G_fz in zones:
         Q_out, _ = exposed_surface_loss(T_z, R_in, A_z, h_conv, params, SKIN_EMISSIVITY)
         E = microclimate_moisture(T_z, activity, 0.0, open_air, boost)["E"]
         out.append(
@@ -1450,9 +1546,18 @@ def bare_limb_heat_balance(
                 T_art,
             )
             + G_mz * (T_m - T_z)
+            + G_fz * (T_f - T_z)
             + c.G_lat_s * (T_other - T_z)
             - Q_out
             - E * LATENT_HEAT_VAPORIZATION_J_KG * A_z
+        )
+    if c.has_fat:
+        out.append(
+            params.q_basal_fat_vol * c.V_fat
+            + perfusion_heat_rate(T_f, params.perfusion_fat, c.V_fat, params, T_art)
+            + G_mf * (T_m - T_f)
+            + G_fs * (T_si - T_f)
+            + G_fs_loc * (T_sl - T_f)
         )
     return np.array(out)
 
@@ -1463,10 +1568,12 @@ def bare_limb_steady_state(
     params: ThermalParameters,
     activity: float = 0.0,
 ) -> np.ndarray:
-    """Steady [T_muscle, T_skin_intact, T_skin_loc] of the bare limb (°C)."""
+    """Steady [T_muscle, T_skin_intact, T_skin_loc] of the bare limb (°C),
+    followed by T_fat when the geometry has a fat layer (roadmap 2.1)."""
+    x0 = [35.0, 32.0, 32.0] + ([33.5] if conductances.has_fat else [])
     sol = root(
         bare_limb_heat_balance,
-        x0=np.array([35.0, 32.0, 32.0]),
+        x0=np.array(x0),
         args=(geometry, conductances, params, activity),
         tol=1e-10,
     )
@@ -1565,7 +1672,7 @@ def simulate_subject(
     # Initial conditions: temperatures, two film states (kg/m², initially dry)
     # and the lagged hyperemia activity (starts at the initial activity level).
     a0 = activity.activity_at(float(t_span[0]))
-    n_temp0 = 6 if has_localized else 4
+    n_temp0 = (6 if has_localized else 4) + (1 if conductances.has_fat else 0)
     # G3: a warm start in a cold room computes the initial state at the
     # pre-session ambient (``params.pre_ambient_c``); None keeps t_ambient.
     params0 = (
@@ -1581,13 +1688,16 @@ def simulate_subject(
         )
         T0 = prosthesis_steady_state(ode0, n_temp0, float(t_span[0]), a0)
     else:  # donning
-        T_m0, T_si0, T_sl0 = bare_limb_steady_state(geometry, conductances, params0, a0)
+        bare = bare_limb_steady_state(geometry, conductances, params0, a0)
+        T_m0, T_si0, T_sl0 = bare[:3]
         ta = params0.t_ambient
         T0 = (
             np.array([T_m0, T_si0, T_sl0, ta, ta, ta])
             if has_localized
             else np.array([T_m0, T_si0, ta, ta])
         )
+        if conductances.has_fat:
+            T0 = np.append(T0, bare[3])
     # Core rise (P1.6): at its equilibrium for the initial activity, like the
     # tissue in the steady-state and donning starts; 0 for the v0.1 uniform start.
     core0 = 0.0 if initial_state == "uniform" else core_temperature_offset_steady(a0, params)
@@ -1624,11 +1734,13 @@ def simulate_subject(
     )
 
     # Extract temperatures and area-specific moisture film states.
-    n_temp = 6 if has_localized else 4
+    n_base = 6 if has_localized else 4
+    n_temp = n_base + (1 if conductances.has_fat else 0)
+    T_fat = sol_y[n_base] if conductances.has_fat else None
     if has_localized:
-        T_m, T_si, T_sl, T_li, T_ll, T_k = sol_y[:n_temp]
+        T_m, T_si, T_sl, T_li, T_ll, T_k = sol_y[:n_base]
     else:
-        T_m, T_si, T_li, T_k = sol_y[:n_temp]
+        T_m, T_si, T_li, T_k = sol_y[:n_base]
         T_sl = T_si
         T_ll = T_li
     M_film_intact = sol_y[n_temp]
@@ -1692,4 +1804,5 @@ def simulate_subject(
         T_liner_socket_loc=T_ll + conductances.liner_socket_weight * (T_k - T_ll),
         initial_state=initial_state,
         doffed=doffed,
+        T_fat=T_fat,
     )

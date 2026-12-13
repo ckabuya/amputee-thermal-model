@@ -188,7 +188,7 @@ def _ghoseiri(params, liner_k_scale=1.0):
     liner = LINER_LIBRARY["silicone_standard"]
     g = Geometry().with_liner(liner)
     c = compute_conductances(g, liner, params)
-    _, T_s, _ = bare_limb_steady_state(g, c, params)
+    T_s = bare_limb_steady_state(g, c, params)[1]
     _, T_surf = exposed_surface_loss(
         T_s, c.R_skin_surf_intact, c.A_skin_intact, convective_coefficient(params, 0.0), params,
         SKIN_EMISSIVITY,
