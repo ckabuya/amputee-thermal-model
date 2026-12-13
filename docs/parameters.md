@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-87 parameters: 30 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+89 parameters: 32 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -138,6 +138,8 @@ verified reference.
 | `hyperemia_factor`: Muscle flow multiplier at full activity | H | 4 | - | calibrated; sensitivity | cal. 1–8; sens. 1–8 | S | 8 | doi:10.1113/jphysiol.2006.127423; About 8-fold in light knee extension (intact leg); half assumed for slow walking |
 | `hyperemia_tau_s`: Hyperemia time constant | tau_h | 20 | s | sensitivity | sens. 10–60 | S | 17.3–27.6 | doi:10.1152/jappl.1998.85.5.1622; Femoral flow response, upright 17.3 s, supine 27.6 s |
 | `arterial_flow_exponent`: Flow exponent of arterial temperature | n | 1 | - | calibration bound; sensitivity | cal. 0–2; sens. 0–2 | A | – | Low-NTU counter-current limit |
+| `arterial_cold_coeff`: Drop of resting arterial inflow per kelvin of room cooling below the pre-session room (hypothesis A1; 0 = off) | k_a | 0 | degC/K | scenario | – | S | 0.15 (0.08–0.23) | Bazett et al. 1948, J Appl Physiol 1:3-19 (Table I); Warm (22 C) to cold (7-13.6 C) rooms: brachial 36.3-37.1 to 33.9-35.8 C, hand-warmed radial 35.5-36.2 to 34.2-34.3 C; 1-3 C for 23 -> 10 C, taking the socket-insulated limb as the warmed-hand case |
+| `arterial_cold_tau_s`: Time constant of the cold-room arterial inflow change (hypothesis A1) | tau_a | 1800 | s | scenario | – | S | 1800 (900–2700) | Bazett et al. 1948, J Appl Physiol 1:3-19 (Table I); Radial already low after 20 min in the cold; brachial still falling after 80 min (Exp. 12) |
 | `core_rise_walk_c`: Core temperature rise while walking | DeltaT_w | 0.3 | K | calibrated (one fit); sensitivity | cal. 0–1; sens. 0–1 | A | – | Mechanism: doi:10.1113/ep085383; Value not sourced |
 | `core_tau_s`: Core rise time constant | tau_c | 900 | s | sensitivity | sens. 300–1800 | A | – | to source |
 | `vasomotor_doubling_c`: Skin temperature rise that doubles skin perfusion (H2.2a; used only with skin_vasomotor="local") | D_v | 4.5 | K | fixed | – | S | 4.5 (4.5–10) | doi:10.1109/TBME.1987.325969; Charny et al. 1987 eq. 28; 10 K corresponds to Q10 = 2. Pre-registered range 4.5-10 K |

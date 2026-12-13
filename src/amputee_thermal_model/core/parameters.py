@@ -179,6 +179,12 @@ class ThermalParameters:
     # exchange conductance: the arterial temperature deficit scales as
     # UA / (m_dot c_p), i.e. as 1/flow.
     arterial_flow_exponent: float = 1.0
+    # A1 (opt-in): in a room colder than the pre-session room, the resting
+    # arterial inflow cools with time towards
+    # t_arterial - arterial_cold_coeff * (pre_ambient_c - t_ambient), with time
+    # constant arterial_cold_tau_s (Bazett et al. 1948). 0 = off.
+    arterial_cold_coeff: float = 0.0
+    arterial_cold_tau_s: float = 1800.0
 
     # Exercise rise of core / central blood temperature (v0.2.0 P1.6).
     # core_model = "exercise": T_core = t_core + delta, with

@@ -1,6 +1,6 @@
 # A1: arterial inflow that cools with time in a cold room (pre-registration)
 
-**Pre-registered 2026-12-14, before any implementation or run.** It follows [PW1](PW1_post_walk_heat_budget.md). That diagnostic found that the model limb cannot cool after the walk at 10 °C (at most 0.55 °C, measured 1.5–1.8), so the liner shape misfit and G2 are the same gap. It also noted that the model's resting arterial inflow is a fixed 35 °C in every room.
+**Pre-registered 2026-12-13 (commit 1cb7500, 23:55), before any implementation or run.** The date first read 2026-12-14 in error and was corrected in the result commit. It follows [PW1](PW1_post_walk_heat_budget.md). That diagnostic found that the model limb cannot cool after the walk at 10 °C (at most 0.55 °C, measured 1.5–1.8), so the liner shape misfit and G2 are the same gap. It also noted that the model's resting arterial inflow is a fixed 35 °C in every room.
 
 ## Evidence
 
@@ -60,6 +60,49 @@ Warm start (23 °C). perfusion_scale and hyperemia_factor are refitted. The line
 
 If they pass, the result is a proposal, and the owner decides on a change of default. If they fail, the grid shows whether any setting within the sourced ranges passes. That would be reported but not adopted, because choosing the best grid point would be tuning.
 
-## Result
+## Result (2026-12-14)
 
-To be added after the run.
+`scripts/a1_arterial_inflow_cold.py` writes `docs/changes/metrics/a1_arterial_inflow_cold.json`. Warm start, two-parameter refit.
+
+| Setting | χ²/dof | LOSO Σz² | G2: Mathur 10 °C recovery (meas −1.69) | G2 \|z\| | Liner post-walk change 10 °C (meas −1.23) |
+|---|---|---|---|---|---|
+| Baseline (k 0) | 1.50 | 17.4 | −0.39 | 2.61 | +0.49 |
+| **Central (k 0.15, τ 30 min)** | **1.38** | **17.4** | −0.49 | 2.40 | +0.44 |
+| k 0.08, τ 15 min | 1.41 | | −0.46 | 2.46 | +0.46 |
+| k 0.08, τ 45 min | 1.45 | | −0.43 | 2.53 | +0.47 |
+| k 0.23, τ 15 min | 1.25 | | −0.61 | 2.15 | +0.38 |
+| k 0.23, τ 45 min | 1.36 | | −0.51 | 2.36 | +0.43 |
+
+In every fit perfusion_scale stays at or just above its lower bound (0.30–0.31). At the central setting no other observation's |z| changes by more than 0.03.
+
+**Predictions:**
+
+- **P1 not confirmed.** The recovery change moves 0.10 °C towards the measurement (predicted 0.2–0.8). |z| 2.40 lies at the edge of the predicted 1.8–2.4.
+- **P2 not confirmed.** The post-walk liner change moves by −0.05 °C (predicted −0.2 to −0.8).
+- **P3 confirmed.** Every 25 °C observable changes by at most 0.02 °C.
+- **P4 confirmed.** Klute, Peery and Ghoseiri change by at most 0.03 in |z|.
+
+**Criteria (central):**
+
+- **C1 failed.** G2 |z| improves by 0.21, against 0.5 required.
+- **C2 passed.** χ²/dof 1.38 against 1.50; LOSO unchanged at 17.4.
+- **C3 passed.**
+
+No grid setting passes C1 either; the best, k 0.23 with τ 15 min, improves |z| by 0.46. **Not adopted.** It stays an opt-in mechanism (`arterial_cold_coeff`, default 0).
+
+## Exploratory, not pre-registered: the perfusion bound mutes the mechanism
+
+With the parameters held fixed (no refit), the 10 °C skin recovery change for the k = 0 / central / (k 0.23, τ 15 min) settings is:
+
+| perfusion_scale, hyperemia_factor | k 0 | Central | k 0.23, τ 15 min |
+|---|---|---|---|
+| 0.3, 7.44 (the warm-start fit) | −0.39 | −0.49 | −0.60 |
+| 0.6, 5.0 | −0.50 | −0.68 | −0.89 |
+| 1.0, 4.0 (defaults) | −0.59 | −0.85 | −1.15 |
+
+At the default perfusion, the same sourced inflow change has two to three times the effect it has at the fitted bound. It still does not reach −1.69.
+
+## What it means
+
+- **Bazett's cold-room arterial inflow is physical, but in this model it is too weak to explain G2.** Within the sourced range it moves the post-walk cooling by 0.1–0.2 °C. It improves the overall fit slightly (χ²/dof −8 % at the central setting) without harming any study.
+- **The limiting factor is again the resting perfusion bound.** The fit holds resting perfusion at 0.3 (pushed by the Ghoseiri bare limb, G4). That leaves the limb only weakly coupled to its blood, so any change in blood temperature barely reaches the skin. G2 and G4 pull resting perfusion in opposite directions. That conflict, not a missing outer or arterial process, is now the main structural question for the Mathur and Ghoseiri gaps.
