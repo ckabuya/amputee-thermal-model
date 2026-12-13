@@ -56,3 +56,33 @@ The sourced values are used whatever the fit. Rejecting a sourced value because 
 - **D1.** If |Δχ²| < 1 and every |Δz| < 0.3 against G4b, the dermis correction is **immaterial**. It is recorded as such, and the sourced dermis values join the fat-node configuration used for the next test (the walking heat path).
 - **D2.** Otherwise, the observations that change are named, and the sourced dermis values still join that configuration.
 - **Either way, no default changes.** The default model has no fat node, and its combined skin layer is fat-dominated, which its present values match.
+
+## Result (2026-12-14)
+
+`scripts/g4c_dermis_skin.py` writes `docs/changes/metrics/g4c_dermis_skin.json`. In every case hyperaemia is at its bound (8).
+
+| Case | χ² | χ²/dof | LOSO Σz² | Bare limb (meas 27.70) | Peery donning (0.80) | Klute walk (3.10) | G2 (−1.69) | Liner RMSE 10 / 25 °C |
+|---|---|---|---|---|---|---|---|---|
+| G4b central (reference) | 22.17 | 2.46 | 22.2 | 29.25 (z 1.86) | 0.29 | 0.96 | −0.83 (z 1.71) | 1.96 / 0.65 |
+| **Central (sourced dermis)** | **22.74** | 2.53 | 22.7 | 29.43 (z 2.08) | 0.41 | 0.94 | −0.86 (z 1.66) | 1.79 / 0.70 |
+| Heat only (2 mm) | 22.80 | 2.53 | | 29.36 (z 2.00) | 0.29 | 0.95 | −0.84 (z 1.71) | 1.87 / 0.68 |
+| Upper bound (IT'IS perfusion) | 29.98 | 3.33 | | 31.36 (z 4.41) | 0.84 | 1.15 | −1.20 (z 0.99) | 0.78 / 1.42 |
+
+**Predictions:** all four confirmed.
+
+- **P1.** The bare limb warms by 0.18 °C (predicted 0.05–0.40).
+- **P2.** The Klute walking rise changes by −0.02 °C (predicted under 0.2).
+- **P3.** χ² changes by +0.57 (predicted under 3).
+- **P4.** The upper bound is 1.93 °C warmer than the central case (predicted at least 0.3).
+
+**Decision: D1, immaterial.** |Δχ²| is 0.57 and every |Δz| is below 0.3. The largest changes are the Peery donning rise (+0.24) and the bare limb (+0.22). The sourced dermis heat (1827 W/m³) and the lower-leg skin thickness (2.5 mm) join the fat-node configuration for the next test. No default changes.
+
+## What it means
+
+- **The skin node's sourced properties do not affect the open gaps.** The walking rises, G2 and the bare limb are all unchanged within 0.25 in z. Of the skin node's properties, only resting skin perfusion matters to them.
+- **Skin perfusion is the sensitive quantity (exploratory, not a sourced case).** At the IT'IS whole-body value:
+  - the cold-room behaviour improves: G2 z 1.66 → 0.99, the 10 °C liner RMSE 1.79 → 0.78 °C, the Klute recovery z 1.59 → 0.11;
+  - the bare limb moves far away (z 4.41).
+
+  Higher skin blood flow ties the skin to arterial temperature. That helps the cold-room dynamics and hurts the bare-limb steady state. The lower-leg source (Gulati 2022, 2.9e-4 s⁻¹) is the value used. This is recorded as a sensitivity, not as support for raising perfusion, which would be tuning.
+- **Next:** the walking heat path on this configuration, re-testing H2.2b (walking skin perfusion) and H2.4 (friction). Per this result, H2.2b acts on the most sensitive quantity.
