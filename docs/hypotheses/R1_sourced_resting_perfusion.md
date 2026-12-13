@@ -4,16 +4,16 @@
 
 ## Evidence
 
-- **Gulati et al. 2022**, J Appl Physiol 133:288–310, doi:10.1152/japplphysiol.00089.2022. Healthy tissue, checked against the page images:
+- **Gulati et al. 2022**, J Appl Physiol 133:288–310, doi:10.1152/japplphysiol.00089.2022. These are input values of their virtual human model for healthy adults, taken from the literature (Table A1 cites Refs. 38–41). They were not measured in residual limbs. Checked against the page images:
   - muscle basal perfusion 0.34 l·s⁻¹·m⁻³ = 3.4 × 10⁻⁴ s⁻¹ (Table A1);
   - lower-leg basal skin perfusion 2.9 × 10⁻⁴ s⁻¹ (Table 3).
 
   Against the model defaults (muscle 5.0 × 10⁻⁴, skin 4.0 × 10⁻⁴ s⁻¹), these are `perfusion_scale` **0.68 (muscle) and 0.73 (skin)**.
 - **IT'IS database** (already in the ledger): muscle 6.68 × 10⁻⁴ s⁻¹ (3.37 × 10⁻⁴ to 1.71 × 10⁻³), which is `perfusion_scale` 1.34 (0.67–3.4).
-- **Rink et al. 2017**, Adv Wound Care, "Standardized approach to quantitatively measure residual limb skin health…". In 5 transtibial residual limbs against 4 able limbs, skin perfusion was not significantly different by laser Doppler (liner on or off) or by laser speckle imaging. TcPO2 was lower. The sample is small, and the measurement covers skin microcirculation only.
-- **Berli et al. 2020**, PLoS ONE 15:e0239930. Wearing a liner lowers residual-limb TcPO2; Rink's values were about 30 % lower. This is oxygen tension, not flow, so it is not converted to perfusion. It suggests the in-liner skin perfusion may be somewhat below the doffed value.
+- **Rink et al. 2017**, Adv Wound Care 6(7):225, doi:10.1089/wound.2017.0737. The study compared 5 transtibial and 5 transfemoral residual limbs with 4 able limbs. Skin perfusion did not differ significantly within or across groups, by laser Doppler with the liner off or on, or by laser speckle flowmetry (liner off only). With the liner on, TcPO2 was about 50 % lower in the amputee groups than in the able-limb controls. The sample is small, and the measurement covers skin microcirculation only.
+- **Berli et al. 2020**, PLoS ONE 15(9):e0239930, doi:10.1371/journal.pone.0239930. In 20 persons with transtibial amputation, resting TcPO2 was significantly lower with the liner on than without it. Berli et al. also restate Rink's transtibial values, 41.0 ± 10.4 mmHg with the liner and 57.8 ± 9.2 mmHg without, about 30 % lower. This is oxygen tension, not flow, so it is not converted to perfusion. Berli et al. suggest liner compression may reduce blood flow, but Rink's laser Doppler with the liner on showed no significant change in perfusion.
 
-**Sourced range for residual-limb resting `perfusion_scale`: 0.67–1.34, with Gulati's 0.7 as the lowest sourced value.** The fitted 0.3 lies below every source.
+**Sourced resting `perfusion_scale`: central values 0.68–1.34 (Gulati to IT'IS). The IT'IS spread extends this to 0.67–3.4.** None of these is a residual-limb measurement. Rink supports carrying healthy-tissue values over to the residual limb, but for skin only and with small samples. The fitted 0.3 lies below every source.
 
 ## Scenarios (warm start, 23 °C)
 
@@ -35,6 +35,18 @@ LOSO is run for the 0.7 cases.
 
 - **D1.** If χ²/dof at perfusion_scale 0.7 with A1 central is no more than 10 % above the reference (1.50), propose **fixing `perfusion_scale` at the sourced value** and adopting A1. Both changes would be the owner's decision.
 - **D2.** Otherwise, record which observations carry the increase. If Ghoseiri carries most of it, the conclusion is that **G4 is forcing the calibrated perfusion below every source**. G4 then needs its own explanation, for example regional or distal cooling, or the unsourced exposed-skin convection coefficient. No change of default.
+
+## Source audit (2026-12-14)
+
+After the result, every value in the Evidence section was re-checked against the PDFs. Gulati Table A1 was re-read from the page image, because text extraction misaligns its columns. Scite found no retraction or editorial notice for any of the four sources. The audit changed only wording, not values:
+
+- Gulati's values are model inputs, not measurements.
+- Rink's laser speckle data were taken with the liner off only.
+- Berli's 30 % is Rink's number as restated by Berli.
+- A sentence that inferred lower in-liner perfusion from TcPO2 was replaced, because Rink's laser Doppler with the liner on contradicts it.
+- The "sourced range" was misstated as 0.67–1.34; it is central values 0.68–1.34, with a spread of 0.67–3.4.
+
+The scenarios, the result and the decision are unaffected.
 
 ## Result (2026-12-14)
 
