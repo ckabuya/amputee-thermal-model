@@ -1,0 +1,58 @@
+# G4c: dermis properties for the skin node over resolved fat (pre-registration)
+
+**Pre-registered 2026-12-14, before any run.** It follows [G4b](G4b_fat_node.md). With the fat resolved, the model's skin node holds only the outer 2 mm, which is dermis and epidermis. Its defaults (perfusion 4e-4 s⁻¹, 360 W/m³) were chosen for a combined skin and subcutaneous layer. The ledger notes that these values look like fat. G4c asks which dermis values have a source for the lower leg, and what changes when they are used.
+
+## Evidence (checked 2026-12-14 against the sources)
+
+**IT'IS Tissue Properties Database V5.0** (doi:10.13099/VIP21000-05-0)
+- Source: the thermal ASCII table in the downloaded database. "Skin" gives ρ 1109 kg/m³, c 3390.5 J/kg·K and k 0.372 (0.322–0.498) W/m·K.
+- Heat transfer rate 106.4 (49–174.6) ml/min/kg, which is 1.97e-3 (9.06e-4 to 3.23e-3) s⁻¹.
+- Heat generation 1.648 (0.759–2.704) W/kg, which is 1827 (842–2999) W/m³.
+- These are whole-body tissue averages.
+- The fat, muscle and skin entries in the parameter ledger were re-checked against the same table, and all agree.
+
+**Gulati et al. 2022** (J Appl Physiol 133:288–310, doi:10.1152/japplphysiol.00089.2022), read from the page images
+- **Table A1** (from their Refs. 38–41) gives skin-dermis ρ 1109, k 0.52, c 3390, perfusion 1.44e-3 s⁻¹ and 1827 W/m³.
+- Table A1 gives skin-epidermis k 0.26, with no perfusion or heat.
+- Table A1 gives subcutaneous fat ρ 850, k 0.16, c 2300, perfusion 0.33e-3 s⁻¹ and 282 W/m³.
+- **Table 3** gives segment-specific skin values. For the **lower leg**, skin thickness is **2.5 mm** (their Ref. 51) and skin perfusion is **2.9e-4 s⁻¹** (their Ref. 44).
+
+**What follows from the evidence**
+- **Perfusion is region-specific.** For the lower leg, Gulati uses 2.9e-4 s⁻¹ for the skin layer, not the whole-body dermis value (1.44e-3 in their Table A1; 1.97e-3 in IT'IS). At `perfusion_scale` 0.7 the model's skin already gets 0.7 × 4e-4 = 2.8e-4 s⁻¹, which agrees with Gulati. The G4b note that dermis perfusion is "much higher" applied the whole-body average and is corrected here. Raising skin perfusion has no lower-leg source and is tested only as an upper bound.
+- **Metabolic heat is not region-specific in either source.** Both give dermis 1827 W/m³, against the model's 360.
+- **Conductivity has no single value to adopt.** The model's 0.42 lies between IT'IS dermis (0.37) and Gulati dermis (0.52), and epidermis is 0.26. The skin node lumps both layers, so k stays at 0.42.
+- **Density and heat capacity stay unchanged.** The model's 1100 and 3500 differ from IT'IS by less than 3 %.
+
+## Scenarios
+
+The setup is G4b central otherwise:
+- Sherk 2010 composition inside the skin at a 45 mm outer radius;
+- perfusion 0.7 and A1 central;
+- the Mathur warm start;
+- only hyperaemia refitted.
+
+| Case | Skin | `q_basal_skin_vol` | Skin perfusion (effective) | Role |
+|---|---|---|---|---|
+| **Central (sourced dermis)** | 2.5 mm (Gulati) | 1827 | 2.8e-4 (unchanged) | decision |
+| Heat only | 2.0 mm | 1827 | 2.8e-4 | isolates the heat |
+| Upper bound | 2.5 mm | 1827 | 1.97e-3 (IT'IS whole-body) | not sourced for the lower leg; bound only |
+
+- LOSO is run for the central case.
+- **Reference:** G4b central (χ² 22.17, bare limb 29.25 °C, Klute walk 0.96 °C).
+
+## Predictions (central case against G4b)
+
+These rest on a rough estimate. The extra dermis heat is about 1467 W/m³ × 2.5 mm, or about 3.7 W/m² at the surface. That is small against surface losses of about 12 W/m²K on the bare limb.
+
+- **P1.** The bare limb warms by 0.05–0.40 °C. Ghoseiri gets worse, because it is already too warm.
+- **P2.** The Klute walking rise changes by less than 0.2 °C. The walking gap is unaffected.
+- **P3.** χ² changes by less than 3 in either direction.
+- **P4.** In the upper bound, the bare limb is at least 0.3 °C warmer than in the central case.
+
+## Decision rules
+
+The sourced values are used whatever the fit. Rejecting a sourced value because it fits worse would be tuning.
+
+- **D1.** If |Δχ²| < 1 and every |Δz| < 0.3 against G4b, the dermis correction is **immaterial**. It is recorded as such, and the sourced dermis values join the fat-node configuration used for the next test (the walking heat path).
+- **D2.** Otherwise, the observations that change are named, and the sourced dermis values still join that configuration.
+- **Either way, no default changes.** The default model has no fat node, and its combined skin layer is fat-dominated, which its present values match.
