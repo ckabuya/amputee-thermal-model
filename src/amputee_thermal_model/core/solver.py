@@ -725,7 +725,7 @@ def ambient_heat_loss(
     cooler) surface temperature; for a 4 mm socket the error in ``h_rad`` is
     below 0.5 %.
     """
-    h_conv = params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+    h_conv = socket_convective_coefficient(params, activity)
     T_s = T_socket + 273.15
     T_inf = params.t_ambient + 273.15
     h_rad = params.emissivity * STEFAN_BOLTZMANN * (T_s**2 + T_inf**2) * (T_s + T_inf)
@@ -738,6 +738,16 @@ def ambient_heat_loss(
 def convective_coefficient(params: ThermalParameters, activity: float) -> float:
     """Convective coefficient (W/m²K) at the given activity level."""
     return params.h_base * (1.0 + activity * (params.h_walk_scale - 1.0))
+
+
+def socket_convective_coefficient(params: ThermalParameters, activity: float) -> float:
+    """Convective coefficient (W/m²K) of the socket outer surface.
+
+    ``h_socket_base`` when set (hypothesis O2), otherwise ``h_base``; scaled by
+    ``h_walk_scale`` while walking, like the exposed-skin coefficient.
+    """
+    h0 = params.h_base if params.h_socket_base is None else params.h_socket_base
+    return h0 * (1.0 + activity * (params.h_walk_scale - 1.0))
 
 
 def exposed_surface_loss(

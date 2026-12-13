@@ -274,6 +274,9 @@ class ThermalParameters:
     rh: float = 0.50  # Relative humidity [0, 1]
     h_base: float = 6.0  # Base convective coefficient (W/m²·K)
     h_walk_scale: float = 2.0  # Multiplier during walking
+    # Convective coefficient at rest for the socket outer surface only (W/m²·K);
+    # None = use h_base. Exposed skin keeps h_base (hypothesis O2, opt-in).
+    h_socket_base: float | None = None
     emissivity: float = 0.88  # Surface emissivity
     # Moisture (v0.2.0 P1.1; see docs/changes/v0.2.0_physics_revision.md#p11)
     # Local sweating starts when skin under the liner exceeds this temperature

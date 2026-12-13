@@ -45,6 +45,55 @@ Places that use it: the socket-to-ambient loss in the ODE (`ambient_heat_loss`, 
 
 If all four pass, the result is a proposal. Changing the default is the owner's decision, because it moves every reference output.
 
-## Result
+## Result (2026-12-13)
 
-To be added after the run.
+`scripts/o2_socket_skin_convection.py` writes `docs/changes/metrics/o2_socket_skin_convection.json`.
+
+**Warm start (primary):**
+
+| Case | χ²/dof | LOSO Σz² | Liner sensor 10 °C (0/10/20/35 min) | RMSE 10 / 25 °C | Bare limb (meas 27.70) | 10 °C final rest (meas −1.69) | Klute walk (meas 3.10) |
+|---|---|---|---|---|---|---|---|
+| **Measured** | | | **29.9 / 27.6 / 26.6 / 25.3** | | | | |
+| One coefficient (6) | 1.39 | 15.8 | 28.1 / 24.5 / 22.3 / 23.0 | 3.04 / 0.78 | 28.63 | −0.43 | 3.03 |
+| Split (socket 3.4, skin 6) | 1.50 | 17.4 | 28.7 / 25.7 / 23.9 / 24.4 | 1.79 / 0.50 | 28.63 | −0.39 | 3.10 |
+| O1 for reference (both 3.4) | 1.75 | 20.0 | 28.7 / 25.7 / 23.9 / 24.4 | 1.77 / 0.49 | 29.39 | −0.39 | 3.01 |
+
+In both warm-start fits, perfusion_scale is at its lower bound (0.3), as in O1.
+
+**Changes in |z|, split compared with one coefficient (warm start):**
+
+| Observation | Change in \|z\| |
+|---|---|
+| Klute recovery | +0.31 |
+| Peery walk | +0.12 |
+| Mathur 10 °C recovery | +0.09 |
+| Mathur 25 °C walk | +0.12 |
+| Klute end of rest | −0.14 |
+| Klute walk | −0.07 |
+| Mathur 10 °C walk | −0.15 |
+| Ghoseiri | 0 |
+
+**Equilibrium start:** χ²/dof is 3.22 with one coefficient and 3.19 with the split. The liner RMSE at 10 °C is 6.48 and 5.20.
+
+**Predictions:**
+
+- **P1 confirmed.** The liner RMSE at 10 °C is 1.79 °C, within 1.6–2.0.
+- **P2 confirmed.** The bare limb is 28.63 °C with |z| 1.12, unchanged. The Ghoseiri observable is a bare-limb steady state and has no socket in it.
+- **P3 not confirmed.** χ²/dof rose 8 % (1.39 → 1.50) and LOSO Σz² rose 10 % (15.8 → 17.4). The prediction expected both to fall. It came from O1's z-scores read one observation at a time. That reading missed the small losses spread over several walking and recovery observations, which add up to about 0.9 in Σz². The lower socket loss warms the prosthesis, and the refit lowers hyperemia slightly (7.56 → 7.44).
+
+**Criteria:**
+
+- **C1 passed.** The liner RMSE improves by 1.25 °C.
+- **C2 passed, narrowly.** χ²/dof is +8.1 % and LOSO Σz² +9.8 %, against a limit of 10 %.
+- **C3 passed.** The largest increase in |z| is +0.32 (Klute recovery).
+- **C4 passed.** With the equilibrium start, χ²/dof is 3.19 against 3.22.
+
+**Decision by rule: proposed for default, owner's decision.** `h_socket_base` = 3.4 meets all four pre-registered criteria. The default is **not changed in this PR**, because a change of default moves every reference output and is the owner's decision.
+
+## What it means
+
+- **The conflict from O1 is resolved structurally.** The socket gets its sourced still-air coefficient, and the liner misfit at 10 °C falls from 3.04 to 1.79 °C. The bare limb is untouched (G4 stays at |z| 1.12, against 2.03 in O1).
+- **The overall fit is slightly worse,** not better as predicted. So the sourced socket coefficient costs a little elsewhere, and C2 passed only just. This is a weak pass: the evidence for the split is the liner sensor trajectory, not the summary statistics.
+- **The skin coefficient remains unsourced.** At 6 W/m²K it corresponds to about 0.4 m/s of air movement, which is more than a still room. Sourcing it needs Ghoseiri's room air speed, which is not reported.
+- **It applies to all studies.** The split applies 3.4 at the socket in the Klute and Peery rooms too. Neither study reports air speed, so those sockets may not have been in still air.
+- **The liner remains too cold.** At 20 min it is 23.9 °C against 26.6 °C measured. The remaining candidates are unchanged: socket emissivity (assumed), a warmer pre-session state and the chamber wall temperature.
