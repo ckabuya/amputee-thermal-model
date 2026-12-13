@@ -87,4 +87,8 @@ Whatever the outcome, the ledger should record that the default is not the sourc
 - de Dear et al. 1997 (doi:10.1007/s004840050035): whole-body natural convection 3.4 W/m²K standing and 3.3 seated; forced convection h_c = 10.3 v^0.6.
 - Mathur's zero wind velocity (Mathur et al. 2016; thesis section 3.2).
 
-**Not verified against a source document:** the Churchill–Chu correlation and the air-property fits in `scripts/o1_outer_convection.py`. These were written in standard textbook form from memory. The result agrees with de Dear's still-air values (3.3–4.6 against 3.3–3.4), but the correlation should be checked against Churchill & Chu (1975, Int J Heat Mass Transfer 18:1323) or a heat-transfer textbook.
+**Checked against Incropera et al., *Fundamentals of Heat and Mass Transfer*, 7th ed. (2011)** (added 2026-12-14). The audit had first flagged this item as unverified.
+
+- **Correlation.** The Churchill–Chu correlation in `scripts/o1_outer_convection.py` matches Equation 9.26 exactly.
+- **Air properties.** Against Table A.4 (read from the page image), the script's air viscosity fit is 2 % low and its conductivity is within 0.3 %. With Table A.4 properties, h is 3.36 / 4.04 / 4.51 W/m²K at 10 °C air and 3.30 / 3.97 / 4.42 at 25 °C (script: 3.39 / 4.08 / 4.55 and 3.33 / 4.00 / 4.46). The difference is at most 0.04 W/m²K, and nothing in O1–O3 changes.
+- **Caveat on geometry.** Incropera allows the vertical-plate result for a vertical cylinder when D/L ≥ 35/Gr_L^(1/4). For the socket (D/L 0.79) this holds at surface–air differences of about 10 K and more. At 5 K it does not (0.91–0.96 required), so curvature would raise h slightly above the plate value there.
