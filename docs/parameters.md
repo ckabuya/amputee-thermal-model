@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-89 parameters: 32 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+95 parameters: 38 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -76,6 +76,7 @@ verified reference.
 | `length`: Segment length | L | 0.14 | m | population | pop. 0.14 ± 0.015, [0.1, 0.2] | A | – | to source; Residual-limb anthropometry not yet sourced |
 | `r_muscle_out`: Muscle core radius | R_m | 0.04 | m | population | pop. 0.04 ± 0.003, [0.03, 0.055] | A | – | to source; Residual-limb anthropometry not yet sourced |
 | `skin_thickness`: Skin + subcutaneous layer thickness | t_s | 0.005 | m | population | pop. 0.005 ± 0.001, [0.003, 0.008] | A | – | to source; Combined dermis and subcutaneous fat; split not sourced |
+| `fat_thickness`: Subcutaneous fat layer thickness (roadmap 2.1; 0 = no fat node) | t_f | 0 | m | scenario | – | S | 0.0137 (0.0051–0.0182) | Sherk et al. 2010, Arch Phys Med Rehabil 91:1077 (Table 2); Bramley et al. 2021, doi:10.1007/s10439-021-02858-0; Opt-in. Literature values are the G4 cases: Sherk muscle share 46.5 % of soft tissue (fat 1863 +- 1397 mm2) inside 2 mm skin at a 45 mm outer radius (Bramley median circumference 290 mm) |
 | `socket_thickness`: Socket wall thickness | t_k | 0.004 | m | population | pop. 0.004 ± 0.001, [0.002, 0.007] | A | – | to source |
 | `distal_taper_ratio`: Distal/proximal radius ratio | lambda | 1 | - | fixed | – | A | – | Cylinder |
 
@@ -89,6 +90,9 @@ verified reference.
 | `skin_k`: Skin conductivity | k_s | 0.42 | W/(m K) | fixed | – | S | 0.372 (0.322–0.498) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Within dermis range; subcutaneous fat is 0.211 (0.18-0.24), and the model layer includes fat. Lowering k_s to 0.24 cools the Ghoseiri bare limb by only 0.4 °C (exploratory, 2026-12-12) |
 | `skin_rho`: Skin density | rho_s | 1100 | kg/m3 | fixed | – | S | 1109 (1100–1125) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Fat 911 (812-961) |
 | `skin_cp`: Skin specific heat | c_s | 3500 | J/(kg K) | fixed | – | S | 3390.5 (3150–3662) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Fat 2348 (1806-2973) |
+| `fat_k`: Fat conductivity | k_f | 0.211 | W/(m K) | fixed | – | S | 0.211 (0.18–0.24) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Used only with fat_thickness > 0 |
+| `fat_rho`: Fat density | rho_f | 911 | kg/m3 | fixed | – | S | 911 (812–961) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Used only with fat_thickness > 0 |
+| `fat_cp`: Fat specific heat | c_f | 2348 | J/(kg K) | fixed | – | S | 2348 (1806–2973) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Used only with fat_thickness > 0 |
 | `blood_rho`: Blood density | rho_b | 1050 | kg/m3 | fixed | – | S | 1049.75 (1025–1060) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0 |
 | `blood_cp`: Blood specific heat | c_b | 3600 | J/(kg K) | fixed | – | S | 3617 (3300–3900) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0 |
 | `socket_k`: Socket conductivity | k_k | 0.15 | W/(m K) | fixed | – | S | 0.148–0.15 | Klute et al. 2007, doi:10.1080/03093640601042554 |
@@ -132,6 +136,8 @@ verified reference.
 | `q_basal_skin_vol`: Basal skin-layer metabolic heat | q_s^0 | 360 | W/m3 | population | pop. 360 ± 50 (≥ 0) | A | 1827 (842–2999) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Below the skin (dermis) range; inside the fat range 461 (280-892). Consistent only with a layer dominated by subcutaneous fat |
 | `perfusion_muscle`: Resting muscle perfusion | omega_m | 0.0005 | 1/s | population | pop. 0.0005 ± 0.0001 (≥ 0) | S | 0.000668 (0.000337–0.00171) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Converted from ml/min/kg with muscle density 1090.4 kg/m3 |
 | `perfusion_skin`: Resting skin-layer perfusion | omega_s | 0.0004 | 1/s | population | pop. 0.0004 ± 0.0001 (≥ 0) | A | 0.00197 (0.000906–0.00323) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Below the skin (dermis) range; inside the fat range 4.97e-4 (3.01e-4 to 9.60e-4) |
+| `perfusion_fat`: Resting fat perfusion | omega_f | 0.000497 | 1/s | fixed | – | S | 0.000497 (0.000301–0.00096) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Used only with fat_thickness > 0; scaled by perfusion_scale; no exercise hyperaemia |
+| `q_basal_fat_vol`: Basal fat metabolic heat | q_f | 461 | W/m3 | fixed | – | S | 461 (280–892) | IT'IS Tissue Properties Database V5.0, doi:10.13099/VIP21000-05-0; Used only with fat_thickness > 0 |
 | `perfusion_scale`: Whole-limb perfusion scale | sigma_p | 1 | - | population (by condition); calibrated; sensitivity | cal. 0.3–2; sens. 0.3–2 | C | – | Reduced resting flow in diabetes: doi:10.1089/dia.2008.0009; Population bounds 0.1-2.0 (condition priors) |
 | `t_core`: Core temperature | T_c | 37 | degC | fixed | – | A | – | to source |
 | `t_arterial`: Limb arterial temperature at rest | T_a^0 | 35 | degC | sensitivity | sens. 34–36.5 | A | – | to source |

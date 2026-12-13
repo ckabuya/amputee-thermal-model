@@ -41,6 +41,47 @@ LOSO is run for the central case. **References:** R1 at 0.7 with A1 (χ² 18.41,
 - **D2.** If χ² > 30 and the Peery, Klute and Mathur walking misfits persist: lumping is ruled out. The next gaps are named as the walking heat path through or around the fat, and the start state assumed for Peery's donning. H2.2b (walking skin perfusion) and H2.4 (friction) are to be re-tested on the sourced anatomy.
 - **D3.** Otherwise (18.41 < χ² ≤ 30): report which observations change. No default change.
 
-## Result
+## Result (2026-12-14)
 
-To be added after the run.
+`scripts/g4b_fat_node.py` writes `docs/changes/metrics/g4b_fat_node.json`.
+
+| Case | Hyperaemia (fitted) | χ² | χ²/dof | LOSO Σz² | Bare limb, G4 (meas 27.70) | Peery donning (meas 0.80) | Klute walk (meas 3.10) | G2 (meas −1.69) | Liner RMSE 10 / 25 °C |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 reference (no fat) | 4.61 | 18.41 | 2.05 | 22.1 | 30.26 (z 3.09) | 1.29 | 2.30 | −0.73 | 1.05 / 0.97 |
+| G4 lumped, central | 8.00 | 50.38 | 5.60 | 50.4 | 28.80 (z 1.33) | 3.11 | 0.77 | −0.45 | 2.42 / 0.68 |
+| **G4b fat node, central** | **8.00 (bound)** | **22.17** | 2.46 | 22.2 | 29.25 (z 1.86) | 0.29 (z −1.03) | 0.96 (z −2.35) | −0.83 (z 1.71) | 1.96 / 0.65 |
+| G4b fat −1 SD | 8.00 (bound) | 16.37 | 1.82 | | 29.91 (z 2.67) | 0.39 | 2.03 | −0.76 | 1.31 / 0.82 |
+| G4b fat +1 SD | 8.00 (bound) | 24.30 | 2.70 | | 28.86 (z 1.40) | 0.22 | 0.72 | −0.96 | 2.30 / 0.67 |
+
+**Predictions:**
+
+- **P1 not confirmed.** The bare limb is 29.25 °C, 0.45 °C warmer than the lumped value (predicted within ±0.3). A likely reason, not tested here, is that the resolved 2 mm skin node keeps skin perfusion and conductivity at the surface, where the lumped layer had diluted them with fat.
+- **P2 not confirmed.** The Peery donning rise is 0.29 °C, not above 2.0. The lumped rise of 3.11 °C (z 4.62) was an artefact of the lumping. A thin skin node over a fat node is the likely reason: it can follow the liner quickly while the fat changes slowly.
+- **P3 confirmed.** The Klute walking rise stays below 1.5 °C (0.96).
+- **P4 not confirmed.** χ² is 22.17, below 30.
+
+**Decision: D3** (18.41 < 22.17 ≤ 30). No default change. What changes:
+
+- **Lumping explained most of G4's failure.** χ² falls from 50.38 to 22.17. LOSO falls from 50.4 to 22.2, which is the same as R1 without fat (22.1). Between G4 and G4b, the observations change as follows:
+  - The Peery donning rise recovers (z 4.62 → −1.03).
+  - The Klute recovery improves (z 2.33 → 1.51).
+  - G2 improves (z 2.48 → 1.71).
+  - The walking rises barely change: Klute z −2.56 → −2.35, and Mathur 25 °C z −2.31 → −2.02.
+
+  The lumped evaluation could not separate these effects.
+- **The sourced anatomy still costs the walking rises.** At the central composition the remaining misfit is in:
+  - the Klute walking rise (z −2.35);
+  - the Mathur 25 °C and 10 °C walking changes (z −2.02 and −1.64);
+  - G2 (z 1.71);
+  - the bare limb (z 1.86).
+
+  The hyperaemia factor is at its bound (8) in every case. One reading, not yet tested, is that hyperaemic muscle heat cannot reach the socket fast enough through 13.7 mm of fat.
+- **Thinner fat fits better overall.** With fat at −1 SD (5.1 mm, muscle radius 37.9 mm) χ² is 16.37, below R1 without fat, but the bare limb is again too warm (z 2.67). Across −1 SD to +1 SD, the trade-off between the bare limb and the walking rises remains. It is much smaller than in G4.
+
+## What it means
+
+- **The fat node is needed.** Lumping skin and fat into one node changed the transient conclusions qualitatively. G4's reading of the Peery donning misfit as a consequence of the anatomy is withdrawn.
+- **The remaining gap is the walking heat path.** On sourced anatomy (Sherk) and sourced perfusion (Gulati), the model cannot get enough of the walking heat to the socket: hyperaemia is at its bound and the Klute rise is about a third of the measured value. Two mechanisms are already implemented, opt-in, and should be re-tested on this anatomy and pre-registered:
+  - H2.2b, walking skin perfusion: the skin warms directly, bypassing the fat;
+  - H2.4, liner–socket friction heat: heat generated at the interface.
+- **The skin node's properties.** With fat resolved, the 2 mm skin node is dermis. The defaults (perfusion 4e-4 s⁻¹, 360 W/m³) are fat-like; IT'IS dermis values are much higher (1.97e-3 s⁻¹, 1827 W/m³). This bears on both the bare limb and the walking rises, and is a candidate for its own pre-registered item.
