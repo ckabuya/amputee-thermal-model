@@ -105,3 +105,14 @@ What the result shows:
   - perfusion_scale sits at its lower bound (0.3) in every warm scenario;
   - the pre-session room temperature is not reported. 23 °C is assumed; 20–25 °C spans χ²/dof 1.38–1.55.
 - **G2 is reduced but not closed.** The measured skin stays level for the first 10 min while the liner cools, and the model skin cools at once (P3). The skin is buffered in a way the model is not, which points to the slower tissue response of the fat layer (H2.1). The next test, to be pre-registered separately, is the warm start together with the fat layer.
+
+### After the subject 2 liner correction
+
+Subject 2 wore a 5 mm Pe-lite foam liner and a 4.7 mm thermoplastic socket (thesis Table 3.1). The Mathur sessions are now simulated per subject with each subject's own prosthesis, and the two results are averaged. `docs/changes/metrics/g3_warm_start.json` holds this re-run; the table above is the run before the correction. The changes are small and the decision stands:
+
+| Scenario | χ²/dof | LOSO Σz² | Liner RMSE 10 / 25 °C | Mathur final rest 10 °C | Klute walk |
+|---|---|---|---|---|---|
+| Baseline | 3.22 | 46.8 | 3.87 / 1.64 | +0.37 | 2.46 |
+| Warm arrival 23 °C (primary) | 1.39 | 15.8 | 0.59 / 0.72 | −0.43 | 3.03 |
+
+C1 and C3 still pass. C2 still fails (−0.43 against ≤ −0.65).

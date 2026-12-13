@@ -125,3 +125,27 @@ def test_population_fit_is_physiological_and_adequate():
     cal = calibrate(TWO)
     assert not any(cal.at_bound.values())
     assert cal.reduced_chi2 < 2.0
+
+
+def test_mathur_uses_each_subjects_own_prosthesis():
+    """Mathur thesis 2016, Table 3.1: subject 2 wore a 5 mm Pe-lite foam liner."""
+    from dataclasses import replace
+
+    import numpy as np
+
+    from amputee_thermal_model.validation import calibration as cal
+
+    (l1, s1), (l2, s2) = cal.MATHUR_PROSTHESIS[1], cal.MATHUR_PROSTHESIS[2]
+    assert (l1.name, l1.thickness_m, s1) == ("technogel_6mm", 0.006, 0.004)
+    assert (l2.name, l2.thickness_m, s2) == ("pelite_5mm", 0.005, 0.0047)
+    params = replace(cal._params({}, "mathur_2016"), t_ambient=10.0)
+    per = []
+    for liner, socket_m in (cal.MATHUR_PROSTHESIS[1], cal.MATHUR_PROSTHESIS[2]):
+        at = cal._interface_series(
+            [0, 10, 20, 35], [0, 1, 0, 0], params, liner=liner,
+            initial_state="steady_state", socket_thickness=socket_m,
+        )  # fmt: skip
+        per.append(at(35) - at(20))
+    assert cal._mathur(cal._params({}, "mathur_2016"))["recovery_change_10c"] == (
+        pytest.approx(float(np.mean(per)), abs=1e-12)
+    )

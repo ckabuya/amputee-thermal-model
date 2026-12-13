@@ -130,7 +130,15 @@ def test_mathur_benchmarks_are_measured_and_documented():
         assert b.provenance.startswith("MEASURED")
         assert "10.1109/jbhi.2014.2368774" in b.reference
         assert b.subject.params.rh == pytest.approx(0.40)
-        assert b.subject.liner.thickness_m == pytest.approx(0.006)
+        # Each subject's own prosthesis (Mathur thesis 2016, Table 3.1).
+        if name.endswith("subject1"):
+            assert b.subject.liner.name == "technogel_6mm"
+            assert b.subject.liner.thickness_m == pytest.approx(0.006)
+            assert b.subject.geometry.socket_thickness == pytest.approx(0.004)
+        else:
+            assert b.subject.liner.name == "pelite_5mm"
+            assert b.subject.liner.thickness_m == pytest.approx(0.005)
+            assert b.subject.geometry.socket_thickness == pytest.approx(0.0047)
         assert b.target_times_min == {
             "skin_rest_start": 0.0,
             "skin_pre_walk": 10.0,

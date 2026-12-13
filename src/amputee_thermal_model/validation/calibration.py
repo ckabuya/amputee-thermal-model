@@ -36,6 +36,7 @@ from ..core.solver import (
     exposed_surface_loss,
     simulate_subject,
 )
+from ..subjects.profiles import MATHUR_PROSTHESIS
 
 
 @dataclass(frozen=True)
@@ -152,13 +153,17 @@ def _scaled_liner(liner, liner_k_scale: float):
 
 
 def _interface_series(
-    times, levels, params, liner=None, initial_state="donning", liner_k_scale=1.0
-):
+    times, levels, params, liner=None, initial_state="donning", liner_k_scale=1.0,
+    socket_thickness=None,
+):  # fmt: skip
     liner = _scaled_liner(liner or LINER_LIBRARY["silicone_standard"], liner_k_scale)
     act = ActivityProfile(times_min=np.array(times, float), activities=np.array(levels, float))
     end = times[-1] * 60.0
+    geom = Geometry()
+    if socket_thickness is not None:
+        geom = replace(geom, socket_thickness=socket_thickness)
     r = simulate_subject(
-        "CAL", "healthy", Geometry(), liner, params, activity=act, t_span=(0.0, end),
+        "CAL", "healthy", geom, liner, params, activity=act, t_span=(0.0, end),
         t_eval=np.arange(0.0, end + 1.0, 30.0), initial_state=initial_state,
     )  # fmt: skip
     return lambda m: float(r.T_interface_intact[int(np.argmin(np.abs(r.time_min - m)))])
@@ -191,7 +196,8 @@ def _ghoseiri(params, liner_k_scale=1.0):
     return {"bare_limb_surface_c": float(T_surf)}
 
 
-_MATHUR_LINER = replace(LINER_LIBRARY["polyurethane_gel"], name="technogel_6mm", thickness_m=0.006)
+# Each subject's own liner and socket (thesis Table 3.1); see subjects.profiles.
+_MATHUR_LINER = MATHUR_PROSTHESIS[1][0]
 
 
 # Start of the Mathur sessions (gap G3). Default: equilibrium with the
@@ -204,15 +210,22 @@ MATHUR_START: dict = {"initial_state": "steady_state", "pre_ambient_c": None}
 def _mathur(params, liner_k_scale=1.0):
     # Pre-protocol history is not reported (Mathur et al. 2016 give the
     # instrumentation and donning sequence but not where or when); see MATHUR_START.
+    # The observations are means of the two subjects, so each subject is
+    # simulated with their own prosthesis and the changes are averaged.
     out = {}
     for amb in (10, 25):
         p = replace(params, t_ambient=float(amb), pre_ambient_c=MATHUR_START["pre_ambient_c"])
-        at = _interface_series(
-            [0, 10, 20, 35], [0, 1, 0, 0], p, liner=_MATHUR_LINER,
-            initial_state=MATHUR_START["initial_state"], liner_k_scale=liner_k_scale,
-        )  # fmt: skip
-        out[f"walk_change_{amb}c"] = at(20) - at(10)
-        out[f"recovery_change_{amb}c"] = at(35) - at(20)
+        walk, rec = [], []
+        for liner, socket_m in MATHUR_PROSTHESIS.values():
+            at = _interface_series(
+                [0, 10, 20, 35], [0, 1, 0, 0], p, liner=liner,
+                initial_state=MATHUR_START["initial_state"], liner_k_scale=liner_k_scale,
+                socket_thickness=socket_m,
+            )  # fmt: skip
+            walk.append(at(20) - at(10))
+            rec.append(at(35) - at(20))
+        out[f"walk_change_{amb}c"] = float(np.mean(walk))
+        out[f"recovery_change_{amb}c"] = float(np.mean(rec))
     return out
 
 
