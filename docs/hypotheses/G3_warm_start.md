@@ -68,6 +68,8 @@ If C1–C3 hold, the warm start is proposed as the Mathur calibration default. T
 
 ## Result (2026-12-13)
 
+> **Correction (2026-12-13, later the same day).** Mathur's liner thermocouples sat **between liner and socket** ("on the liner (in-socket)"; the thesis aims to predict skin temperature from sensors between socket and liner). The liner RMSE values in the first two tables below compare those sensors with the model's **liner mid-thickness node**, which is warmer and swings less. At the correct location (the new output `T_liner_socket_intact`) the warm start does **not** match the 10 °C liner: **C1 fails**. See [Correction: liner sensor location](#correction-liner-sensor-location) at the end. The fits, χ²/dof, LOSO and the decision (not adopted) are unchanged.
+
 `scripts/g3_warm_start.py` writes `docs/changes/metrics/g3_warm_start.json`. All scenarios are recalibrated on the 10 observations.
 
 | Scenario | χ²/dof | LOSO Σz² | Liner RMSE 10 / 25 °C | Mathur final rest 10 °C | Mathur walk 25 °C | Klute walk | At bound |
@@ -81,7 +83,7 @@ If C1–C3 hold, the warm start is proposed as the Mathur calibration default. T
 
 **Criteria, primary scenario:**
 
-- **C1 passed.** The liner RMSE is 0.58 °C at 10 °C and 0.65 °C at 25 °C. The equilibrium start misses by 4.00 °C and 1.58 °C.
+- **C1 passed as first reported, but failed after correction.** As first reported, the liner RMSE was 0.58 °C at 10 °C and 0.65 °C at 25 °C, and the equilibrium start missed by 4.00 °C and 1.58 °C. Those values used the liner mid-node. At the sensor location, warm arrival misses the 10 °C liner by 3.04 °C; see the correction section.
 - **C2 failed.** The 10 °C final rest is −0.46 °C against the pre-registered threshold of −0.65 °C, 41 % of the way from baseline to measurement.
 - **C3 passed.**
   - χ²/dof fell from 3.26 to 1.38.
@@ -99,7 +101,7 @@ If C1–C3 hold, the warm start is proposed as the Mathur calibration default. T
 
 What the result shows:
 
-- The **start of the Mathur sessions is the largest single source of misfit** found so far. A start that matches the measured liner cuts χ²/dof by more than half and held-out error by two thirds.
+- The **start of the Mathur sessions is the largest single source of misfit** found so far. A warm start cuts χ²/dof by more than half and held-out error by two thirds. (As first written, this said the warm start "matches the measured liner". That holds only at 25 °C; see the correction section.)
 - It also **closes G1**: the Klute walking rise is 3.04 °C (measured 3.1) once the 10 °C sessions are no longer fitted under a wrong start.
 - Two caveats:
   - perfusion_scale sits at its lower bound (0.3) in every warm scenario;
@@ -115,4 +117,25 @@ Subject 2 wore a 5 mm Pe-lite foam liner and a 4.7 mm thermoplastic socket (thes
 | Baseline | 3.22 | 46.8 | 3.87 / 1.64 | +0.37 | 2.46 |
 | Warm arrival 23 °C (primary) | 1.39 | 15.8 | 0.59 / 0.72 | −0.43 | 3.03 |
 
-C1 and C3 still pass. C2 still fails (−0.43 against ≤ −0.65).
+C3 still passes and C2 still fails (−0.43 against ≤ −0.65). The liner RMSE in this table is also the mid-node comparison, superseded by the correction below.
+
+## Correction: liner sensor location
+
+The model now outputs the liner–socket interface temperature, `T_liner_socket_intact`. It is computed as T_liner + w (T_socket − T_liner), with w the resistance split between the liner node and the socket node; `tests/test_liner_socket_interface.py` covers it. `scripts/g3_warm_start.py` compares the Mathur liner sensors with this output, and `docs/changes/metrics/g3_warm_start.json` holds the re-run. The fits are unchanged.
+
+Liner sensor at 0 / 10 / 20 / 35 min, mean of both subjects:
+
+| Scenario | 10 °C chamber | RMSE | 25 °C chamber | RMSE |
+|---|---|---|---|---|
+| **Measured** | **29.9 / 27.6 / 26.6 / 25.3** | | **28.2 / 28.8 / 30.0 / 30.7** | |
+| Equilibrium at chamber | 21.1 / 21.1 / 20.5 / 21.9 | 6.48 | 29.5 / 29.5 / 29.4 / 30.0 | 0.89 |
+| Warm arrival 23 °C (primary) | 28.1 / 24.5 / 22.3 / 23.0 | **3.04** | 28.1 / 28.6 / 28.8 / 29.7 | 0.78 |
+| Warm arrival 20 °C | 26.3 / 23.5 / 21.7 / 22.6 | 3.88 | 26.3 / 27.7 / 28.3 / 29.3 | 1.55 |
+| Warm arrival 25 °C | 29.3 / 25.1 / 22.6 / 23.3 | 2.56 | 29.3 / 29.3 / 29.2 / 29.9 | 0.80 |
+| Warm donning 23 °C | 23.0 / 22.2 / 21.0 / 22.1 | 5.41 | 23.0 / 26.4 / 27.6 / 28.8 | 3.24 |
+
+**Corrected reading:**
+
+- **C1 fails** for the primary scenario: 3.04 °C at 10 °C, against a criterion of ≤ 1.0. It passes at 25 °C (0.78). P4 still holds: warm donning is the worst start.
+- A warm start still explains the starting level: the 10 °C liner was at 30 °C at t0, which only a warm start reproduces. But after t0 the **model's outer prosthesis cools about twice as fast as measured**: 5.8 °C in 20 min against 3.3 °C. This is the same signature as the buffered skin (P3). The prosthesis, and the skin under it, lose heat to the 10 °C chamber more slowly than the model does.
+- This moves the open question from the tissue to the **prosthesis and its outer heat loss**: socket-to-air heat transfer and the heat capacity of liner and socket. Mathur's thesis measured thermal time constants for these liner–socket pairs (Table 4.7), which gives an independent check. That is the next test.

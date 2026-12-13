@@ -4,7 +4,7 @@
 
 ## Why
 
-- G3 showed that a warm start matching the measured liner fixes most of the misfit (χ²/dof 3.22 → 1.39, LOSO Σz² 46.8 → 15.8). It fell short on the 10 °C final rest: −0.43 °C against a criterion of ≤ −0.65 °C, with −1.69 °C measured.
+- G3 showed that a warm start fixes most of the misfit (χ²/dof 3.22 → 1.39, LOSO Σz² 46.8 → 15.8). It fell short on the 10 °C final rest: −0.43 °C against a criterion of ≤ −0.65 °C, with −1.69 °C measured.
 - In the data, the skin stays level during the 10 °C initial rest (−0.02 °C) while the liner cools by 2.3 °C. The model skin cools by 0.93 °C, so the real skin is buffered.
 - The fat layer of H2.1 slows the response of the skin surface and insulates it from the muscle. It fixed the bare limb (G4) but was rejected because it cut the walking rises. That was under the equilibrium start, which forced hyperemia down to fit Mathur 10 °C. Under the warm start that pressure is gone, so fat must be re-tested.
 
@@ -55,7 +55,7 @@ If C1–C4 hold, the warm start with a fat layer is proposed as the default set-
 
 **Criteria at 10.6 mm:**
 
-- C1 failed (liner RMSE 1.09 °C at 10 °C).
+- C1 failed: liner RMSE 1.09 °C at 10 °C as first reported (liner mid-node). At the sensor location it is 3.65 °C, and 3.04 °C without fat; see the [G3 correction](G3_warm_start.md#correction-liner-sensor-location).
 - C2 failed (final rest −0.25 °C).
 - C3 passed (bare limb 28.43 °C).
 - C4 failed (χ²/dof 4.63, LOSO Σz² 47.4, Klute 1.30 °C).
@@ -70,3 +70,14 @@ What the result shows:
   - the skin–liner contact, where a thermocouple taped on the skin sits between skin and liner;
   - a difference between the Mathur participants and the other cohorts.
 - A thin fat layer (3.1 mm) slightly improves the fit (χ²/dof 1.25, LOSO 15.4) but does not change any gap. It is recorded and not adopted.
+
+**Correction (2026-12-13).** The liner RMSE column above compares the Mathur liner sensors (between liner and socket) with the model's liner mid-node. At the sensor location, the 10 / 25 °C values are:
+
+| Fat | Liner RMSE 10 / 25 °C |
+|---|---|
+| none | 3.04 / 0.78 |
+| 3.1 mm | 3.06 / 0.76 |
+| 10.6 mm | 3.65 / 1.08 |
+| 16.7 mm | 4.44 / 1.56 |
+
+`docs/changes/metrics/g3b_warm_start_fat.json` holds the re-run. C1 now fails in every case, including without fat; the decision (not adopted) is unchanged.
