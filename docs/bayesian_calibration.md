@@ -1,0 +1,66 @@
+# Bayesian calibration with posterior predictive intervals (roadmap 2.5)
+
+**2026-12-13.** Code: `src/amputee_thermal_model/validation/bayes.py`. Run: `scripts/bayes_calibration.py` → `docs/changes/metrics/bayes_calibration.json`.
+
+## Method
+
+- **Calibrated parameters only.** perfusion_scale and hyperemia_factor get a posterior. Every other parameter stays at its ledger value.
+- **Prior:** uniform over the calibration bounds (perfusion_scale 0.3–2.0, hyperemia_factor 1–8).
+- **Likelihood:** independent Gaussians on the 10 observations, with the same SDs as the least-squares calibration (`calibration.OBSERVATIONS`), so log L = −χ²/2.
+- **Exact grid.** With two parameters the posterior is evaluated on a 41 × 41 grid: 1681 model runs per set-up, about 5 min. No sampler and no extra dependency, and every run gives the same result.
+- **Two intervals per observation:**
+  - **model 95 %**, from parameter uncertainty only;
+  - **predictive 95 %**, which adds a N(0, sd²) draw for the scatter of a new observation.
+- **Leave-one-study-out** reuses the same grid. Each study is predicted from the posterior of the other three.
+- Tests: `tests/test_bayes.py` (5). They check the analytic linear-Gaussian posterior and its predictive width, the held-out likelihood, LOSO bookkeeping, mass at a bound, and a real-model smoke run.
+
+## Results
+
+Two set-ups: the default (equilibrium start of the Mathur sessions) and the G3 warm start from 23 °C (opt-in, see [hypotheses/G3_warm_start.md](hypotheses/G3_warm_start.md)).
+
+**Posterior of the parameters:**
+
+| Set-up | perfusion_scale mean ± sd [95 %] | mass at lower bound | hyperemia_factor mean ± sd [95 %] | mass at upper bound |
+|---|---|---|---|---|
+| Default | 0.48 ± 0.15 [0.30, 0.85] | 0.10 | 5.2 ± 1.3 [2.9, 7.7] | 0.01 |
+| Warm start | 0.39 ± 0.09 [0.30, 0.64] | 0.24 | 6.2 ± 1.2 [3.8, 8.0] | 0.04 |
+
+The lower end of the perfusion_scale interval is set by the prior bound, not by the data, in both set-ups. Hyperemia is constrained by the data in the default set-up. The warm start narrows perfusion_scale.
+
+**Predictive intervals, all studies in the likelihood:**
+
+| Observation | Measured | Default: model 95 % / predictive 95 % | Warm start: model 95 % / predictive 95 % |
+|---|---|---|---|
+| Klute rest level | 31.00 | [29.39, 31.55] / [27.15, 33.52] | [29.39, 31.03] / [26.86, 33.04] |
+| Klute walking rise | +3.10 | [1.54, 3.05] / [0.42, 4.29] | [1.91, 3.13] / [0.79, 4.54] |
+| Klute recovery | −0.90 | [−1.40, −0.23] / [−1.86, 0.28] | [−1.29, −0.34] / [−1.81, 0.20] |
+| Peery rest | +0.80 | [0.92, 1.31] / [0.08, 2.09] | [0.92, 1.20] / [0.02, 2.01] |
+| Peery walk | +0.90 | [0.92, 1.85] / [0.29, 2.46] | [1.05, 1.82] / [0.41, 2.49] |
+| Ghoseiri bare limb | 27.70 | [28.63, 30.59] / [27.56, 31.44] | [28.63, 30.10] / [27.34, 30.98] |
+| Mathur walk 10 °C | +0.25 | [0.48, 1.67] / [−0.54, 2.73] | [−0.49, 0.23] / [−1.64, 1.44] |
+| **Mathur recovery 10 °C** | **−1.69** | [−0.03, 0.51] / [−0.74, 1.31] **outside** | [−0.57, −0.43] / [−1.47, 0.52] **outside** |
+| Mathur walk 25 °C | +1.43 | [0.36, 1.02] / [−0.33, 1.71] | [0.64, 1.23] / [−0.06, 1.97] |
+| Mathur recovery 25 °C | +0.48 | [−0.01, 0.27] / [−1.32, 1.63] | [0.19, 0.43] / [−1.14, 1.81] |
+
+**Leave-one-study-out:** 8 of 10 held-out measurements fall inside their 95 % predictive interval in both set-ups. The two misses are the known gaps:
+
+- **G4, Ghoseiri bare limb:** predicted [28.82, 32.93] (default) and [27.90, 32.29] (warm), measured 27.70. Without Ghoseiri in the likelihood the model predicts the bare limb too warm.
+- **G2, Mathur 10 °C recovery:** predicted [−0.62, 1.40] (default) and [−1.46, 0.52] (warm), measured −1.69. The warm start brings the interval within 0.23 °C of the measurement.
+
+The Klute walking rise (G1) is covered in both set-ups, in and out of sample.
+
+## Reading
+
+- With uncertainty propagated, **the model is consistent with 8 of the 10 published observations out of sample**. It fails on exactly the two gaps the hypothesis work has isolated: the bare limb (G4) and the 10 °C post-walk cooling (G2). The coverage check and the gap register agree.
+- The **parameter (model) intervals are narrow and the predictive intervals are wide**, because the between-subject scatter dominates. With four public studies, the data cannot separate model discrepancy from subject variability. This is the uncertainty statement the model can honestly make today.
+- G5 (population χ²/dof above 2) is now reported as intervals rather than a single fit.
+
+## Caveats
+
+- **Independent observations.** The likelihood treats the observations as independent. They are not: the three Klute changes come from the same 9 people, and the four Mathur changes from the same 2. The intervals are therefore somewhat too narrow on the parameters.
+- **The predictive scatter uses each observation's SD.** That is the between-subject SD, not the standard error of the study mean. It is the same weighting as the least-squares calibration and is conservative for predicting a study mean. It is the right scale for predicting one person.
+- **Several SDs are assumed or floored:**
+  - Peery: 0.5 °C, assumed, because the abstract gives none;
+  - Mathur: the SD of 2 people, floored at 0.5 °C;
+  - Klute changes: derived from the reported 95 % CIs.
+- **The prior is a hard box.** Posterior mass at the perfusion_scale lower bound (10–24 %) means the bound, a physiological judgement, shapes the interval.

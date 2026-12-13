@@ -1,0 +1,2080 @@
+[
+  {
+    "setup": "default (equilibrium start)",
+    "mathur_start": {
+      "initial_state": "steady_state",
+      "pre_ambient_c": null
+    },
+    "grid_n": 41,
+    "posterior": {
+      "held_out": null,
+      "parameters": {
+        "perfusion_scale": {
+          "mean": 0.47501930506346873,
+          "sd": 0.14982691385664654,
+          "q95": [
+            0.3,
+            0.8525
+          ],
+          "mass_at_bound": {
+            "low": 0.10176483267882676,
+            "high": 1.1013883303812939e-05
+          }
+        },
+        "hyperemia_factor": {
+          "mean": 5.213930517100547,
+          "sd": 1.276296923350374,
+          "q95": [
+            2.925,
+            7.6499999999999995
+          ],
+          "mass_at_bound": {
+            "low": 7.834240244804944e-06,
+            "high": 0.010412231472887189
+          }
+        }
+      },
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "in_likelihood": true,
+          "model_mean": 30.306515784656305,
+          "model_95": [
+            29.390970970897,
+            31.554874526115636
+          ],
+          "predictive_95": [
+            27.15236017110131,
+            33.5163253207986
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "in_likelihood": true,
+          "model_mean": 2.3797410163474204,
+          "model_95": [
+            1.5444297448667292,
+            3.0497395356145773
+          ],
+          "predictive_95": [
+            0.42052031056208117,
+            4.287937580729057
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "in_likelihood": true,
+          "model_mean": -0.8080835803365631,
+          "model_95": [
+            -1.3959307777176306,
+            -0.22656016461695572
+          ],
+          "predictive_95": [
+            -1.861172484960925,
+            0.2774395247661649
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 1.0730814206554506,
+          "model_95": [
+            0.9181035770905197,
+            1.3090738244521063
+          ],
+          "predictive_95": [
+            0.08013546225627628,
+            2.086157689196696
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 1.3759460953965799,
+          "model_95": [
+            0.9195392120860291,
+            1.8483566077535052
+          ],
+          "predictive_95": [
+            0.29019837620725997,
+            2.456319086103523
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "in_likelihood": true,
+          "model_mean": 29.450847548993167,
+          "model_95": [
+            28.62668728736154,
+            30.59378296178495
+          ],
+          "predictive_95": [
+            27.560758367450564,
+            31.44167257695134
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "in_likelihood": true,
+          "model_mean": 1.091376935078491,
+          "model_95": [
+            0.4756507685269131,
+            1.6731055095323129
+          ],
+          "predictive_95": [
+            -0.5371922115240879,
+            2.7311938629963324
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 0.28740266671186954,
+          "model_95": [
+            -0.03002531846457579,
+            0.5076301765413831
+          ],
+          "predictive_95": [
+            -0.739323284866974,
+            1.3113402603124367
+          ],
+          "measured_inside_predictive_95": false
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 0.6848037808844073,
+          "model_95": [
+            0.3558123489078415,
+            1.0215622954254968
+          ],
+          "predictive_95": [
+            -0.32979205966360314,
+            1.7108092999507005
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "in_likelihood": true,
+          "model_mean": 0.16286950723974114,
+          "model_95": [
+            -0.013259494924550808,
+            0.2697624295937189
+          ],
+          "predictive_95": [
+            -1.3222882758867343,
+            1.6344596036230876
+          ],
+          "measured_inside_predictive_95": true
+        }
+      ],
+      "map": {
+        "perfusion_scale": 0.385,
+        "hyperemia_factor": 5.375
+      }
+    },
+    "loso": [
+      {
+        "held_out": "ghoseiri_2021",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 1.2005381431480269,
+            "sd": 0.434356301582662,
+            "q95": [
+              0.47,
+              1.9574999999999998
+            ],
+            "mass_at_bound": {
+              "low": 0.0018561876023076886,
+              "high": 0.020463147853590012
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 4.241885621439058,
+            "sd": 1.195233402285932,
+            "q95": [
+              2.4,
+              6.949999999999999
+            ],
+            "mass_at_bound": {
+              "low": 2.0683921271852765e-06,
+              "high": 0.0022578399314745457
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 31.925276784113997,
+            "model_95": [
+              30.39645529132357,
+              32.71663552389688
+            ],
+            "predictive_95": [
+              28.645091131795354,
+              35.084510775349926
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 1.8907681118067163,
+            "model_95": [
+              1.2248513846304512,
+              2.6719504343378304
+            ],
+            "predictive_95": [
+              -0.03031528551559027,
+              3.806984767663541
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -1.2581286653136248,
+            "model_95": [
+              -1.7286165950863435,
+              -0.6327205847317003
+            ],
+            "predictive_95": [
+              -2.300376433807316,
+              -0.1859675668189342
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.4134480581112099,
+            "model_95": [
+              1.0843743234021908,
+              1.6337404767827302
+            ],
+            "predictive_95": [
+              0.3902954502083798,
+              2.4484811820357653
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.587096572670084,
+            "model_95": [
+              1.0823214934436045,
+              2.1219403272548796
+            ],
+            "predictive_95": [
+              0.48729077616869454,
+              2.7098991926906293
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": false,
+            "model_mean": 30.967746904810177,
+            "model_95": [
+              29.528731011971946,
+              31.766505817225518
+            ],
+            "predictive_95": [
+              28.82299783609711,
+              32.93426011303723
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": 1.1294305595699408,
+            "model_95": [
+              0.5122468638517805,
+              1.7819188621748108
+            ],
+            "predictive_95": [
+              -0.4961633903423918,
+              2.751886046710134
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": -0.16766147163741907,
+            "model_95": [
+              -0.6451657697131115,
+              0.28686494029926557
+            ],
+            "predictive_95": [
+              -1.2478754306363014,
+              0.9216520451011367
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.8472451863683819,
+            "model_95": [
+              0.4485579915401523,
+              1.2804187218802952
+            ],
+            "predictive_95": [
+              -0.21276335233034788,
+              1.913517053375339
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": -0.12650288267149454,
+            "model_95": [
+              -0.468474162568036,
+              0.1658228956279899
+            ],
+            "predictive_95": [
+              -1.6438524099461629,
+              1.3633123630596033
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 1.0225,
+          "hyperemia_factor": 3.8
+        }
+      },
+      {
+        "held_out": "klute_2014",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.443119455088955,
+            "sd": 0.17061354322052263,
+            "q95": [
+              0.3,
+              0.895
+            ],
+            "mass_at_bound": {
+              "low": 0.22430347907109754,
+              "high": 5.1486694906342716e-05
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 4.004171554769243,
+            "sd": 1.6137088103328743,
+            "q95": [
+              1.35,
+              7.3
+            ],
+            "mass_at_bound": {
+              "low": 0.01019250997203232,
+              "high": 0.0049592274443408454
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": false,
+            "model_mean": 30.12323598108676,
+            "model_95": [
+              29.390970970897,
+              31.637995604450847
+            ],
+            "predictive_95": [
+              26.96141151681835,
+              33.40579294941345
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": false,
+            "model_mean": 1.9133139372002177,
+            "model_95": [
+              0.670044486414433,
+              2.9592156173212807
+            ],
+            "predictive_95": [
+              -0.24081850093426937,
+              4.011480442199875
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": false,
+            "model_mean": -0.48342102160626255,
+            "model_95": [
+              -1.3863611592356833,
+              0.26897971162936685
+            ],
+            "predictive_95": [
+              -1.7305932460908673,
+              0.7326021658040681
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.042534266437153,
+            "model_95": [
+              0.9181035770905197,
+              1.3276213398624392
+            ],
+            "predictive_95": [
+              0.04551912260278292,
+              2.0661891032582345
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.113327148625657,
+            "model_95": [
+              0.5103486984872596,
+              1.8214340525077581
+            ],
+            "predictive_95": [
+              -0.04708964113287452,
+              2.321143920968988
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.286351888733353,
+            "model_95": [
+              28.62668728736154,
+              30.672490560221135
+            ],
+            "predictive_95": [
+              27.375392805278608,
+              31.39125119842162
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": 0.742337846548265,
+            "model_95": [
+              -0.039451181403634905,
+              1.616754114475368
+            ],
+            "predictive_95": [
+              -0.9726892216897173,
+              2.4790194226274123
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.27609116280172163,
+            "model_95": [
+              -0.053267264306164464,
+              0.4855597516402934
+            ],
+            "predictive_95": [
+              -0.7445205068041877,
+              1.2949631603768472
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.49766171877311394,
+            "model_95": [
+              0.07145617824744477,
+              1.001292302122856
+            ],
+            "predictive_95": [
+              -0.5839966473350644,
+              1.5838294910779787
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": 0.15864345146237188,
+            "model_95": [
+              -0.028264594522163122,
+              0.2597945000505355
+            ],
+            "predictive_95": [
+              -1.3275419964420614,
+              1.630941050032916
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.3,
+          "hyperemia_factor": 3.0999999999999996
+        }
+      },
+      {
+        "held_out": "mathur_2016",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.37537878947120584,
+            "sd": 0.08309073498067666,
+            "q95": [
+              0.3,
+              0.5974999999999999
+            ],
+            "mass_at_bound": {
+              "low": 0.30444572146722004,
+              "high": 6.831106612600936e-08
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 5.708346233183248,
+            "sd": 1.34267491554,
+            "q95": [
+              2.925,
+              8.0
+            ],
+            "mass_at_bound": {
+              "low": 2.070714033093366e-05,
+              "high": 0.0265736338320938
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 29.84776196825018,
+            "model_95": [
+              29.390970970897,
+              30.892911638380813
+            ],
+            "predictive_95": [
+              26.796386885631573,
+              32.943646118741455
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 2.52835046092668,
+            "model_95": [
+              1.610358458025054,
+              3.0965301573675426
+            ],
+            "predictive_95": [
+              0.5835209094117726,
+              4.433533928476221
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -0.6864913966104685,
+            "model_95": [
+              -1.1707790641391185,
+              -0.1890355743605241
+            ],
+            "predictive_95": [
+              -1.6879705656384212,
+              0.33155152293140716
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.9932545053809906,
+            "model_95": [
+              0.9181035770905197,
+              1.1745245466645926
+            ],
+            "predictive_95": [
+              0.012339207871518824,
+              1.992588728294018
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.3392653134591632,
+            "model_95": [
+              0.902317976024765,
+              1.7363540311840353
+            ],
+            "predictive_95": [
+              0.28456196155828806,
+              2.409967507312322
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.036317539969435,
+            "model_95": [
+              28.62668728736154,
+              29.97976984644804
+            ],
+            "predictive_95": [
+              27.268755839206534,
+              30.888841501769427
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": false,
+            "model_mean": 1.1190896028082755,
+            "model_95": [
+              0.4674981870652317,
+              1.616754114475368
+            ],
+            "predictive_95": [
+              -0.5061390231343461,
+              2.7186649397440315
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 0.3905823258367175,
+            "model_95": [
+              0.17474235847496367,
+              0.5329297171772449
+            ],
+            "predictive_95": [
+              -0.6178509720985731,
+              1.3967431272209694
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 0.6707749710557547,
+            "model_95": [
+              0.3507289972931176,
+              0.9419424211090899
+            ],
+            "predictive_95": [
+              -0.35639446886538867,
+              1.6726908575025152
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": false,
+            "model_mean": 0.21501189901967116,
+            "model_95": [
+              0.1078235981611968,
+              0.2805573087940161
+            ],
+            "predictive_95": [
+              -1.2675615422207178,
+              1.6781584367088804
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.3,
+          "hyperemia_factor": 6.6
+        }
+      },
+      {
+        "held_out": "peery_2005",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.5495577710641675,
+            "sd": 0.20200675290327566,
+            "q95": [
+              0.3,
+              1.065
+            ],
+            "mass_at_bound": {
+              "low": 0.05578006140499879,
+              "high": 9.8768353663517e-05
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 5.732149770216204,
+            "sd": 1.3107753863788703,
+            "q95": [
+              3.0999999999999996,
+              8.0
+            ],
+            "mass_at_bound": {
+              "low": 5.000189361389109e-06,
+              "high": 0.026657208734125668
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 30.573488928243403,
+            "model_95": [
+              29.390970970897,
+              31.91973171553785
+            ],
+            "predictive_95": [
+              27.343680237196168,
+              33.826699906210756
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 2.4893908775515965,
+            "model_95": [
+              1.6833665048708397,
+              3.0595440711657
+            ],
+            "predictive_95": [
+              0.5479635486657742,
+              4.392488313354707
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -1.0136700213348964,
+            "model_95": [
+              -1.6350274928896908,
+              -0.3392683901111013
+            ],
+            "predictive_95": [
+              -2.1001708707912,
+              0.12179744440496272
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 1.1223540485765544,
+            "model_95": [
+              0.9181035770905197,
+              1.3942847054434253
+            ],
+            "predictive_95": [
+              0.12091258530774812,
+              2.141293268109624
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 1.5417370412342233,
+            "model_95": [
+              0.9952171584907603,
+              2.081519638757996
+            ],
+            "predictive_95": [
+              0.43344224750753746,
+              2.6708100526001424
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.694426372134195,
+            "model_95": [
+              28.62668728736154,
+              30.943232593466973
+            ],
+            "predictive_95": [
+              27.710140716920147,
+              31.747722553101497
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": 1.27507464848944,
+            "model_95": [
+              0.5827506269763099,
+              1.859593368382301
+            ],
+            "predictive_95": [
+              -0.35949575060696626,
+              2.9024905937668106
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.20910919388148422,
+            "model_95": [
+              -0.2669450095773236,
+              0.49149555946112855
+            ],
+            "predictive_95": [
+              -0.8576422317049722,
+              1.2619197064784928
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.8019836637837023,
+            "model_95": [
+              0.4148531814199714,
+              1.1914590694325753
+            ],
+            "predictive_95": [
+              -0.24860070588483724,
+              1.8465519169257338
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": 0.12010250370600117,
+            "model_95": [
+              -0.16156372994207047,
+              0.262481572424333
+            ],
+            "predictive_95": [
+              -1.371700047852499,
+              1.60028518859721
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.4275,
+          "hyperemia_factor": 5.8999999999999995
+        }
+      }
+    ],
+    "loso_coverage": {
+      "inside": 8,
+      "total": 10
+    }
+  },
+  {
+    "setup": "warm start 23 C (G3)",
+    "mathur_start": {
+      "initial_state": "steady_state",
+      "pre_ambient_c": 23.0
+    },
+    "grid_n": 41,
+    "posterior": {
+      "held_out": null,
+      "parameters": {
+        "perfusion_scale": {
+          "mean": 0.39085732325535794,
+          "sd": 0.09210663063178212,
+          "q95": [
+            0.3,
+            0.6399999999999999
+          ],
+          "mass_at_bound": {
+            "low": 0.24312507133901334,
+            "high": 1.5960687881925875e-07
+          }
+        },
+        "hyperemia_factor": {
+          "mean": 6.216910863096868,
+          "sd": 1.1710554477626405,
+          "q95": [
+            3.8,
+            8.0
+          ],
+          "mass_at_bound": {
+            "low": 4.318922738108742e-07,
+            "high": 0.04320698397088085
+          }
+        }
+      },
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "in_likelihood": true,
+          "model_mean": 29.93012798623362,
+          "model_95": [
+            29.390970970897,
+            31.02810379384489
+          ],
+          "predictive_95": [
+            26.85650195537039,
+            33.040958469850274
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "in_likelihood": true,
+          "model_mean": 2.6781111223189695,
+          "model_95": [
+            1.9138130663978572,
+            3.1284403476857463
+          ],
+          "predictive_95": [
+            0.7855190453076478,
+            4.54037415635774
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "in_likelihood": true,
+          "model_mean": -0.8101518018682102,
+          "model_95": [
+            -1.2855239499952518,
+            -0.3392683901111013
+          ],
+          "predictive_95": [
+            -1.8123661192112885,
+            0.20269663388950385
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 1.0071572898611245,
+          "model_95": [
+            0.9181035770905197,
+            1.2004311447584328
+          ],
+          "predictive_95": [
+            0.024158840445689618,
+            2.010620107360337
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 1.4466203837730462,
+          "model_95": [
+            1.0467774878064482,
+            1.8214340525077581
+          ],
+          "predictive_95": [
+            0.4055291358230037,
+            2.488422459268576
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "in_likelihood": true,
+          "model_mean": 29.110416460686768,
+          "model_95": [
+            28.62668728736154,
+            30.10371727035552
+          ],
+          "predictive_95": [
+            27.338510572581512,
+            30.976591121926756
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "in_likelihood": true,
+          "model_mean": -0.11080671948776685,
+          "model_95": [
+            -0.49205471902803133,
+            0.22964973276316591
+          ],
+          "predictive_95": [
+            -1.6389451550096765,
+            1.4424465215913769
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": -0.4762860802736071,
+          "model_95": [
+            -0.5735339782540443,
+            -0.42738532384340466
+          ],
+          "predictive_95": [
+            -1.4658849120476152,
+            0.5155403428654357
+          ],
+          "measured_inside_predictive_95": false
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "in_likelihood": true,
+          "model_mean": 0.9617468889143495,
+          "model_95": [
+            0.6364362903771106,
+            1.2344698319062744
+          ],
+          "predictive_95": [
+            -0.0593959444525471,
+            1.9709896809594756
+          ],
+          "measured_inside_predictive_95": true
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "in_likelihood": true,
+          "model_mean": 0.3457066424829313,
+          "model_95": [
+            0.18999023767307577,
+            0.4315629170253761
+          ],
+          "predictive_95": [
+            -1.1391538840469724,
+            1.8127058022663407
+          ],
+          "measured_inside_predictive_95": true
+        }
+      ],
+      "map": {
+        "perfusion_scale": 0.3,
+        "hyperemia_factor": 7.475
+      }
+    },
+    "loso": [
+      {
+        "held_out": "ghoseiri_2021",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.710691807948745,
+            "sd": 0.34744601172990036,
+            "q95": [
+              0.3,
+              1.66
+            ],
+            "mass_at_bound": {
+              "low": 0.03642911869628196,
+              "high": 0.0024360059813210862
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 5.34041038534366,
+            "sd": 1.3809289023638778,
+            "q95": [
+              2.75,
+              7.824999999999999
+            ],
+            "mass_at_bound": {
+              "low": 5.924474546915747e-07,
+              "high": 0.017768580240769122
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 30.965038616886975,
+            "model_95": [
+              29.390970970897,
+              32.52962086613226
+            ],
+            "predictive_95": [
+              27.61228824736982,
+              34.33215102453216
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 2.343565755729481,
+            "model_95": [
+              1.4691163048628795,
+              3.0568140427284334
+            ],
+            "predictive_95": [
+              0.37799806249270523,
+              4.282202331894227
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -1.1018679582118462,
+            "model_95": [
+              -1.6475761297796794,
+              -0.5043951878468214
+            ],
+            "predictive_95": [
+              -2.1590927931651844,
+              -0.02093537915762334
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.2027029452574132,
+            "model_95": [
+              0.9181035770905197,
+              1.5678542869626604
+            ],
+            "predictive_95": [
+              0.17524999052780302,
+              2.2505084072499844
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.5640732944999431,
+            "model_95": [
+              1.100836622343948,
+              2.054995552890116
+            ],
+            "predictive_95": [
+              0.4886808909195988,
+              2.650359082350692
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": false,
+            "model_mean": 30.059235114827544,
+            "model_95": [
+              28.62668728736154,
+              31.561657570607572
+            ],
+            "predictive_95": [
+              27.904674616975303,
+              32.289809836738335
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": 0.01304916364910736,
+            "model_95": [
+              -0.44546932966806274,
+              0.5234498634989411
+            ],
+            "predictive_95": [
+              -1.5633976241943401,
+              1.5867092632468929
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": -0.5722100167076458,
+            "model_95": [
+              -0.8362226338748204,
+              -0.43769934596896576
+            ],
+            "predictive_95": [
+              -1.5763490041715764,
+              0.43330255599701073
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.0122217554932624,
+            "model_95": [
+              0.6387459346643709,
+              1.3831950760792857
+            ],
+            "predictive_95": [
+              -0.027548358457910854,
+              2.0378473975648133
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": 0.16508407565571045,
+            "model_95": [
+              -0.26194498130571375,
+              0.4048085618926489
+            ],
+            "predictive_95": [
+              -1.3522878729634227,
+              1.6649853801481445
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.47,
+          "hyperemia_factor": 5.8999999999999995
+        }
+      },
+      {
+        "held_out": "klute_2014",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.37792348223721106,
+            "sd": 0.0973045193873812,
+            "q95": [
+              0.3,
+              0.6399999999999999
+            ],
+            "mass_at_bound": {
+              "low": 0.33998209105165844,
+              "high": 1.214131259351581e-06
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 5.583284942243919,
+            "sd": 1.5477161020257495,
+            "q95": [
+              2.2249999999999996,
+              8.0
+            ],
+            "mass_at_bound": {
+              "low": 0.0009325186954426143,
+              "high": 0.031267105728459955
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": false,
+            "model_mean": 29.848462584220226,
+            "model_95": [
+              29.390970970897,
+              31.02810379384489
+            ],
+            "predictive_95": [
+              26.780740141499233,
+              32.980125496898744
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": false,
+            "model_mean": 2.467221645351493,
+            "model_95": [
+              1.2502805940635433,
+              3.1182619844857555
+            ],
+            "predictive_95": [
+              0.38316926609328256,
+              4.460346725876862
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": false,
+            "model_mean": -0.6620367258262914,
+            "model_95": [
+              -1.2826491704482308,
+              0.007189916300248456
+            ],
+            "predictive_95": [
+              -1.7382520710334382,
+              0.4571616682784678
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.9938082859880832,
+            "model_95": [
+              0.9181035770905197,
+              1.2004311447584328
+            ],
+            "predictive_95": [
+              0.007376717899393033,
+              1.9963895272368646
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.3195594269379483,
+            "model_95": [
+              0.7324312451777573,
+              1.8100278890301773
+            ],
+            "predictive_95": [
+              0.19977006673218003,
+              2.4312314918207747
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.037268892480128,
+            "model_95": [
+              28.62668728736154,
+              30.10371727035552
+            ],
+            "predictive_95": [
+              27.244731449098026,
+              30.93801792712761
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": -0.22913334809788957,
+            "model_95": [
+              -0.7798542943313063,
+              0.22096406052422957
+            ],
+            "predictive_95": [
+              -1.8254805263118503,
+              1.3430765490464438
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": -0.47547225844954577,
+            "model_95": [
+              -0.5735339782540443,
+              -0.42738532384340466
+            ],
+            "predictive_95": [
+              -1.465260994990225,
+              0.5177984690283994
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.8635034891413065,
+            "model_95": [
+              0.3893081623257437,
+              1.2159635472097463
+            ],
+            "predictive_95": [
+              -0.20996942745652433,
+              1.9097086875969906
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": 0.34275086057396387,
+            "model_95": [
+              0.18585348968265336,
+              0.4315629170253761
+            ],
+            "predictive_95": [
+              -1.1434343314347823,
+              1.8072546142776165
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.3,
+          "hyperemia_factor": 6.7749999999999995
+        }
+      },
+      {
+        "held_out": "mathur_2016",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.37537878947120584,
+            "sd": 0.08309073498067666,
+            "q95": [
+              0.3,
+              0.5974999999999999
+            ],
+            "mass_at_bound": {
+              "low": 0.30444572146722004,
+              "high": 6.831106612600936e-08
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 5.708346233183248,
+            "sd": 1.34267491554,
+            "q95": [
+              2.925,
+              8.0
+            ],
+            "mass_at_bound": {
+              "low": 2.070714033093366e-05,
+              "high": 0.0265736338320938
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 29.84776196825018,
+            "model_95": [
+              29.390970970897,
+              30.892911638380813
+            ],
+            "predictive_95": [
+              26.796386885631573,
+              32.943646118741455
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 2.52835046092668,
+            "model_95": [
+              1.610358458025054,
+              3.0965301573675426
+            ],
+            "predictive_95": [
+              0.5835209094117726,
+              4.433533928476221
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -0.6864913966104685,
+            "model_95": [
+              -1.1707790641391185,
+              -0.1890355743605241
+            ],
+            "predictive_95": [
+              -1.6879705656384212,
+              0.33155152293140716
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 0.9932545053809906,
+            "model_95": [
+              0.9181035770905197,
+              1.1745245466645926
+            ],
+            "predictive_95": [
+              0.012339207871518824,
+              1.992588728294018
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.3392653134591632,
+            "model_95": [
+              0.902317976024765,
+              1.7363540311840353
+            ],
+            "predictive_95": [
+              0.28456196155828806,
+              2.409967507312322
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.036317539969435,
+            "model_95": [
+              28.62668728736154,
+              29.97976984644804
+            ],
+            "predictive_95": [
+              27.268755839206534,
+              30.888841501769427
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": false,
+            "model_mean": -0.21070174821947282,
+            "model_95": [
+              -0.6243392337108489,
+              0.15250783579709548
+            ],
+            "predictive_95": [
+              -1.7707930338517541,
+              1.3306179664352404
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": -0.47018428924156475,
+            "model_95": [
+              -0.5416409168743197,
+              -0.42738532384340466
+            ],
+            "predictive_95": [
+              -1.4563915904657174,
+              0.5183412637321495
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 0.8796649827392061,
+            "model_95": [
+              0.526232571927542,
+              1.1715277167896865
+            ],
+            "predictive_95": [
+              -0.15742635960823492,
+              1.8885601767464395
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": false,
+            "model_mean": 0.3501130430667757,
+            "model_95": [
+              0.21882895498698218,
+              0.4315629170253761
+            ],
+            "predictive_95": [
+              -1.1318417788856039,
+              1.8147402895739442
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.3,
+          "hyperemia_factor": 6.6
+        }
+      },
+      {
+        "held_out": "peery_2005",
+        "parameters": {
+          "perfusion_scale": {
+            "mean": 0.42448178111906454,
+            "sd": 0.11559857675067556,
+            "q95": [
+              0.3,
+              0.7249999999999999
+            ],
+            "mass_at_bound": {
+              "low": 0.1651586650815197,
+              "high": 1.61508259310116e-06
+            }
+          },
+          "hyperemia_factor": {
+            "mean": 6.568166810139696,
+            "sd": 1.0932800253499735,
+            "q95": [
+              4.15,
+              8.0
+            ],
+            "mass_at_bound": {
+              "low": 2.8469999284668844e-07,
+              "high": 0.07162146323366628
+            }
+          }
+        },
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "sd": 1.5,
+            "in_likelihood": true,
+            "model_mean": 30.091673674397942,
+            "model_95": [
+              29.390970970897,
+              31.26482131808659
+            ],
+            "predictive_95": [
+              26.969467950033582,
+              33.25577986067951
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "sd": 0.9106678230702513,
+            "in_likelihood": true,
+            "model_mean": 2.7574724012356344,
+            "model_95": [
+              2.0445084476753905,
+              3.1284403476857463
+            ],
+            "predictive_95": [
+              0.8656200980026811,
+              4.61004352827193
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "sd": 0.45533391153512565,
+            "in_likelihood": true,
+            "model_mean": -0.9386438344091493,
+            "model_95": [
+              -1.4716838009912365,
+              -0.4361014918840169
+            ],
+            "predictive_95": [
+              -1.9666442095375591,
+              0.09407574314335511
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 1.0350136646742385,
+            "model_95": [
+              0.9181035770905197,
+              1.247564998548846
+            ],
+            "predictive_95": [
+              0.04583428518387312,
+              2.0430593801774757
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "sd": 0.5,
+            "in_likelihood": false,
+            "model_mean": 1.5508890666968655,
+            "model_95": [
+              1.113630636024645,
+              1.9585380232457155
+            ],
+            "predictive_95": [
+              0.49157774536348786,
+              2.610502352139642
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "sd": 0.83,
+            "in_likelihood": true,
+            "model_mean": 29.256184280010327,
+            "model_95": [
+              28.62668728736154,
+              30.32233518440831
+            ],
+            "predictive_95": [
+              27.41813622691895,
+              31.173816969364033
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "sd": 0.76,
+            "in_likelihood": true,
+            "model_mean": -0.014670710372502905,
+            "model_95": [
+              -0.4219600379388613,
+              0.3759716615697606
+            ],
+            "predictive_95": [
+              -1.5735078061389112,
+              1.537962539881469
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": -0.4951444919390675,
+            "model_95": [
+              -0.640555772511231,
+              -0.42738532384340466
+            ],
+            "predictive_95": [
+              -1.490667840310482,
+              0.49972740581643604
+            ],
+            "measured_inside_predictive_95": false
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "sd": 0.5,
+            "in_likelihood": true,
+            "model_mean": 1.0367842039295248,
+            "model_95": [
+              0.7044483858306325,
+              1.3240379660162827
+            ],
+            "predictive_95": [
+              0.013980590570897304,
+              2.040976456233164
+            ],
+            "measured_inside_predictive_95": true
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "sd": 0.75,
+            "in_likelihood": true,
+            "model_mean": 0.322470503701033,
+            "model_95": [
+              0.11335491380603457,
+              0.4315629170253761
+            ],
+            "predictive_95": [
+              -1.1661083528798917,
+              1.8008112467811548
+            ],
+            "measured_inside_predictive_95": true
+          }
+        ],
+        "map": {
+          "perfusion_scale": 0.34249999999999997,
+          "hyperemia_factor": 8.0
+        }
+      }
+    ],
+    "loso_coverage": {
+      "inside": 8,
+      "total": 10
+    }
+  }
+]
