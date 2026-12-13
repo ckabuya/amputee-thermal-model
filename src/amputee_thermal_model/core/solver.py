@@ -114,6 +114,12 @@ class ThermalConductances:
     # This is what a sensor on the skin surface inside the liner measures.
     iface_weight_intact: float = 0.0
     iface_weight_loc: float = 0.0
+    # Liner-socket interface temperature = T_liner + w (T_socket - T_liner), with
+    # w = R(liner node -> interface) / R(liner node -> socket node). This is what
+    # a sensor between liner and socket measures (e.g. Mathur et al. 2016, whose
+    # "liner" thermocouples were in-socket on the liner). The sector factor
+    # cancels, so one weight serves both zones.
+    liner_socket_weight: float = 0.0
     # Exposed-limb resistances, zone values in K/W (v0.2.0 P1.4): skin node ->
     # skin surface, the ulcer dressing layer (localized only), and liner node ->
     # liner inner surface. A_skin_* are the zone skin surface areas (m²).
@@ -377,6 +383,7 @@ def compute_conductances(
         R_socket_out=R_socket_half,
         iface_weight_intact=R_skin_half_int / (R_skin_half_int + R_liner_half),
         iface_weight_loc=(R_skin_half_loc / alpha) / R_sl_loc if alpha > 0 else 0.0,
+        liner_socket_weight=R_liner_half / (R_liner_half + R_socket_half),
         rho_cp_liner=liner.rho * liner.cp,
         R_skin_surf_intact=R_skin_half_int / (1 - a_safe),
         R_skin_surf_loc=R_skin_half_loc / a_safe,
@@ -1210,6 +1217,10 @@ class SimulationResult:
     # an in-socket skin sensor measures. T_skin_* are skin-layer means.
     T_interface_intact: np.ndarray | None = None
     T_interface_loc: np.ndarray | None = None
+    # Liner-socket interface temperature, i.e. what a sensor between liner and
+    # socket measures. T_liner_* are liner mid-thickness node temperatures.
+    T_liner_socket_intact: np.ndarray | None = None
+    T_liner_socket_loc: np.ndarray | None = None
     initial_state: str = "uniform"
     # v0.2.0 P1.4: True where the prosthesis is off (T_interface_* is then the
     # exposed skin surface temperature).
@@ -1634,6 +1645,8 @@ def simulate_subject(
         vapour_escaped_g=escape_g,
         T_interface_intact=T_if_i,
         T_interface_loc=T_if_l,
+        T_liner_socket_intact=T_li + conductances.liner_socket_weight * (T_k - T_li),
+        T_liner_socket_loc=T_ll + conductances.liner_socket_weight * (T_k - T_ll),
         initial_state=initial_state,
         doffed=doffed,
     )

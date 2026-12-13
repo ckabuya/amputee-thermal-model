@@ -52,7 +52,12 @@ def measured_liner():
 
 
 def mathur_series(theta, amb):
-    """Liner and interface at TIMES, mean of the two subjects' own prostheses."""
+    """Liner sensor and skin sensor at TIMES, mean of the two subjects' prostheses.
+
+    Mathur's liner thermocouples sat between liner and socket, so the model
+    value is the liner-socket interface temperature, not the liner mid-node
+    (corrected 2026-12-13; the first G3 run compared the mid-node).
+    """
     p = replace(
         cal._params(theta, "mathur_2016"),
         t_ambient=float(amb),
@@ -66,7 +71,7 @@ def mathur_series(theta, amb):
             activity=act, t_span=(0.0, 35 * 60.0), t_eval=np.array(TIMES) * 60.0,
             initial_state=cal.MATHUR_START["initial_state"],
         )  # fmt: skip
-        liners.append(r.T_liner_intact)
+        liners.append(r.T_liner_socket_intact)
         skins.append(r.T_interface_intact)
     return [float(v) for v in np.mean(liners, 0)], [float(v) for v in np.mean(skins, 0)]
 
