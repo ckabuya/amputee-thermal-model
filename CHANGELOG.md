@@ -31,6 +31,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added
+- B1, a bound on a central bone core (pre-registered, `docs/hypotheses/B1_bone_bound.md`; `scripts/b1_bone_bound.py` → `docs/changes/metrics/b1_bone_bound.json`).
+  - **Reference change.** `validation/reference_fd.py` gains an optional bone core (`BoneSpec`, `bone_spec`, `BONE_TISSUES` with IT'IS V5.0 cortical bone and yellow marrow) and `bare_limb_surface_temperature`. Without a bone core the reference is unchanged.
+  - **Result.** On the sourced configuration, a 15 mm core (707 mm², chosen to exceed the tibia and fibula) changes no observable by more than 0.025 °C. The bare limb moves by at most 0.021 °C, against a 2.1 °C misfit.
+  - **Decision.** P1, P2 and P4 confirmed; P3 confirmed in size but not in direction. D1: a central bone core is dropped from the Phase 2 lumped model, subject to a check of the pQCT bone area in Sherk et al. 2008.
+  - **Tests.** 4 new tests in `tests/test_reference_fd.py`, including that a "bone" with muscle properties reproduces the model without bone.
+  - Lumped model unchanged; no default change.
 - S1, a split fat node (pre-registered, `docs/hypotheses/S1_split_fat_node.md`; `docs/changes/metrics/s1_split_fat_node.json`).
   - **Option.** New `fat_nodes`: 1 or 2. With 2 the fat ring is split at mid-thickness into an inner node (coupled to the muscle) and an outer node (coupled to the skin), each sub-ring modelled with `fat_ring_model`. `SimulationResult.T_fat` is the outer node and `T_fat_inner` the inner one.
   - **Result.** On the sourced configuration with the perfused ring and 2 nodes, the worst walking error is 0.029 °C and the worst error after 10 min 0.084 °C. The steady-state error is unchanged at 0.004–0.016 °C. A donning transient of up to 0.73 °C in the first 1–2 min remains. It is a liner-contact error that also occurs without fat (up to 1.16 °C).

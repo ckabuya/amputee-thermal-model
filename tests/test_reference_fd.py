@@ -21,6 +21,7 @@ from amputee_thermal_model.validation.reference_fd import (
     initial_state,
     simulate_fd,
 )
+from amputee_thermal_model.validation import reference_fd
 
 GEOM = Geometry(distal_taper_ratio=1.0)
 SILICONE = LINER_LIBRARY["silicone_standard"]
@@ -272,3 +273,58 @@ def test_warm_start_uses_the_pre_session_room():
         has_localized=False, initial_state="steady_state",
     )  # fmt: skip
     assert warm.T_interface[-1] == pytest.approx(L.T_interface_intact[-1], abs=0.05)
+
+
+class TestBoneCore:
+    """B1: optional central bone core in the reference (bound only)."""
+
+    FAT = Geometry(
+        distal_taper_ratio=1.0, r_muscle_out=0.028991, fat_thickness=0.013509, skin_thickness=0.0025
+    )
+
+    def test_bone_with_muscle_properties_reproduces_no_bone(self):
+        """A 'bone' with the muscle's own properties is muscle: at rest the
+        results match the model without bone (up to the changed grid)."""
+        from amputee_thermal_model.validation.reference_fd import BoneSpec
+
+        p = ThermalParameters(t_ambient=20.0)
+        mu = reference_fd.MATERIAL_PROPERTIES["muscle"]
+        fake = BoneSpec(0.012, mu.k, mu.rho * mu.cp, p.perfusion_muscle, p.q_basal_muscle_vol)
+        act = ActivityProfile(times_min=np.array([0, 10.0]), activities=np.array([0, 0.0]))
+        te = np.array([0.0, 600.0])
+        a = simulate_fd(self.FAT, SILICONE, p, act, (0, 600), te, "donning", FDGrid(scale=2))
+        b = simulate_fd(
+            self.FAT, SILICONE, p, act, (0, 600), te, "donning", FDGrid(scale=2), bone=fake
+        )
+        np.testing.assert_allclose(b.T_interface, a.T_interface, atol=2e-3)
+        s0 = reference_fd.bare_limb_surface_temperature(self.FAT, SILICONE, p)
+        s1 = reference_fd.bare_limb_surface_temperature(self.FAT, SILICONE, p, bone=fake)
+        assert s1 == pytest.approx(s0, abs=2e-3)
+
+    def test_bone_layer_is_built_innermost(self):
+        b = reference_fd.bone_spec("cortical", 0.015)
+        m = reference_fd.build_model(self.FAT, SILICONE, ThermalParameters(), bone=b)
+        nb = int((m.layer == reference_fd.BONE).sum())
+        assert nb == FDGrid().bone and (m.layer[:nb] == reference_fd.BONE).all()
+        assert m.r_faces[nb] == pytest.approx(0.015)
+        assert m.k[0] == pytest.approx(0.32)
+        # Without bone, no bone cells
+        m0 = reference_fd.build_model(self.FAT, SILICONE, ThermalParameters())
+        assert not (m0.layer == reference_fd.BONE).any()
+
+    def test_bone_radius_must_lie_inside_the_muscle(self):
+        with pytest.raises(ValueError, match="bone radius"):
+            reference_fd.build_model(
+                self.FAT,
+                SILICONE,
+                ThermalParameters(),
+                bone=reference_fd.bone_spec("cortical", 0.03),
+            )
+
+    def test_bare_surface_lies_between_room_and_core(self):
+        p = ThermalParameters(t_ambient=23.0)
+        for tissue in reference_fd.BONE_TISSUES:
+            T = reference_fd.bare_limb_surface_temperature(
+                self.FAT, SILICONE, p, bone=reference_fd.bone_spec(tissue, 0.015)
+            )
+            assert 23.0 < T < 37.0
