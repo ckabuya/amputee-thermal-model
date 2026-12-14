@@ -40,12 +40,16 @@ def evaluate_predictions(
 
 def print_confusion_matrix(cm: np.ndarray, class_names: list[str]):
     """Pretty print confusion matrix."""
-    for _name in class_names:
-        pass
-
-    for _i, _true_name in enumerate(class_names):
-        for _j in range(len(class_names)):
-            pass
+    print("\nConfusion matrix:")
+    print("True \\ Pred".ljust(15), end="")
+    for name in class_names:
+        print(f"{name[:12]:>12}", end="")
+    print()
+    for i, true_name in enumerate(class_names):
+        print(f"{true_name[:14]:<15}", end="")
+        for j in range(len(class_names)):
+            print(f"{cm[i, j]:>12}", end="")
+        print()
 
 
 def domain_shift_test(

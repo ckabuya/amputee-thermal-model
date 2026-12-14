@@ -7,6 +7,17 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Fixed
+- **Console output restored.** The output was removed by an earlier lint pass (`036c849`, flake8-print), which replaced the print statements with empty loops. No model or ML numbers change.
+  - **Library.** `ThermalClassifier.print_results()` and `print_confusion_matrix()` printed nothing; they print again. The two modules are added to the `T201` per-file ignores.
+  - **Examples.** These now print their metrics, so the release log contains the numbers (roadmap maintenance item):
+    - `train_and_evaluate`, `generate_virtual_cohort` and `benchmark_validation`;
+    - demos 02, 03 and 04.
+- **Demo 03 caveats from the v0.2.0 release run fixed:**
+  - **Robustness panel.** It was a flat placeholder. It now re-extracts the features through the sensor model with a per-session offset SD of 0–1 °C, the largest sensor error source in the P2.4 ablation, with the other sensor terms at their defaults. It then plots the out-of-fold ROC-AUC of the skin-interface and liner arrays.
+  - **Feature-importance panel.** It is labelled as the skin-interface array with interface and liner sensors. Each bar is coloured by the channel it is measured from: interface, liner, interface minus liner, or environment.
+  - The regenerated figure is `assets/demos/03_early_hotspot_sensor_placement.png`.
+
 ### Changed
 - Formulation document brought up to date with everything since v0.3.0 (`docs/model_formulation.md`, PDF regenerated; documentation only, no code change).
   - **New material.** The optional fat layer and its perfused T-network ring, with one or two nodes (section 4.6, eqs. 4.12–4.17, with the verification table). Also: A1 arterial cooling (5.6); exercise skin blood flow (5.7); the local vasomotor response, tested and rejected (5.8); liner–socket friction (5.9); the socket and exposed-skin coefficients; the radiant offset (7.1); the pre-session room; the default and sourced configurations (section 13.6).

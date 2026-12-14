@@ -461,8 +461,6 @@ def main():
                 alert_times = times[probs > 0.7]
                 if len(alert_times) > 0:
                     m["latency_min"] = float(alert_times[0] - true_alert_start)
-                else:
-                    pass
 
                 # False alarms: elevated-or-higher alerts before true onset
                 m["false_alarms"] = int(np.sum(probs[times < true_alert_start] > 0.4))
@@ -750,12 +748,21 @@ def main():
     # ----------------------------------------------------------------------
     # 8. Summary
     # ----------------------------------------------------------------------
+    print("=" * 70)
+    print("Example 4: streaming edge / IoT telemetry simulation")
+    print("=" * 70)
+    print(f"Subject: {demo_result.subject_id} ({demo_result.condition})")
+    onset = "none" if true_alert_start is None else f"{true_alert_start:.1f} min"
+    print(f"True hotspot onset (skin dT > 0.5 degC): {onset}")
     for c in configs:
         m = metrics[c]
-        "no alert" if m["latency_min"] is None else f"{m['latency_min']:+.1f} min vs onset"
+        lat = "no alert" if m["latency_min"] is None else f"{m['latency_min']:+.1f} min vs onset"
+        fa = "N/A" if m["false_alarms"] is None else m["false_alarms"]
+        inf = "N/A" if m["inference_ms"] is None else f"{m['inference_ms']:.2f} ms"
+        print(f"  {c}: detection {lat}; pre-onset false alarms {fa}; mean inference {inf}")
+    print(f"\nFigure saved to {output_dir / '04_streaming_edge_inference.png'}")
+    print(f"Sample telemetry saved to {output_dir / 'sample_telemetry.json'}")
 
 
 if __name__ == "__main__":
-    import numpy as np
-
     main()
