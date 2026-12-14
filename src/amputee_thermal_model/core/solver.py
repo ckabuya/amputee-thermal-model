@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.integrate import solve_ivp, trapezoid
 from scipy.optimize import root
-from scipy.special import i0e, i1e
+from scipy.special import i0, i0e, i1, i1e, k0, k1
 
 from .parameters import (
     DEFAULT_ACTIVITY,
@@ -137,10 +137,16 @@ class ThermalConductances:
     r_muscle_mean: float = 0.0
     length: float = 0.0
     # Fat node (roadmap 2.1; only when Geometry.fat_thickness > 0). V_fat = 0
-    # keeps the network without fat. R_fat_half is the half-layer resistance
-    # of the full fat ring (K/W).
+    # keeps the network without fat. R_fat_half is the conduction-only
+    # half-layer resistance of the full fat ring (K/W). R_fat_in / R_fat_out
+    # are the inner and outer legs used in the network, and fat_shunt_factor
+    # f scales the fat perfusion conductance (F1; "half_annulus": R_fat_half,
+    # R_fat_half and 1).
     V_fat: float = 0.0
     R_fat_half: float = 0.0
+    R_fat_in: float = 0.0
+    R_fat_out: float = 0.0
+    fat_shunt_factor: float = 1.0
 
     @property
     def has_fat(self) -> bool:
@@ -246,10 +252,75 @@ def fat_conductances(
         return 0.0, 0.0, 0.0
     alpha = params.localized_fraction
     R_core = muscle_core_resistance(c.r_muscle_mean, c.length, params, flow_multiplier)
-    G_mf = 1.0 / (R_core + c.R_fat_half)
-    G_fs = (1 - alpha) / (c.R_fat_half + c.R_skin_half_intact)
-    G_fs_loc = alpha / (c.R_fat_half + c.R_skin_half_loc) if alpha > 0 else 0.0
+    G_mf = 1.0 / (R_core + c.R_fat_in)
+    G_fs = (1 - alpha) / (c.R_fat_out + c.R_skin_half_intact)
+    G_fs_loc = alpha / (c.R_fat_out + c.R_skin_half_loc) if alpha > 0 else 0.0
     return G_mf, G_fs, G_fs_loc
+
+
+FAT_RING_MODELS = ("perfused", "half_annulus")
+
+
+def perfused_annulus_network(
+    r_in: float, r_out: float, length: float, k: float, omega_rho_c: float
+) -> tuple[float, float, float]:
+    """Exact steady-state T-network of a perfused annulus (F1).
+
+    With θ = T − T∞ and T∞ = T_art + q/(ωρ_b c_b), the Pennes equation
+    k(θ'' + θ'/r) = ωρ_b c_b θ has θ = A I0(mr) + B K0(mr), m = √(ωρ_b c_b/k).
+    The face fluxes are a reciprocal two-port; its impedance matrix Z gives a
+    T-network with inner resistance Z11 − Z12, outer resistance Z22 − Z12 and
+    shunt Z12 from the node to T∞. Returns (R_in, R_out, f) with
+    f = 1/(Z12·ωρ_b c_b·V) the factor on the perfusion conductance of the
+    annulus volume V. In the conduction limit (m(r_out − r_in) < 1e-4) the
+    closed form is used: node at the volume mean of the logarithmic profile,
+    f = 1. All three elements are positive.
+    """
+    ln = np.log(r_out / r_in)
+    R_tot = ln / (2 * np.pi * k * length)
+    m = np.sqrt(max(omega_rho_c, 0.0) / k)
+    if m * (r_out - r_in) < 1e-4:
+        mean_ln = r_out**2 * ln / (r_out**2 - r_in**2) - 0.5
+        frac = mean_ln / ln
+        return frac * R_tot, (1.0 - frac) * R_tot, 1.0
+
+    def faces(t1: float, t2: float) -> tuple[float, float]:
+        M = np.array([[i0(m * r_in), k0(m * r_in)], [i0(m * r_out), k0(m * r_out)]])
+        A, B = np.linalg.solve(M, [t1, t2])
+
+        def dth(r: float) -> float:
+            return m * (A * i1(m * r) - B * k1(m * r))
+
+        # Heat flowing into the annulus through the inner and the outer face.
+        return (
+            -k * 2 * np.pi * r_in * length * dth(r_in),
+            k * 2 * np.pi * r_out * length * dth(r_out),
+        )
+
+    a, b = faces(1.0, 0.0), faces(0.0, 1.0)
+    Y = np.array([[a[0], b[0]], [a[1], b[1]]])
+    Z = np.linalg.inv(Y)
+    R_s = 0.5 * (Z[0, 1] + Z[1, 0])
+    V = np.pi * (r_out**2 - r_in**2) * length
+    return Z[0, 0] - R_s, Z[1, 1] - R_s, 1.0 / (R_s * omega_rho_c * V)
+
+
+def fat_heat_terms(
+    T_f: float, c: "ThermalConductances", params: ThermalParameters, T_art: float
+) -> tuple[float, float]:
+    """(Q_met, Q_perf) of the fat node (W), roadmap 2.1 and F1.
+
+    Metabolic heat is the physical q·V. The perfusion term carries the shunt of
+    the ring's T-network, f·ωρ_b c_b V (T_art − T_f) + (f − 1)·q·V, which in
+    steady state equals the exact ∫ωρ_b c_b (T_art − T) dV (f = 1 for
+    "half_annulus" and in the conduction limit).
+    """
+    if not c.has_fat:
+        return 0.0, 0.0
+    f = c.fat_shunt_factor
+    Q_met = params.q_basal_fat_vol * c.V_fat
+    Q_perf = f * perfusion_heat_rate(T_f, params.perfusion_fat, c.V_fat, params, T_art)
+    return Q_met, Q_perf + (f - 1.0) * Q_met
 
 
 def compute_conductances(
@@ -347,6 +418,22 @@ def compute_conductances(
     R_skin_half_loc = half_annulus(k_skin_loc, r_f, r_s)
     has_fat = r_f > r_m
     R_fat_half = half_annulus(MATERIAL_PROPERTIES["fat"].k, r_m, r_f) if has_fat else 0.0
+    R_fat_in = R_fat_out = R_fat_half
+    fat_shunt_factor = 1.0
+    if has_fat:
+        model = getattr(params, "fat_ring_model", "half_annulus")
+        if model not in FAT_RING_MODELS:
+            raise ValueError(f"fat_ring_model must be one of {FAT_RING_MODELS}, got {model!r}")
+        if model == "perfused":
+            omega_rc = (
+                params.perfusion_fat
+                * params.perfusion_scale
+                * MATERIAL_PROPERTIES["blood"].rho
+                * MATERIAL_PROPERTIES["blood"].cp
+            )
+            R_fat_in, R_fat_out, fat_shunt_factor = perfused_annulus_network(
+                r_m, r_f, L, MATERIAL_PROPERTIES["fat"].k, omega_rc
+            )
     R_liner_half = half_annulus(k_liner, r_s, r_l)
     R_socket_half = half_annulus(k_socket, r_l, r_k)
 
@@ -448,6 +535,9 @@ def compute_conductances(
         length=L,
         V_fat=V_fat if has_fat else 0.0,
         R_fat_half=R_fat_half,
+        R_fat_in=R_fat_in,
+        R_fat_out=R_fat_out,
+        fat_shunt_factor=fat_shunt_factor,
     )
 
 
@@ -1017,12 +1107,8 @@ def create_ode_system(
             T_m, params.perfusion_muscle, conductances.V_muscle, params, T_art, F_m
         )
         # Fat node: basal heat and resting perfusion only (no hyperaemia).
-        Q_fat = params.q_basal_fat_vol * conductances.V_fat
-        Q_perf_f = (
-            perfusion_heat_rate(T_f, params.perfusion_fat, conductances.V_fat, params, T_art)
-            if has_fat
-            else 0.0
-        )
+        # F1: the perfusion term carries the shunt of the fat ring's T-network.
+        Q_fat, Q_perf_f = fat_heat_terms(T_f, conductances, params, T_art)
         # Skin vasomotor multipliers (H2.2a); 1 when skin_vasomotor is "off".
         v_eq_i = vasomotor_equilibrium(T_si, params)
         v_eq_l = vasomotor_equilibrium(T_sl, params)
@@ -1553,8 +1639,7 @@ def bare_limb_heat_balance(
         )
     if c.has_fat:
         out.append(
-            params.q_basal_fat_vol * c.V_fat
-            + perfusion_heat_rate(T_f, params.perfusion_fat, c.V_fat, params, T_art)
+            sum(fat_heat_terms(T_f, c, params, T_art))
             + G_mf * (T_m - T_f)
             + G_fs * (T_si - T_f)
             + G_fs_loc * (T_sl - T_f)
