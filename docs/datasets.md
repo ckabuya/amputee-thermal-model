@@ -373,7 +373,7 @@ When using these datasets in research, please cite the synthetic data generation
 ```bibtex
 @software{amputee_thermal_model_data,
   title = {Amputee Thermal Model Synthetic Dataset},
-  author = {Chrispin Kabuya},
+  author = {Chrispin Kabuya and Batsirai Magunje},
   year = {2026},
   note = {Generated with amputee-thermal-model v0.1.0},
   url = {https://github.com/ckabuya/amputee-thermal-model}

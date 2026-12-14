@@ -6,6 +6,11 @@ authors:
     email: chrispin.kabuya@gmail.com
     orcid: "https://orcid.org/0000-0002-1797-9812"
     affiliation: "University of Johannesburg and iYunivesithi Walter Sisulu"
+  - family-names: Magunje
+    given-names: Batsirai
+    email: bmagunje@waltersisulu.ac.za
+    orcid: "https://orcid.org/0000-0002-0143-1676"
+    affiliation: "iYunivesithi Walter Sisulu"
 title: "Amputee Thermal Model: Physics-Based Residual Limb Temperature Simulation"
 version: 0.3.0
 date-released: 2026-12-12

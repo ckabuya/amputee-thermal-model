@@ -8,6 +8,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- Batsirai Magunje (iYunivesithi Walter Sisulu, ORCID 0000-0002-0143-1676) joins as co-author.
+  - **Where he is added.** `CITATION.cff` (read by Zenodo at the next release), `pyproject.toml`, the synthetic-dataset citation, and the formulation document and its PDF.
+  - **What is kept.** The v0.3.0 BibTeX entries in the README and `docs/index.md` stay as archived (one author), with a note that releases from v0.4 list both authors.
 - Roadmap status updated to 14 December 2026.
   - **"Where we stand".** The sourced configuration is now the model basis. Anatomical layers are done within the 1-D scope, the thermoregulation options are tested, and the acceptance criteria are done (validation protocol v1.0). Calibration coverage is given on both bases, and a row for the open gaps is added.
   - **Phase 2.** Items 2.1–2.5 are complete, ahead of plan; the physics paper (2.6) is next.
