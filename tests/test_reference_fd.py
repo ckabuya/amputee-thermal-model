@@ -223,7 +223,11 @@ class TestFatLayer:
     def test_conduction_steady_state_with_fat_matches_lumped(self):
         """Pure conduction: the lumped network (half-layer resistances through
         the fat ring) is exact at the muscle mean and the interface."""
-        p = ThermalParameters(t_ambient=15.0, q_basal_fat_vol=0.0, **CONDUCTION)
+        # The single node of roadmap 2.1 (the default splits it since S1).
+        p = ThermalParameters(
+            t_ambient=15.0, q_basal_fat_vol=0.0, fat_ring_model="half_annulus", fat_nodes=1,
+            **CONDUCTION,
+        )  # fmt: skip
         act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
         te = np.array([0.0, 300.0])
         F = simulate_fd(FAT_GEOM, SILICONE, p, act, (0, 300), te, "steady_state", FDGrid(scale=4))

@@ -1,4 +1,9 @@
-"""Subcutaneous fat node, roadmap 2.1 (off by default: Geometry.fat_thickness = 0)."""
+"""Subcutaneous fat node, roadmap 2.1 (off by default: Geometry.fat_thickness = 0).
+
+These tests cover the single fat node (``fat_nodes = 1``) with the V1
+half-annulus ring unless a test sets otherwise; the split node of S1 (the
+default since then) is tested in tests/test_split_fat_node.py.
+"""
 
 from dataclasses import replace
 
@@ -24,6 +29,13 @@ from amputee_thermal_model.core.solver import (
 from amputee_thermal_model.validation import analysis, reference_fd
 
 LINER = LINER_LIBRARY["silicone_standard"]
+
+
+def P(**kw) -> ThermalParameters:  # noqa: N802 - short constructor
+    """ThermalParameters with the single V1 fat node unless overridden."""
+    return ThermalParameters(**{"fat_ring_model": "half_annulus", "fat_nodes": 1, **kw})
+
+
 # Sherk 2010 composition at a 45 mm outer radius (G4 central): 29.3 mm muscle,
 # 13.7 mm fat, 2 mm skin.
 FAT_GEOM = Geometry(r_muscle_out=0.0293, fat_thickness=0.0137, skin_thickness=0.002)
@@ -40,9 +52,9 @@ def _ode(geom, params, has_localized=True, activity=0.5, doffed=False):
 
 
 def test_default_has_no_fat():
-    _, c = _ode(Geometry(), ThermalParameters())
+    _, c = _ode(Geometry(), P())
     assert not c.has_fat and c.V_fat == 0.0
-    ode, _ = _ode(Geometry(), ThermalParameters())
+    ode, _ = _ode(Geometry(), P())
     assert ode.n_temp == 6
     assert Geometry().r_skin_out == pytest.approx(0.045)
 
@@ -51,7 +63,7 @@ def test_fat_geometry_and_volumes():
     g = FAT_GEOM.with_liner(LINER)
     assert g.r_fat_out == pytest.approx(0.0430)
     assert g.r_skin_out == pytest.approx(0.0450)
-    c = compute_conductances(g, LINER, ThermalParameters())
+    c = compute_conductances(g, LINER, P())
     L = g.length
     assert c.V_fat == pytest.approx(np.pi * L * (0.043**2 - 0.0293**2))
     assert c.V_skin_intact + c.V_skin_loc == pytest.approx(np.pi * L * (0.045**2 - 0.043**2))
@@ -65,7 +77,7 @@ def test_fat_geometry_and_volumes():
 @pytest.mark.parametrize("has_localized", [True, False])
 @pytest.mark.parametrize("ring", ["half_annulus", "perfused"])
 def test_energy_identity_with_fat(has_localized, doffed, ring):
-    params = ThermalParameters(fat_ring_model=ring)
+    params = P(fat_ring_model=ring)
     if not has_localized:
         params = replace(params, k_skin_loc=MATERIAL_PROPERTIES["skin"].k)
     ode, c = _ode(FAT_GEOM, params, has_localized, doffed=doffed)
@@ -85,7 +97,7 @@ def test_energy_identity_with_fat_and_walking_heat_paths():
     """W1 configuration: fat node with dermis heat, exercise skin perfusion,
     friction and cooled arterial inflow all on together."""
     params = replace(
-        ThermalParameters(),
+        P(),
         perfusion_scale=0.7,
         q_basal_skin_vol=1827.0,
         skin_exercise_factor=3.9,
@@ -117,7 +129,7 @@ def test_thin_fat_layer_tends_to_no_fat():
     then coupled slightly more strongly, which moves the localized zone by
     about 0.02 °C at the default α.
     """
-    p = ThermalParameters()
+    p = P()
     base = Geometry()
     thin = Geometry(fat_thickness=1e-7)
     c0 = compute_conductances(base.with_liner(LINER), LINER, p)
@@ -130,7 +142,7 @@ def test_thin_fat_layer_tends_to_no_fat():
 
 
 def test_fat_node_lies_between_muscle_and_skin():
-    p = ThermalParameters()
+    p = P()
     c = compute_conductances(FAT_GEOM.with_liner(LINER), LINER, p)
     T_m, T_si, _, T_f = bare_limb_steady_state(FAT_GEOM, c, p)
     assert T_si < T_f < T_m
@@ -138,7 +150,7 @@ def test_fat_node_lies_between_muscle_and_skin():
 
 def test_fat_insulates_bare_limb():
     """Same outer radius, fat replacing part of the muscle: cooler skin, warmer core."""
-    p = ThermalParameters()
+    p = P()
     no_fat = Geometry(r_muscle_out=0.043, skin_thickness=0.002)
     c0 = compute_conductances(no_fat.with_liner(LINER), LINER, p)
     c1 = compute_conductances(FAT_GEOM.with_liner(LINER), LINER, p)
@@ -148,7 +160,7 @@ def test_fat_insulates_bare_limb():
 
 
 def test_fat_conductances_series_resistance():
-    p = ThermalParameters()
+    p = P()
     c = compute_conductances(FAT_GEOM.with_liner(LINER), LINER, p)
     G_mf, G_fs, G_fs_loc = fat_conductances(c, p, 1.0)
     L, k = FAT_GEOM.length, MATERIAL_PROPERTIES["fat"].k
@@ -162,7 +174,7 @@ def test_fat_conductances_series_resistance():
     assert G_fs_p == pytest.approx((1 - a) / (cp.R_fat_out + cp.R_skin_half_intact))
     assert G_fs_loc_p == pytest.approx(a / (cp.R_fat_out + cp.R_skin_half_loc))
     assert cp.fat_shunt_factor > 1.0
-    # Default (V1 behaviour): both legs are the conduction-only half ring.
+    # Half-annulus ring (V1): both legs are the conduction-only half ring.
     assert G_fs == pytest.approx((1 - a) / (R_fat_half + c.R_skin_half_intact))
     assert G_fs_loc == pytest.approx(a / (R_fat_half + c.R_skin_half_loc))
     ph = replace(p, fat_ring_model="half_annulus")
@@ -239,7 +251,7 @@ def test_perfused_annulus_network_elements_are_positive():
 def test_fat_ring_network_is_cooperative():
     """Every off-diagonal temperature coupling of the ODE Jacobian is >= 0
     with the perfused fat ring (the property the decay test relies on)."""
-    p = ThermalParameters(perfusion_scale=0.7, q_basal_skin_vol=1827.0, fat_ring_model="perfused")
+    p = P(perfusion_scale=0.7, q_basal_skin_vol=1827.0, fat_ring_model="perfused")
     ode, _ = _ode(FAT_GEOM, p, True, activity=0.0)
     n = ode.n_temp
     y = np.concatenate([np.full(n, 31.0), [0.0, 0.0, 0.0, 0.0]])
@@ -254,7 +266,7 @@ def test_fat_ring_network_is_cooperative():
 
 
 def test_passive_fat_network_decays_monotonically_to_ambient():
-    passive = ThermalParameters(
+    passive = P(
         t_ambient=20.0, q_basal_muscle_vol=0.0, q_walk_muscle_vol=0.0, q_basal_skin_vol=0.0,
         q_basal_fat_vol=0.0, perfusion_scale=0.0, max_sweat_flux_w_m2=0.0,
         skin_dry_vapour_conductance=0.0, hotspot_heat_w=0.0,
@@ -272,7 +284,7 @@ def test_passive_fat_network_decays_monotonically_to_ambient():
 
 
 def test_fat_long_integration_reaches_algebraic_steady_state():
-    p = ThermalParameters(
+    p = P(
         t_ambient=20.0,
         perfusion_scale=0.7,
         q_basal_skin_vol=1827.0,
@@ -295,7 +307,7 @@ def test_fat_long_integration_reaches_algebraic_steady_state():
 def test_simulation_with_fat(start):
     act = ActivityProfile(times_min=np.array([0.0, 10.0, 20.0]), activities=np.array([0, 1, 0.0]))
     r = simulate_subject(
-        "F", "healthy", FAT_GEOM, LINER, ThermalParameters(), activity=act,
+        "F", "healthy", FAT_GEOM, LINER, P(), activity=act,
         t_span=(0.0, 30 * 60.0), t_eval=np.arange(0.0, 30 * 60.0 + 1, 60.0),
         initial_state=start, initial_temp=32.0 if start == "uniform" else None,
     )  # fmt: skip
@@ -307,7 +319,7 @@ def test_simulation_with_fat(start):
 
 def test_default_simulation_has_no_fat_output():
     r = simulate_subject(
-        "D", "healthy", Geometry(), LINER, ThermalParameters(), t_span=(0.0, 600.0),
+        "D", "healthy", Geometry(), LINER, P(), t_span=(0.0, 600.0),
         t_eval=np.array([0.0, 600.0]),
     )  # fmt: skip
     assert r.T_fat is None
@@ -315,7 +327,7 @@ def test_default_simulation_has_no_fat_output():
 
 def test_modules_without_fat_refuse_it():
     # The finite-volume reference supports fat since V1 (tests/test_reference_fd.py).
-    m = reference_fd.build_model(FAT_GEOM.with_liner(LINER), LINER, ThermalParameters())
+    m = reference_fd.build_model(FAT_GEOM.with_liner(LINER), LINER, P())
     assert (m.layer == reference_fd.FAT).any()
     with pytest.raises(NotImplementedError):
         analysis.dimensionless_groups(geometry=FAT_GEOM)
