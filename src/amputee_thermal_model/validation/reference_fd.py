@@ -28,6 +28,15 @@ in tests/test_reference_fd.py.
 
 Scope: the 4-node configuration (no localized zone), worn prosthesis (no
 doffing), cylinder geometry (``distal_taper_ratio = 1``).
+
+Subcutaneous fat (roadmap 2.1, V1): when ``Geometry.fat_thickness`` > 0 a fat
+layer of ``FDGrid.fat`` cells lies between muscle and skin, with the same
+physics as the lumped fat node (IT'IS fat properties, basal heat
+``q_basal_fat_vol``, resting perfusion ``perfusion_fat`` at the arterial
+temperature, no hyperaemia). With no fat the layer has no cells and the model
+is the previous one. The A1 arterial inflow (time-dependent resting arterial
+temperature) and the H2.2b exercise skin perfusion act as in the lumped model;
+both are off at the defaults. Liner-socket friction (H2.4) is not represented.
 """
 
 from __future__ import annotations
@@ -58,9 +67,11 @@ from ..core.solver import (
     microclimate_moisture,
     moisture_film_derivative,
     muscle_flow_multiplier,
+    skin_exercise_multiplier,
 )
 
-LAYERS = ("muscle", "skin", "liner", "socket")
+LAYERS = ("muscle", "fat", "skin", "liner", "socket")
+MUSCLE, FAT, SKIN, LINER, SOCKET = range(len(LAYERS))
 
 
 @dataclass(frozen=True)
@@ -68,19 +79,23 @@ class FDGrid:
     """Cells per layer; ``scale`` multiplies all of them (convergence studies)."""
 
     muscle: int = 16
+    fat: int = 12  # used only when Geometry.fat_thickness > 0
     skin: int = 8
     liner: int = 10
     socket: int = 6
     scale: int = 1
 
-    def cells(self) -> dict[str, int]:
-        return {n: getattr(self, n) * self.scale for n in LAYERS}
+    def cells(self, has_fat: bool = False) -> dict[str, int]:
+        c = {n: getattr(self, n) * self.scale for n in LAYERS}
+        if not has_fat:
+            c["fat"] = 0
+        return c
 
 
 @dataclass
 class FDModel:
     r_faces: np.ndarray  # (N+1,) cell faces, r_faces[0] = 0
-    layer: np.ndarray  # (N,) layer index 0..3
+    layer: np.ndarray  # (N,) layer index into LAYERS
     k: np.ndarray
     C: np.ndarray  # J/K per cell
     V: np.ndarray  # m^3 per cell
@@ -107,20 +122,22 @@ def build_model(
 ) -> FDModel:
     if getattr(geometry, "distal_taper_ratio", 1.0) != 1.0:
         raise ValueError("the finite-volume reference is a cylinder: distal_taper_ratio must be 1")
-    if getattr(geometry, "fat_thickness", 0.0) > 0.0:
-        raise NotImplementedError("the finite-volume reference has no fat layer")
+    if getattr(params, "interface_friction_w_m2", 0.0) > 0.0:
+        raise NotImplementedError("the finite-volume reference has no friction source")
     g = geometry.with_liner(liner)
     L = g.length
-    bounds = [0.0, g.r_muscle_out, g.r_skin_out, g.r_liner_out, g.r_socket_out]
+    has_fat = g.fat_thickness > 0.0
+    bounds = [0.0, g.r_muscle_out, g.r_fat_out, g.r_skin_out, g.r_liner_out, g.r_socket_out]
     props = {
         "muscle": (MATERIAL_PROPERTIES["muscle"].k, MATERIAL_PROPERTIES["muscle"].rho * MATERIAL_PROPERTIES["muscle"].cp),
+        "fat": (MATERIAL_PROPERTIES["fat"].k, MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp),
         "skin": (MATERIAL_PROPERTIES["skin"].k, MATERIAL_PROPERTIES["skin"].rho * MATERIAL_PROPERTIES["skin"].cp),
         "liner": (liner.k, liner.rho * liner.cp),
         "socket": (MATERIAL_PROPERTIES["socket"].k, MATERIAL_PROPERTIES["socket"].rho * MATERIAL_PROPERTIES["socket"].cp),
     }  # fmt: skip
     faces, layer, k, rc = [0.0], [], [], []
     for li, name in enumerate(LAYERS):
-        n = grid.cells()[name]
+        n = grid.cells(has_fat)[name]
         f = np.linspace(bounds[li], bounds[li + 1], n + 1)[1:]
         faces.extend(f.tolist())
         layer.extend([li] * n)
@@ -142,14 +159,14 @@ def build_model(
         return np.log(r[i + 1] / centre[i]) / (2 * np.pi * k[i] * L)
 
     gap = params.interface_gap_resistance
-    i_liner_last = int(np.where(layer == 2)[0][-1])
+    i_liner_last = int(np.where(layer == LINER)[0][-1])
     G = []
     for i in range(len(C) - 1):
         R = R_out_(i) + R_in(i + 1)
         if i == i_liner_last and gap > 0:
             R += gap / (2 * np.pi * r[i + 1] * L)
         G.append(1.0 / R)
-    i_skin_out = int(np.where(layer == 1)[0][-1])
+    i_skin_out = int(np.where(layer == SKIN)[0][-1])
     return FDModel(
         r_faces=r,
         layer=layer,
@@ -167,19 +184,23 @@ def build_model(
     )
 
 
-def _sources(m: FDModel, T, activity, a_perf, core_offset):
+def _sources(m: FDModel, T, activity, a_perf, core_offset, t=None):
     """Metabolic + perfusion heat per cell (W)."""
     p = m.params
     F = muscle_flow_multiplier(a_perf, p)
-    T_art = arterial_temperature(F, p, core_offset)
+    F_s = skin_exercise_multiplier(a_perf, p)
+    T_art = arterial_temperature(F, p, core_offset, t)
     rho_cb = MATERIAL_PROPERTIES["blood"].rho * MATERIAL_PROPERTIES["blood"].cp
     q = np.zeros_like(T)
-    mus = m.layer == 0
-    skn = m.layer == 1
+    mus = m.layer == MUSCLE
+    fat = m.layer == FAT
+    skn = m.layer == SKIN
     q[mus] = (p.q_basal_muscle_vol + activity * p.q_walk_muscle_vol) * m.V[mus]
     q[mus] += p.perfusion_muscle * p.perfusion_scale * F * rho_cb * m.V[mus] * (T_art - T[mus])
+    q[fat] = p.q_basal_fat_vol * m.V[fat]
+    q[fat] += p.perfusion_fat * p.perfusion_scale * rho_cb * m.V[fat] * (T_art - T[fat])
     q[skn] = p.q_basal_skin_vol * m.V[skn]
-    q[skn] += p.perfusion_skin * p.perfusion_scale * rho_cb * m.V[skn] * (T_art - T[skn])
+    q[skn] += p.perfusion_skin * p.perfusion_scale * F_s * rho_cb * m.V[skn] * (T_art - T[skn])
     return q
 
 
@@ -189,7 +210,7 @@ def _rhs(m: FDModel, t, y, activity, bare=False):
     N = m.n
     T = y[:N]
     M_film, a_perf, core_offset = y[N], y[N + 1], y[N + 2]
-    dQ = _sources(m, T, activity, a_perf, core_offset)
+    dQ = _sources(m, T, activity, a_perf, core_offset, t)
     flux = m.G * (T[1:] - T[:-1])  # into cell i from i+1
     dQ[:-1] += flux
     dQ[1:] -= flux
@@ -243,25 +264,33 @@ def _jac_sparsity(N: int):
     return S.tocsr()
 
 
-def initial_state(m: FDModel, a0: float, kind: str) -> np.ndarray:
+def initial_state(m: FDModel, a0: float, kind: str, t0: float = 0.0) -> np.ndarray:
+    """Steady or bare-limb (donning) start, as in ``core.solver.simulate_subject``.
+
+    G3 convention: when ``params.pre_ambient_c`` is set, the initial state is
+    computed in the pre-session room (``t_ambient = pre_ambient_c``); a donned
+    liner and socket then start at that room temperature.
+    """
+    if m.params.pre_ambient_c is not None:
+        m = replace(m, params=replace(m.params, t_ambient=float(m.params.pre_ambient_c)))
     N = m.n
     p = m.params
     core0 = core_temperature_offset_steady(a0, p)
     if kind == "steady_state":
 
         def f(T):
-            return _rhs(m, 0.0, np.concatenate([T, [0.0, a0, core0]]), a0)[:N] * m.C
+            return _rhs(m, t0, np.concatenate([T, [0.0, a0, core0]]), a0)[:N] * m.C
 
         sol = root(f, np.full(N, 32.5), tol=1e-10)
         T0 = sol.x
     elif kind == "donning":
-        tissue = m.layer <= 1
+        tissue = m.layer <= SKIN
         nt = int(tissue.sum())
 
         def f(Tt):
             T = np.full(N, p.t_ambient)
             T[:nt] = Tt
-            return (_rhs(m, 0.0, np.concatenate([T, [0.0, a0, core0]]), a0, bare=True)[:N] * m.C)[
+            return (_rhs(m, t0, np.concatenate([T, [0.0, a0, core0]]), a0, bare=True)[:N] * m.C)[
                 :nt
             ]
 
@@ -285,6 +314,7 @@ class FDResult:
     T_socket: np.ndarray
     profiles: np.ndarray  # (n_t, N) cell temperatures
     r_centres: np.ndarray
+    T_fat: np.ndarray | None = None  # layer mean; None without fat
 
 
 def simulate_fd(
@@ -302,7 +332,7 @@ def simulate_fd(
     """Integrate the reference model piecewise over activity breakpoints (BDF)."""
     m = build_model(geometry, liner, params, grid)
     a0 = activity.activity_at(float(t_span[0]))
-    y = initial_state(m, a0, initial)
+    y = initial_state(m, a0, initial, float(t_span[0]))
     t_eval = np.asarray(t_eval, float)
     bounds = _segment_boundaries(activity, params, t_span)
     S = _jac_sparsity(m.n)
@@ -338,4 +368,9 @@ def simulate_fd(
         T_socket=np.array([m.layer_mean(Y[:N, k], "socket") for k in range(len(t))]),
         profiles=Y[:N].T,
         r_centres=np.sqrt(m.r_faces[:-1] * m.r_faces[1:]),
+        T_fat=(
+            np.array([m.layer_mean(Y[:N, k], "fat") for k in range(len(t))])
+            if (m.layer == FAT).any()
+            else None
+        ),
     )

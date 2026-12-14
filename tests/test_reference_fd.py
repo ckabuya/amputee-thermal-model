@@ -166,3 +166,105 @@ class TestLumpingError:
         e = np.abs(_lumped(p).T_interface_intact - F.T_interface)
         assert e[0] > 0.3
         assert e[10] < 0.1  # after 10 min
+
+
+# V1: G4c sourced geometry (Sherk composition, 2.5 mm skin), as a cylinder.
+FAT_GEOM = Geometry(
+    distal_taper_ratio=1.0, r_muscle_out=0.0290, fat_thickness=0.0135, skin_thickness=0.0025
+)
+
+
+class TestFatLayer:
+    """V1: the reference gains a fat layer between muscle and skin."""
+
+    def test_no_fat_means_no_fat_cells(self):
+        m = build_model(GEOM, SILICONE, ThermalParameters())
+        assert not (m.layer == 1).any()  # LAYERS.index("fat")
+        act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
+        r = simulate_fd(GEOM, SILICONE, ThermalParameters(), act, (0, 300), np.array([0.0, 300.0]))
+        assert r.T_fat is None
+
+    def test_fat_cells_and_faces(self):
+        m = build_model(FAT_GEOM, SILICONE, ThermalParameters(), FDGrid())
+        fat = m.layer == 1
+        assert fat.sum() == FDGrid().fat
+        g = FAT_GEOM.with_liner(SILICONE)
+        r_in = m.r_faces[:-1][fat].min()
+        r_out = m.r_faces[1:][fat].max()
+        assert r_in == pytest.approx(g.r_muscle_out) and r_out == pytest.approx(g.r_fat_out)
+        rc = MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp
+        assert m.C[fat].sum() == pytest.approx(
+            rc * np.pi * g.length * (g.r_fat_out**2 - g.r_muscle_out**2)
+        )
+
+    def test_friction_is_not_represented(self):
+        with pytest.raises(NotImplementedError, match="friction"):
+            build_model(GEOM, SILICONE, ThermalParameters(interface_friction_w_m2=10.0))
+
+    def test_steady_state_conserves_energy_with_fat(self):
+        p = ThermalParameters(t_ambient=10.0, perfusion_scale=0.7)
+        m = build_model(FAT_GEOM, SILICONE, p, FDGrid(scale=2))
+        y = initial_state(m, 0.0, "steady_state")
+        assert np.max(np.abs(_rhs(m, 0.0, y, 0.0)[: m.n])) < 1e-9
+
+    def test_grid_convergence_with_fat_is_second_order(self):
+        p = ThermalParameters(t_ambient=23.0, perfusion_scale=0.7)
+        walk = [
+            _walk(
+                simulate_fd(FAT_GEOM, SILICONE, p, KLUTE, (0, 9000), T_EVAL, "donning",
+                            FDGrid(scale=s)).T_interface
+            )
+            for s in (1, 2, 4)
+        ]  # fmt: skip
+        d1, d2 = abs(walk[1] - walk[0]), abs(walk[2] - walk[1])
+        assert d2 < 0.01
+        assert d1 / d2 > 2.5
+
+    def test_conduction_steady_state_with_fat_matches_lumped(self):
+        """Pure conduction: the lumped network (half-layer resistances through
+        the fat ring) is exact at the muscle mean and the interface."""
+        p = ThermalParameters(t_ambient=15.0, q_basal_fat_vol=0.0, **CONDUCTION)
+        act = ActivityProfile(times_min=np.array([0, 5.0]), activities=np.array([0, 0.0]))
+        te = np.array([0.0, 300.0])
+        F = simulate_fd(FAT_GEOM, SILICONE, p, act, (0, 300), te, "steady_state", FDGrid(scale=4))
+        L = simulate_subject(
+            "L", "h", FAT_GEOM, SILICONE, p, activity=act, t_span=(0, 300), t_eval=te,
+            has_localized=False, initial_state="steady_state",
+        )  # fmt: skip
+        assert F.T_muscle[0] == pytest.approx(L.T_muscle[0], abs=2e-3)
+        assert F.T_interface[0] == pytest.approx(L.T_interface_intact[0], abs=2e-3)
+        # The lumped fat node is the value at the log-mean radius; the reference
+        # reports the capacity-weighted layer mean of a log-linear profile.
+        assert F.T_fat[0] == pytest.approx(L.T_fat[0], abs=0.05)
+
+    def test_arterial_cold_option_acts_in_the_reference(self):
+        """A1: the time-dependent resting arterial temperature reaches the
+        reference as in the lumped model; off by default."""
+        base = ThermalParameters(t_ambient=10.0, pre_ambient_c=23.0)
+        on = replace(base, arterial_cold_coeff=0.15, arterial_cold_tau_s=1800.0)
+        act = ActivityProfile(times_min=np.array([0, 60.0]), activities=np.array([0, 0.0]))
+        te = np.array([0.0, 3600.0])
+        r0 = simulate_fd(GEOM, SILICONE, base, act, (0, 3600), te, "steady_state")
+        r1 = simulate_fd(GEOM, SILICONE, on, act, (0, 3600), te, "steady_state")
+        assert r1.T_interface[0] == pytest.approx(r0.T_interface[0], abs=1e-9)  # t = 0
+        assert r1.T_interface[-1] < r0.T_interface[-1] - 0.1
+
+
+def test_warm_start_uses_the_pre_session_room():
+    """G3 convention, as in the lumped model: with ``pre_ambient_c`` set, the
+    initial state is computed in the pre-session room. Without it the reference
+    would start a cold-room session from a cold-room steady state."""
+    p = ThermalParameters(t_ambient=10.0, pre_ambient_c=23.0)
+    act = ActivityProfile(times_min=np.array([0, 60.0]), activities=np.array([0, 0.0]))
+    te = np.array([0.0, 3600.0])
+    warm = simulate_fd(GEOM, SILICONE, p, act, (0, 3600), te, "steady_state")
+    at23 = simulate_fd(GEOM, SILICONE, replace(p, t_ambient=23.0, pre_ambient_c=None), act,
+                       (0, 3600), te, "steady_state")  # fmt: skip
+    # Cell temperatures at t = 0 are the 23 °C steady state (the interface value
+    # differs by ~1e-4 K, because its latent term uses the session room).
+    np.testing.assert_allclose(warm.profiles[0], at23.profiles[0], atol=1e-8)
+    L = simulate_subject(
+        "L", "h", GEOM, SILICONE, p, activity=act, t_span=(0, 3600), t_eval=te,
+        has_localized=False, initial_state="steady_state",
+    )  # fmt: skip
+    assert warm.T_interface[-1] == pytest.approx(L.T_interface_intact[-1], abs=0.05)
