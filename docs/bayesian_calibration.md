@@ -64,3 +64,32 @@ The Klute walking rise (G1) is covered in both set-ups, in and out of sample.
   - Mathur: the SD of 2 people, floored at 0.5 °C;
   - Klute changes: derived from the reported 95 % CIs.
 - **The prior is a hard box.** Posterior mass at the perfusion_scale lower bound (10–24 %) means the bound, a physiological judgement, shapes the interval.
+
+## Refresh after O3–W1 (pre-registered 2026-12-14, before the run)
+
+The results above were computed on 2026-12-13, at commit 87a4947. Since then, two changes alter the default model:
+- the liner sensor position was corrected (277add7);
+- O3 made the socket convection coefficient 3.4 W/m²K the default.
+
+The opt-in sourced configuration has also been built: R1, A1, the fat node in G4b, dermis values in G4c, and W1.
+
+The refresh uses the same method, prior box (perfusion_scale 0.3–2.0, hyperemia_factor 1–8) and 41 × 41 grid, in four set-ups:
+
+| Set-up | What it is |
+|---|---|
+| **A. Default** | Current main defaults, equilibrium start. Replaces the table above. |
+| **B. Warm start** | Current defaults, Mathur warm start from 23 °C. Replaces the table above. |
+| **C. Sourced** | Fat node (Sherk composition, skin 2.5 mm), dermis heat 1827 W/m³, A1 central, warm start. Perfusion_scale is **not** fixed here: the posterior shows where the data put it once the anatomy is sourced. |
+| **D. Sourced + walking heat path** | C with exercise skin perfusion E 1.4 (Tew 2010) and friction 20 W/m². This is the W1 cell that keeps muscle hyperaemia at its sourced level. It is a sensitivity, not a candidate basis. |
+
+**Predictions**
+- **P1.** A and B keep LOSO coverage of 8/10, with the same two misses: G4 (bare limb) and G2 (10 °C recovery).
+- **P2.** In C, the posterior mean of perfusion_scale is below the sourced 0.7, because the bare limb is still too warm at 0.7 (z 2.08 in G4c). Its mass at the lower bound is smaller than in B.
+- **P3.** In C, the hyperaemia posterior has more than 20 % of its mass at the upper bound (8).
+- **P4.** In C, LOSO coverage is at least 8/10, the Ghoseiri bare limb is covered out of sample (it was missed before), and G2 is still missed.
+- **P5.** In D, LOSO coverage is at least 9/10.
+
+**Decision rule.** This is a refresh, not an adoption test:
+- A and B replace the 2026-12-13 tables.
+- C and D are reported beside them as evidence for the choice of model basis (sourced configuration or calibrated defaults), which the owner and the mentor make.
+- No default changes.
