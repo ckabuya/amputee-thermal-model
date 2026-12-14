@@ -9,7 +9,7 @@ description = "Physics-based thermal model of transtibial residual limbs in pros
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Chrispin Kabuya", email = "chrispin.kabuya@gmail.com"},
+    {name = "Chrispin Kabuya", email = "ckabuya@uj.ac.za"},
     {name = "Batsirai Magunje", email = "bmagunje@waltersisulu.ac.za"},
 ]
 classifiers = [
