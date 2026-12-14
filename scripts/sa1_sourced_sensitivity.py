@@ -120,6 +120,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=256, help="Sobol base sample (power of 2)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--json", default="docs/changes/metrics/sa1_sourced_sensitivity.json")
+    ap.add_argument("--save-samples", help="also write all factor settings and outputs (.npz)")
     args = ap.parse_args()
     if args.check:
         check(args.ref)
@@ -138,6 +139,11 @@ def main() -> None:
     Y = np.concatenate([mor["Y"], sob["Y"]])
     U = np.concatenate([mor["X"], sob["U"]])
     rch = sens.reach(Y, U, FACTORS)
+    if args.save_samples:
+        X = np.column_stack([f.scale(U[:, c]) for c, f in enumerate(FACTORS)])
+        np.savez_compressed(
+            args.save_samples, X=X, Y=Y, factors=np.array(names), outputs=np.array(sens.OUTPUTS)
+        )
 
     report = {
         "base": {**SOURCED_FIXED, "mathur_pre_ambient_c": MATHUR_PRE_C,
@@ -160,8 +166,7 @@ def main() -> None:
             "measured_within_reach": bool(r["min"] <= value <= r["max"]),
             "argmax": r["argmax"],
             "argmin": {
-                f.name: float(f.scale(U[int(np.argmin(Y[:, j])), c]))
-                for c, f in enumerate(FACTORS)
+                f.name: float(f.scale(U[int(np.argmin(Y[:, j])), c])) for c, f in enumerate(FACTORS)
             },
             "sobol_output_sd": float(np.std(sob["Y"][:, j])),
             "morris": {

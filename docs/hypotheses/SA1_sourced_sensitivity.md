@@ -78,3 +78,95 @@ Only these were run before this document was written, and no sampling was done.
 - `scripts/sa1_sourced_sensitivity.py`
 - `tests/test_sa1_sourced_sensitivity.py`
 - `docs/changes/metrics/sa1_sourced_sensitivity.json` (written by the run)
+
+## Result (2026-12-14)
+
+`--check` reproduced G4c central to within 2e-12 °C before each run (SR5). No model evaluation failed. The registered run used N = 256: 6176 runs, Morris 156 s, Sobol 1106 s. Its output is `docs/changes/metrics/sa1_sourced_sensitivity.json`.
+
+### SR2: precision, and the N = 512 run
+
+At N = 256, two outputs had a 95 % interval wider than 0.2 for their largest S_T:
+- Klute rest level, 0.201 (`perfusion_scale`);
+- Peery donning rise, 0.228 (`h_base`).
+
+As the rule requires, the Sobol part was run once more with N = 512, same seed: 11 552 runs, output `sa1_sourced_sensitivity_n512.json`. At N = 512 every output is resolved (widest interval 0.152). The leading factor is the same for all 10 outputs, and no S_T changes by more than 0.031. The figures below are from N = 512.
+
+**Change made after the registered run.** A `--save-samples` option was added to the script. It writes every factor setting and output, so that questions the summary JSON cannot answer can be checked on the samples. Such a question is the "only" in Q2. The analysis code did not change. A re-run of N = 256 with the option reproduced the registered JSON exactly (largest difference 0). The sample files are not committed: about 1 MB each, and they can be regenerated.
+
+### Reach (SR1): every measurement is within reach
+
+| Observable | Measured | Central | Reach (min, max) |
+|---|---|---|---|
+| Klute rest level | 31.00 | 31.25 | 28.25, 34.30 |
+| Klute walking rise (G1) | +3.10 | +1.01 | −0.42, +4.52 |
+| Klute recovery | −0.90 | −0.27 | −4.31, +0.87 |
+| Peery donning rise | +0.80 | +0.44 | −0.17, +1.84 |
+| Peery walking rise | +0.90 | +0.99 | +0.39, +3.90 |
+| Ghoseiri bare limb (G4) | 27.70 | 29.81 | 27.02, 33.34 |
+| Mathur 10 °C walk | +0.25 | −0.82 | −2.04, +2.76 |
+| Mathur 10 °C recovery (G2) | −1.69 | −0.89 | −3.31, −0.58 |
+| Mathur 25 °C walk | +1.43 | +0.42 | −0.04, +3.06 |
+| Mathur 25 °C recovery | +0.48 | +0.28 | −1.68, +0.57 |
+
+Where the gaps are reached (N = 512 samples):
+
+- **G4, bare limb.** 182 of 11 552 runs reach 27.7 °C. Every one has `perfusion_scale` between 0.30 and 0.48, below every source (sourced range 0.67–3.4). Within the sourced perfusion range, the bare limb is not reproduced.
+- **G1, Klute walking rise.** 306 runs reach 3.1 °C, and 210 of them have perfusion within the sourced range.
+  - In those 210 runs (10th–90th percentile):
+    - exercise skin perfusion E is 2.0–3.9 and friction is 23–53 W/m², both in the upper part of their sourced ranges;
+    - the resting arterial temperature is 34.0–34.9 °C, the cool end of its assumed range;
+    - the arterial-flow exponent is 0.7–2.0.
+  - **No run reaches G1 without the walking heat path.** With E ≤ 1.5 and friction ≤ 10 W/m², the largest rise is 2.79 °C.
+  - This is consistent with W1 (D2), which held arterial temperature and the flow exponent at their central values. SA1 shows that the rise needs the walking heat path near the top of its sourced range together with the cool end of two *assumed* arterial ranges.
+- **G2, Mathur 10 °C recovery.** 4303 runs reach −1.69 °C, 4126 of them with sourced perfusion. The minimum is −3.31 °C. Most of these runs use the walking heat path, but 22 reach it without (E ≤ 1.5 and friction ≤ 10 W/m²; minimum −2.09 °C there).
+- **Jointly.** No run reaches G1, G2 and G4 together. G1 and G4 are reached together in 21 runs, G2 and G4 in 6. The gaps pull the factors in different directions, so the misfit is not one missing parameter setting.
+
+### Ranking (SR2, N = 512)
+
+Total-order S_T, three largest per output:
+
+| Observable | Factors |
+|---|---|
+| Klute rest level | perfusion 0.68, arterial temperature 0.24, socket h 0.05 |
+| Klute walking rise | friction 0.25, arterial temperature 0.21, flow exponent 0.17 (E 0.13) |
+| Klute recovery | perfusion 0.25, friction 0.22, arterial temperature 0.18 |
+| Peery donning rise | exposed-skin h 0.76, perfusion 0.17, liner k 0.04 |
+| Peery walking rise | E 0.29, perfusion 0.26, friction 0.19 |
+| Ghoseiri bare limb | perfusion 0.57, exposed-skin h 0.28, arterial temperature 0.15 (fat area 0.004) |
+| Mathur 10 °C walk | perfusion 0.26, E 0.19, flow exponent 0.16 |
+| Mathur 10 °C recovery | perfusion 0.32, E 0.29, friction 0.13 |
+| Mathur 25 °C walk | friction 0.28, arterial temperature 0.22, E 0.19 |
+| Mathur 25 °C recovery | perfusion 0.50, friction 0.22, E 0.21 |
+
+Muscle hyperaemia is not a leading factor for any output (largest S_T 0.13). On the default basis (P2.3) it was the leading factor for five of them.
+
+### Fixable factors (SR3)
+
+The upper end of S_T's 95 % interval is below 0.05 for every output, at both N = 256 and N = 512, for these seven factors:
+- `hyperemia_tau_s`;
+- `q_basal_muscle_vol` and `q_walk_muscle_vol`;
+- `core_rise_walk_c` and `core_tau_s`;
+- `interface_gap_resistance`;
+- `arterial_cold_tau_s`.
+
+`liner_k_scale` is borderline (0.0503) and is not listed. Nothing is removed from the code.
+
+### Predictions
+
+- **Q1 partly confirmed.** The bare limb is in reach. But fat area is not among the three largest factors (S_T 0.004, fourth). The top three are perfusion, exposed-skin h and arterial temperature.
+- **Q2 partly confirmed.** The walking rise is in reach. But not "only" below sourced perfusion: 210 of 306 runs that reach it have perfusion ≥ 0.67. What it needs is the walking heat path, as above.
+- **Q3 not confirmed.** G2 is in reach on the sourced basis (minimum −3.31 °C). On the default basis it was out of reach (−1.24 °C).
+- **Q4 confirmed.** The 25 °C walking change reaches 3.06 °C.
+- **Q5 not confirmed.** Perfusion leads 6 of 10 outputs and hyperaemia none (prediction: at least 7 of 10).
+- **Q6 confirmed.** The four named factors have S_T upper ends of 0.007, 0.010, 0.011 and 0.037.
+- **Q7 confirmed.** For the Klute walking rise, E has S_T 0.13 and friction 0.25.
+
+## What it means
+
+- **On the sourced basis, the walking responses are controlled at the skin and the interface, not in the muscle.**
+  - The fat layer screens the muscle. Muscle hyperaemia and walking metabolism matter little: walking metabolism is even fixable.
+  - The walking and recovery changes are instead set by liner–socket friction, exercise skin perfusion and the arterial inflow temperature.
+  - These are the quantities a measurement would need to pin down: interface heat flux or shear during gait, calf skin blood flow during walking, and arterial inflow temperature.
+- **The bare limb (G4) can be reproduced only with resting perfusion below every source.** Either residual-limb perfusion really is that low, or the 1-D model misses regional and distal cooling. Rink et al. (2017) found no significant difference in skin perfusion between residual and intact limbs (laser Doppler, small samples, skin microcirculation only; see [R1](R1_sourced_resting_perfusion.md)). That favours the second explanation, but does not settle it. This is the same conclusion as RS1 and B1, now with the whole factor box behind it.
+- **G2 is no longer out of reach.** On the default basis the 10 °C post-walk cooling could not be reproduced anywhere in the box. On the sourced basis it can, mostly through the walking heat path. It therefore moves from "structurally out of reach" to "reachable, but not at the central setting and not together with G1 and G4".
+- **No setting fits all the gaps at once.** This supports reporting the fit as posterior predictive intervals (Bayes, roadmap 2.5) rather than searching for a best corner, and it points to the measurement requests above.
