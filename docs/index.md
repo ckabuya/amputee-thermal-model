@@ -16,6 +16,7 @@ This package implements a physics-based lumped-parameter thermal model of transt
 8. [Physics vs. ML Generation](physics_vs_ml_generation.md)
 9. [Roadmap, December 2026 – December 2027](roadmap.md)
 10. [Validation Protocol](validation_protocol.md)
+11. [Background and Glossary](background.md): kinds of thermal model, and terms from physics, anatomy, physiology, prosthetics, statistics and sensors
 
 ## Quick Links
 - [Installation](#installation)
@@ -81,9 +82,9 @@ Compare silicone, polyurethane, TPE, and foam/fabric liners across cold, tempera
 
 Test how liner thickness, socket fit/air gaps, or moisture permeability affect heat retention during walking and rest.
 
-### Pre-Ulcer Hotspot & Skin-Integrity Risk Screening
+### Prototyping Skin-Integrity Monitoring (synthetic data)
 
-Prototype early-warning anomaly or classification logic that flags localized warmth or abnormal skin-to-liner gradients before breakdown occurs—especially useful when real clinical data on vulnerable limbs is scarce or costly to collect.
+The model simulates the temperature signature of a localised inflamed or ulcerated zone under the liner. It can be used to prototype early-warning anomaly or classification logic that flags localised warmth or abnormal skin-to-liner gradients, while real clinical data on vulnerable limbs are scarce or costly to collect. The model does not predict who will develop a skin problem, and any logic developed this way must be validated on clinical data before use.
 
 Benchmark sensor placement (e.g., liner vs. skin vs. multi-site arrays) to see which signals remain informative out-of-subject.
 
