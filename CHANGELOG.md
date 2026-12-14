@@ -7,6 +7,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Added
+- Sourced preset (`core/presets.py`; `sourced()`, `sourced_geometry()`, `sourced_parameters()`, exported from `amputee_thermal_model.core`). It is opt-in and changes no defaults, so the archived v0.2.0 and v0.3.0 numbers still reproduce (owner decision, 2026-12-14).
+  - **What it sets.** The headline basis of G4c central, re-run after S1:
+    - Sherk 2010 composition at a 45 mm outer radius (muscle 28.99 mm, fat 13.51 mm);
+    - 2.5 mm skin with 1827 W/m³;
+    - perfusion 0.7;
+    - A1 at k 0.15, τ 1800 s;
+    - hyperaemia 8, the calibrated refit.
+  - **Provenance.** Every value carries its source (`SOURCED_PROVENANCE`). Session settings (room, pre-session room, liner and socket) stay outside the preset.
+  - **Tests.** `tests/test_presets.py`. The preset reproduces the re-run G4c central observables to within 1e-6 °C, and the defaults are pinned.
+  - **Docs.** `api_reference.md` (Presets) and `model_formulation.md` §13.6 (the PDF is regenerated).
+
 ### Changed
 - Roadmap status updated to 14 December 2026.
   - **"Where we stand".** The sourced configuration is now the model basis. Anatomical layers are done within the 1-D scope, the thermoregulation options are tested, and the acceptance criteria are done (validation protocol v1.0). Calibration coverage is given on both bases, and a row for the open gaps is added.

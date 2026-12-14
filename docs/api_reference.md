@@ -299,6 +299,26 @@ MATERIAL_PROPERTIES = {
 #### `DEFAULT_ACTIVITY`
 Standard rest-walk-rest protocol (0-10 rest, 10-20 walk, 20-35 rest).
 
+### Presets (`amputee_thermal_model.core.presets`)
+
+The code defaults (`Geometry()`, `ThermalParameters()`) are the calibrated v0.3.0 basis and are unchanged. The **sourced** preset is the headline model basis: every value the calibration had freed is taken from a source, and only the hyperaemia factor is fitted. See [model_formulation.md](model_formulation.md) §13.6.
+
+```python
+from amputee_thermal_model.core import sourced, sourced_geometry, sourced_parameters
+
+geometry, params = sourced()                       # headline basis
+params = sourced_parameters(t_ambient=10.0)        # overrides win
+geometry = sourced_geometry(fat_area_mm2=3260.3)   # Sherk 2010 mean + 1 SD
+```
+
+| Function | Returns |
+|---|---|
+| `sourced_geometry(fat_area_mm2=1862.9, outer_radius_mm=45, skin_thickness_mm=2.5, **overrides)` | `Geometry` with Sherk's muscle-to-fat share inside the skin. The outer radius is fixed, so more fat means a smaller muscle core. |
+| `sourced_parameters(**overrides)` | `ThermalParameters` with `perfusion_scale` 0.7, `q_basal_skin_vol` 1827, `arterial_cold_coeff` 0.15, `arterial_cold_tau_s` 1800, `hyperemia_factor` 8 (calibrated) |
+| `sourced(**overrides)` | `(sourced_geometry(), sourced_parameters(**overrides))` |
+
+`SOURCED_PROVENANCE` gives the source of each value. The session settings are not part of the preset: `t_ambient`, `rh`, `pre_ambient_c` (23 °C for the Mathur sessions in the sourced results), and the liner and socket in use.
+
 ---
 
 ## Subjects Module (`amputee_thermal_model.subjects`)
