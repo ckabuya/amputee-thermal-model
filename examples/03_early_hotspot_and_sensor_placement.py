@@ -26,8 +26,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 import numpy as np
+from matplotlib.patches import Patch
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import auc, confusion_matrix, precision_recall_curve, roc_curve
 from sklearn.model_selection import GroupKFold
