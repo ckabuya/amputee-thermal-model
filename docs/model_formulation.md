@@ -967,6 +967,8 @@ It fits the measured studies well only with resting perfusion at the lower bound
 - the sourced configuration predicts 7 of 10;
 - adding the walking heat terms $E$ = 1.4 and $q''_{\text{fr}}$ = 20 W m⁻² gives 9 of 10. Those values were chosen after seeing the data, so this is not a blind result.
 
+In code, the sourced configuration is the opt-in preset `amputee_thermal_model.core.presets.sourced()`. It sets the geometry and parameters above, with $H$ = 8 (the refit, at its upper bound). The defaults are unchanged, so earlier releases reproduce. The pre-session room is a session setting and is passed separately.
+
 Left free, the sourced perfusion posterior is 0.87 [0.39, 1.66] and contains the sourced 0.7. The remaining gaps are in [limitations.md](limitations.md) §6. The largest is the bare limb, which the model predicts 2.1 °C too warm.
 
 ---

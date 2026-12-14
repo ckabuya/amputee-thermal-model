@@ -15,6 +15,7 @@ from .parameters import (
     LinerSpec,
     ThermalParameters,
 )
+from .presets import sourced, sourced_geometry, sourced_parameters
 from .solver import (
     SimulationResult,
     ThermalConductances,
@@ -33,6 +34,10 @@ __all__ = [
     "MATERIAL_PROPERTIES",
     "ActivityProfile",
     "DEFAULT_ACTIVITY",
+    # Presets (opt-in; defaults unchanged)
+    "sourced",
+    "sourced_geometry",
+    "sourced_parameters",
     # Solver
     "SimulationResult",
     "ThermalState",
