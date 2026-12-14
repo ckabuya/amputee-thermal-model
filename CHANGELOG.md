@@ -8,6 +8,11 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- Roadmap status updated to 14 December 2026.
+  - **"Where we stand".** The sourced configuration is now the model basis. Anatomical layers are done within the 1-D scope, the thermoregulation options are tested, and the acceptance criteria are done (validation protocol v1.0). Calibration coverage is given on both bases, and a row for the open gaps is added.
+  - **Phase 2.** Items 2.1–2.5 are complete, ahead of plan; the physics paper (2.6) is next.
+  - **New item 3.6, web interface for dataset generation** (before the JOSS submission). It is a browser front end on the existing Flask API: forms, a choice of physics basis, a preview, ready-made datasets, and downloads with metadata (model version, preset, seed, parameters, DOI, synthetic-data statement). A matching hosting risk is added.
+- Gap register (`limitations.md` §6): G1, G4 and G5 lead with sourced-basis values, with the default-basis values alongside (G1 +1.01 °C, z −2.30; G4 29.81 °C, z 2.54; G5 χ²/dof 2.55; leave-one-study-out 7 of 10).
 - Formulation document brought up to date with everything since v0.3.0 (`docs/model_formulation.md`, PDF regenerated; documentation only, no code change).
   - **New material.** The optional fat layer and its perfused T-network ring, with one or two nodes (section 4.6, eqs. 4.12–4.17, with the verification table). Also: A1 arterial cooling (5.6); exercise skin blood flow (5.7); the local vasomotor response, tested and rejected (5.8); liner–socket friction (5.9); the socket and exposed-skin coefficients; the radiant offset (7.1); the pre-session room; the default and sourced configurations (section 13.6).
   - **Scope (section 1.4).** Bone is bounded (B1). The central-sweating and vasomotor options are recorded as ruled out or rejected, and the distal end is out of scope for the 1-D model.

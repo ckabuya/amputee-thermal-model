@@ -1,6 +1,6 @@
 # Roadmap: v0.2.0 → v1.0 (December 2026 – December 2027)
 
-*Revised 12 December 2026: physics first.*
+*Revised 12 December 2026: physics first. Status updated 14 December 2026.*
 
 ## Goal
 
@@ -13,7 +13,9 @@ The emphasis shifts:
 
 Sensor and ML work continues, but only on top of a physics model whose error is known.
 
-## Where we stand (v0.2.0)
+## Where we stand (14 December 2026)
+
+The model basis is the **sourced configuration**: every value that the calibration had freed is taken from a source, and only the hyperaemia factor is fitted ([model_formulation.md](model_formulation.md) §13.6). It is an opt-in preset (`core.presets.sourced()`). The calibrated v0.3.0 defaults are kept as the comparison, so archived releases reproduce.
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -23,14 +25,15 @@ Sensor and ML work continues, but only on top of a physics model whose error is 
 | Lumped versus spatially resolved model | **Done** | 1-D radial finite-volume reference, second-order convergent; lumping error ≤ 0.03 °C on walking observables ([mathematics.md](mathematics.md)) |
 | Dimensionless justification of lumping | **Done** | Fourier, Biot and perfusion numbers per layer ([mathematics.md](mathematics.md), "Dimensionless Groups") |
 | Global sensitivity (Morris, Sobol) and model reach | **Done** | 13 factors, 10 observations ([limitations.md](limitations.md) §6) |
-| Calibration with leave-one-study-out | **Done** | χ²/dof 3.26 with two parameters; gaps G1–G5 recorded, not tuned away |
+| Calibration with leave-one-study-out | **Done** | Default basis: leave-one-study-out covers 8 of 10. Sourced basis: 7 of 10 (the misses are the bare limb, the Klute walking rise and the Mathur 25 °C walking change). Gaps recorded, not tuned away ([bayesian_calibration.md](bayesian_calibration.md)) |
 | Reproducible numbers, archived releases | **Done** | `scripts/reproduce_release.py`; Zenodo doi:10.5281/zenodo.25097431 (v0.2.0), doi:10.5281/zenodo.25129903 (v0.3.0) |
 | **A standalone document of the physics and mathematics, without code** | **Done** (1.1) | [model_formulation.md](model_formulation.md) and its PDF: governing equations, derivations, assumptions, initial and boundary conditions, all variables and parameters |
 | **A parameter ledger with sources and status** | **Done** (1.2); sources still open for many values | [parameters.md](parameters.md) and [parameters.csv](parameters.csv), checked against the code by the test suite. Tissue properties, muscle perfusion and metabolism, skin emissivity and convection now have verified ranges. Geometry, liner and socket properties other than conductivity, core and arterial temperature, walking metabolism, moisture constants and lesion parameters remain assumed and are flagged |
-| **Anatomical layers** | **Partial** | Muscle, a combined skin + subcutaneous layer, liner and socket. No bone (tibia, fibula), no separate fat layer, no distal end. |
-| **Thermoregulatory control** | **Partial** | Perfusion follows activity, not temperature. There is no cold-induced vasoconstriction and no centrally driven sweating. |
+| **Anatomical layers** | **Done within the 1-D scope** | Muscle, subcutaneous fat (a perfused ring with two nodes, within 0.08 °C of a resolved reference after 10 min; [S1](hypotheses/S1_split_fat_node.md)), skin, liner and socket. Bone is bounded and dropped: at most 0.025 °C ([B1](hypotheses/B1_bone_bound.md)). The distal end is outside the 1-D model. |
+| **Thermoregulatory control** | **Tested** | Perfusion follows activity. Local skin vasomotor control was tested and rejected; exercise-driven skin perfusion is bounded and opt-in; centrally driven sweating is ruled out by a bound; arterial inflow cooling in a cold room (A1) is part of the sourced basis. |
 | **Trajectory-level validation** | **Done** (1.5, 1.6) | Full Mathur time series compared phase by phase: bias, RMSE, max error, shape RMSE, slopes, site spread ([verification.md](verification.md) §3.1a). Level error dominates; the model has no recovery dynamics in the final rest (G2); time constants are not identifiable from 10–15 min phases. Pre-specified acceptance criteria, uncertainty rules and missing-mechanism signatures in [validation_protocol.md](validation_protocol.md), v1.0 |
-| **Pre-specified acceptance criteria** | **Partial** | The gap register explains failures after the fact. There is no protocol fixing, before new data arrive, what counts as agreement and what counts as a missing mechanism. |
+| **Pre-specified acceptance criteria** | **Done** (1.6) | [validation_protocol.md](validation_protocol.md) v1.0 fixes, before new data arrive, what counts as agreement and what counts as a missing mechanism. Every physics item since has been pre-registered in [hypotheses/](hypotheses/). |
+| **Open gaps on the sourced basis** | **Recorded** | The bare limb is 2.1 °C too warm (G4); the Klute walking rise is about a third of the measured value (G1); the 10 °C post-walk cooling is too small (G2). See [limitations.md](limitations.md) §6. |
 | **Experimental data collected to test this model** | **Missing** | All validation uses published or reused data. |
 
 ### Inconsistencies found during this review (fixed in 1.3)
@@ -66,6 +69,8 @@ Maintenance carried over from the previous plan: fix the demo 03 panels; make `t
 
 ## Phase 2 (Mar – Jun 2027): physics refinement as tested hypotheses, with uncertainty
 
+**Status:** items 2.1–2.5 were completed in December 2026, ahead of plan. 2.6, the physics paper, is next. It will be written on the sourced basis.
+
 Each item is a physical hypothesis. It is added as an option, verified against an extended resolved reference, and kept as the default only if it has a source-backed mechanism and improves agreement across studies without breaking another. The parameter ledger is updated for every new parameter.
 
 | Item | Gap addressed | Done when |
@@ -74,8 +79,8 @@ Each item is a physical hypothesis. It is added as an option, verified against a
 | **2.2 Temperature-dependent skin perfusion** (vasoconstriction and vasodilation) with literature thresholds | G2, G4(a) | **Done**: local form rejected (pre-registered; [verification.md](verification.md) §3.1b); reflex form bounded; exercise-driven form (2.2b) bounded with fat, not adopted ([hypotheses/H2.2b_exercise_skin_perfusion.md](hypotheses/H2.2b_exercise_skin_perfusion.md)); re-tested with the fat node in [W1](hypotheses/W1_walking_heat_path.md); on the verified fat node ([RS1](hypotheses/RS1_sourced_rerun.md)) ruled out as the explanation of the Klute walking rise within sourced ranges (W1 D2) |
 | **2.3 Centrally driven sweating** (sweat drive from core temperature or activity) | G2(b) | **Done**: ruled out by a bound before implementation ([hypotheses/H2.3_sweat_evaporation.md](hypotheses/H2.3_sweat_evaporation.md)); recomputed after 2.1 on the fat-node configuration: still ruled out (at most 0.028 °C, 3 % of the gap; wrong climate contrast at any liner escape factor) |
 | **2.4 Interface friction heat source**, sized from published shear or pistoning data; included only if such data exist | G1(b) | **Bounded, not adopted** ([hypotheses/H2.4_interface_friction.md](hypotheses/H2.4_interface_friction.md)): sized from published shear and slip data (0–55 W/m²) and tested with fat; restores part of the walking rise but closes neither G1 nor G2, and cools the 25 °C recovery. Opt-in `interface_friction_w_m2`, default 0. Re-tested with the fat node in [W1](hypotheses/W1_walking_heat_path.md); on the verified fat node ([RS1](hypotheses/RS1_sourced_rerun.md)), together with 2.2b it improves the fit and G2 but does not reach the Klute walking rise (W1 D2) |
-| **2.5 Bayesian calibration and uncertainty propagation**: posterior over the *calibrated* parameters only, with *fixed* parameters held at their literature values; predictions reported with intervals | G5 | **Done** ([bayesian_calibration.md](bayesian_calibration.md)): exact grid posterior over the two calibrated parameters; posterior predictive intervals per observation; leave-one-study-out covers 8 of 10, missing exactly G2 and G4 |
-| **2.6 Physics paper**: the model formulation, verification and lumping analysis (drafts 2 and 3 merged and extended) | — | Submitted |
+| **2.5 Bayesian calibration and uncertainty propagation**: posterior over the *calibrated* parameters only, with *fixed* parameters held at their literature values; predictions reported with intervals | G5 | **Done** ([bayesian_calibration.md](bayesian_calibration.md)): exact grid posterior over the two calibrated parameters; posterior predictive intervals per observation. Leave-one-study-out covers 8 of 10 on the default basis (missing G2 and G4) and 7 of 10 on the sourced basis; refreshed after S1 ([RS1](hypotheses/RS1_sourced_rerun.md)) |
+| **2.6 Physics paper**: the model formulation, verification and lumping analysis (drafts 2 and 3 merged and extended), on the sourced basis | — | Submitted. **Next item** |
 
 ## Phase 3 (Jun – Sep 2027): experimental validation
 
@@ -88,6 +93,7 @@ This is the core of "experimentally defensible". The phantom is under the projec
 | **3.3 Blind prediction**: with all phantom parameters fixed beforehand, predict the donning step, heating step ("walk"), and cooling, then compare with measurements using the Phase 1.6 acceptance criteria. No fitting to the phantom data | Validation report: pass or fail per observable, published either way |
 | **3.4 Human data route**: an ethics application and protocol for a small pilot (documented pre-conditioning, interface temperature and humidity, a pre-donning baseline). The gap register is used as a precise measurement request to clinical collaborators | Application submitted; protocol shared |
 | **3.5 JOSS submission** (eligible from June 2027) | Submitted |
+| **3.6 Web interface for dataset generation** (before 3.5): a browser front end, for users who do not program, on the existing Flask API (`amputee-thermal-web`, which already generates datasets as background jobs, simulates one subject and serves downloads). Planned in three steps: tests for the API, then the pages, then the ready-made datasets. | **Forms** for the limb, prosthesis (liner and socket), room, activity timeline, cohort (size, conditions, seed) and sensor model. Input limits and the status tag (*sourced*, *calibrated*, *assumed*) come from the parameter ledger. **Choice of physics basis:** default or sourced. **Preview** before download: a time-series plot of interface, skin and liner temperature for selected subjects, and a feature summary. **Ready-made datasets**, for example condition comparison, liner comparison and cold-room session, cached and pinned to a model version. **Each download is a zip with a metadata file:** model version and commit, preset, seed, every parameter value, the sensor model, the DOI, and a statement that the data are synthetic, from a model with the gaps in [limitations.md](limitations.md) §6. **Guardrails:** caps on cohort size and simulation length, job progress, localhost by default. A dataset made in the browser is identical to one made from the CLI or Python. |
 
 ## Phase 4 (Sep – Dec 2027): sensors and ML on validated physics, then v1.0
 
@@ -107,7 +113,7 @@ ML starts from a frozen physics model with a stated, validated error. Literature
 | Physically justified lumped model of the residual limb–socket system: formulation, verification and lumping error | Phases 1–2 (drafts 2 and 3) | Submit Q2–Q3 2027 |
 | Experimental validation on a benchtop phantom (blind prediction) | Phase 3 | Submit Q4 2027 – Q1 2028 |
 | What residual-limb skin temperature can identify (Bayesian calibration, gap register) | Phase 2.5 | Q3–Q4 2027 |
-| Software paper | JOSS | Q3 2027 |
+| Software paper | JOSS, including the web interface (3.6) | Q3 2027 |
 | Sensor realism and leakage in thermal ML; pre-donning zeroing | Drafts 1 and 4, rerun on the validated model | After Phase 3 |
 
 ## Risks
@@ -115,5 +121,6 @@ ML starts from a frozen physics model with a stated, validated error. Literature
 - **Phantom resources** (heater, data logger, thermistors, a stable room). Mitigation: a simple resistive phantom first; perfusion analogue only if time allows.
 - **A physics addition improves one study and breaks another.** Mitigation: leave-one-study-out and the pre-specified acceptance criteria are part of "done".
 - **Parameters with no source.** Mitigation: label them *assumed*, bound them, and show their Sobol importance, so the reader sees which unsourced values matter.
+- **A public web interface is misused or costly to host.** Mitigation: localhost by default, with caps on cohort size and run length. Public hosting is a separate decision, with rate limits and a persistent job store.
 - **No human data within the year.** Mitigation: the phantom validates the physics that does not depend on physiology. Physiological terms remain explicitly bounded hypotheses until human data exist.
 - **Scope.** This is a one-person project. Phases 1 and 3 matter most for the goal. Phase 2 items can be cut to the two with the highest Sobol importance, and Phase 4 can move into 2028.
