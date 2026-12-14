@@ -7,18 +7,6 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
-### Added
-- Sourced preset (`core/presets.py`; `sourced()`, `sourced_geometry()`, `sourced_parameters()`, exported from `amputee_thermal_model.core`). It is opt-in and changes no defaults, so the archived v0.2.0 and v0.3.0 numbers still reproduce (owner decision, 2026-12-14).
-  - **What it sets.** The headline basis of G4c central, re-run after S1:
-    - Sherk 2010 composition at a 45 mm outer radius (muscle 28.99 mm, fat 13.51 mm);
-    - 2.5 mm skin with 1827 W/m³;
-    - perfusion 0.7;
-    - A1 at k 0.15, τ 1800 s;
-    - hyperaemia 8, the calibrated refit.
-  - **Provenance.** Every value carries its source (`SOURCED_PROVENANCE`). Session settings (room, pre-session room, liner and socket) stay outside the preset.
-  - **Tests.** `tests/test_presets.py`. The preset reproduces the re-run G4c central observables to within 1e-6 °C, and the defaults are pinned.
-  - **Docs.** `api_reference.md` (Presets) and `model_formulation.md` §13.6 (the PDF is regenerated).
-
 ### Changed
 - Roadmap status updated to 14 December 2026.
   - **"Where we stand".** The sourced configuration is now the model basis. Anatomical layers are done within the 1-D scope, the thermoregulation options are tested, and the acceptance criteria are done (validation protocol v1.0). Calibration coverage is given on both bases, and a row for the open gaps is added.
@@ -53,6 +41,16 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added
+- Sourced preset (`core/presets.py`; `sourced()`, `sourced_geometry()`, `sourced_parameters()`, exported from `amputee_thermal_model.core`). It is opt-in and changes no defaults, so the archived v0.2.0 and v0.3.0 numbers still reproduce (owner decision, 2026-12-14).
+  - **What it sets.** The headline basis of G4c central, re-run after S1:
+    - Sherk 2010 composition at a 45 mm outer radius (muscle 28.99 mm, fat 13.51 mm);
+    - 2.5 mm skin with 1827 W/m³;
+    - perfusion 0.7;
+    - A1 at k 0.15, τ 1800 s;
+    - hyperaemia 8, the calibrated refit.
+  - **Provenance.** Every value carries its source (`SOURCED_PROVENANCE`). Session settings (room, pre-session room, liner and socket) stay outside the preset.
+  - **Tests.** `tests/test_presets.py`. The preset reproduces the re-run G4c central observables to within 1e-6 °C, and the defaults are pinned.
+  - **Docs.** `api_reference.md` (Presets) and `model_formulation.md` §13.6 (the PDF is regenerated).
 - B1, a bound on a central bone core (pre-registered, `docs/hypotheses/B1_bone_bound.md`; `scripts/b1_bone_bound.py` → `docs/changes/metrics/b1_bone_bound.json`).
   - **Reference change.** `validation/reference_fd.py` gains an optional bone core (`BoneSpec`, `bone_spec`, `BONE_TISSUES` with IT'IS V5.0 cortical bone and yellow marrow) and `bare_limb_surface_temperature`. Without a bone core the reference is unchanged.
   - **Result.** On the sourced configuration, a 15 mm core (707 mm², chosen to exceed the tibia and fibula) changes no observable by more than 0.025 °C. The bare limb moves by at most 0.021 °C, against a 2.1 °C misfit.
