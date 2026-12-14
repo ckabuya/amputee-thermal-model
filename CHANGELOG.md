@@ -25,6 +25,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added
+- V1, lumping error of the fat node against a resolved reference (pre-registered, `docs/hypotheses/V1_fat_lumping_error.md`; `docs/changes/metrics/v1_fat_lumping.json`).
+  - **Reference changes.** `validation/reference_fd.py` gains an optional fat layer, the A1 arterial inflow and exercise skin perfusion. It now follows the lumped warm-start convention (initial state in the pre-session room). It refuses friction. Without fat its results are unchanged.
+  - **Result.** On the sourced configuration, the walking-response error is at most 0.14 °C, but a level offset of up to 0.74 °C remains, with the lumped interface too cold. P1 confirmed; P2 and P3 not confirmed; decision D2.
+  - **Cause (diagnostic, not pre-registered).** Perfusion in the fat makes the conduction-only fat resistance inexact; without fat perfusion the error is 0.03 °C or less.
+  - **Consequence.** The sourced-configuration results (G4b–W1, Bayes set-ups C and D) carry this bias and should be re-checked after a fix. The proposed fix, an exact perfused-annulus fat conductance, is left to the owner.
+  - **Tests.** 8 new tests in `tests/test_reference_fd.py`. The fat guard test in `tests/test_fat_node.py` is updated.
 - H2.3, the sweat-evaporation bound recomputed on the fat-node configuration (pre-registered; section "Recompute after 2.1" in `docs/hypotheses/H2.3_sweat_evaporation.md`; `scripts/h23b_bound.py` → `docs/changes/metrics/h23b_bound.json`; model code unchanged).
   - **Response.** With fat resolved, the interface moves 0.043 °C per W/m² removed at the skin, against 0.025 before, so fat loosens the skin from the core.
   - **Size.** At the Mathur liner's escape factor, wet-skin evaporation can cool the 10 °C interface by at most 0.028 °C. That is 3 % of the now-smaller G2 gap (0.83 °C).

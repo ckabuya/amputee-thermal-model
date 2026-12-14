@@ -182,8 +182,9 @@ def test_default_simulation_has_no_fat_output():
 
 
 def test_modules_without_fat_refuse_it():
-    with pytest.raises(NotImplementedError):
-        reference_fd.build_model(FAT_GEOM, LINER, ThermalParameters())
+    # The finite-volume reference supports fat since V1 (tests/test_reference_fd.py).
+    m = reference_fd.build_model(FAT_GEOM.with_liner(LINER), LINER, ThermalParameters())
+    assert (m.layer == reference_fd.FAT).any()
     with pytest.raises(NotImplementedError):
         analysis.dimensionless_groups(geometry=FAT_GEOM)
     with pytest.raises(NotImplementedError):

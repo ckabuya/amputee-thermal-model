@@ -80,6 +80,12 @@ The per-layer Fourier, Biot and perfusion numbers are reported in [mathematics.m
 - **It found an approximation error in the lumped model.** The muscle mean-to-surface resistance ignored perfusion, which under-predicted the walking response by up to 0.75 °C. The resistance is now the exact perfused-cylinder value.
 - **Remaining lumping error:** at most 0.03 °C in walk responses, at most 0.17 °C after the first 10 min, and up to 1.2 °C only in the first minutes after donning a cold liner.
 
+### 1.5b Lumping error of the fat node (V1)
+
+The reference now has an optional fat layer. It also follows the lumped model's warm-start convention, A1 and exercise skin perfusion ([hypotheses/V1_fat_lumping_error.md](hypotheses/V1_fat_lumping_error.md); `docs/changes/metrics/v1_fat_lumping.json`).
+
+On the sourced configuration, the single fat node keeps the walking-response error to at most 0.14 °C. It leaves a level offset of up to 0.74 °C after 10 min, with the lumped interface too cold, largest in a 10 °C room. The cause is perfusion in the fat: its penetration length (≈ 12.6 mm) is about the fat thickness, so the conduction-only half-annulus resistance is not exact. Without fat perfusion the error falls to 0.03 °C or less. The fat node is not yet verified for level predictions.
+
 ### 1.6 Calibration and cross-prediction (P2.1)
 
 `validation.calibration` fits shared physiological parameters to verified observations (Klute 2014, Peery 2005, Ghoseiri 2021) using their between-subject SDs, and predicts each study from a fit to the others. See the [change record](changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction). Result: parameters reach physiological bounds and held-out errors reach 1.4–2.0 SD, which points to a missing mechanism rather than a calibration problem.

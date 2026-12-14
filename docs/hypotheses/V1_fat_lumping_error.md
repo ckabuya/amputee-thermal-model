@@ -41,3 +41,42 @@
 - **D2.** Otherwise the single fat node is not accurate enough. Two options follow, and the owner chooses between them:
   - split the fat into two nodes (a model change with its own pre-registration);
   - report the measured lumping error as an uncertainty on the sourced-configuration results, and check that it is small against the observation SDs (0.5–1.2 °C).
+
+## Result (2026-12-14)
+
+`scripts/lumping_error_report.py --json docs/changes/metrics/v1_fat_lumping.json`. Reference checks pass: `tests/test_reference_fd.py`, 21 tests. Without fat, the reference reproduces the previous results exactly (largest difference 0.0 °C on a 4-case baseline).
+
+**First run: a start-state mismatch, found and fixed.** The first run gave errors up to 7.6 °C, which grew with the difference between the session and pre-session rooms. The reference had never implemented the G3 convention: when `pre_ambient_c` is set, the initial state is computed in the pre-session room. It started a 10 °C session from a 10 °C steady state, while the lumped model started from 23 °C. The reference now follows the lumped convention (`initial_state`, with the test `test_warm_start_uses_the_pre_session_room`). The numbers below are from the corrected run. The defect was in the reference setup, not in the lumping, and it did not affect earlier results, because the reference had not been run with a warm start before.
+
+| Set (18 cases each) | Walking-response error (reference − lumped) | Max error after 10 min | Max error overall |
+|---|---|---|---|
+| Uniform core, no fat (re-run) | 0.18 to 0.68 °C | 0.91 °C | 0.96 °C |
+| Perfused core, no fat (re-run; P2.3) | −0.03 to 0.00 °C | 0.16 °C | 1.16 °C |
+| **Sourced, with fat node** | **0.01 to 0.14 °C** | **0.74 °C** | 0.74 °C |
+
+- **The no-fat sets are unchanged.** The perfused-core lumping error is the same as in P2.3. Levels differ by up to 0.22 °C because later default changes (O3) apply to both models.
+- **The sourced errors depend on the room.** After 10 min, the error is 0.62–0.74 °C at 10 °C, 0.32–0.44 °C at 23 °C and 0.22–0.36 °C at 30 °C. It is almost the same from both start states, so it is a level offset, not a slow transient. The lumped interface is colder than the reference.
+
+**Predictions:** P1 confirmed; P2 and P3 not confirmed.
+- **P1 confirmed.** The worst walking-response error is 0.14 °C.
+- **P2 not confirmed.** The error after 10 min is 0.74 °C.
+- **P3 not confirmed.** The largest error is 0.74 °C, below the 1.16 °C donning transient without fat.
+
+**Decision: D2.** The single fat node is not accurate enough for a verified-model claim on the sourced configuration.
+
+### Diagnostic (after the result, not pre-registered)
+
+The size of the offset pointed to perfusion inside the fat. The Pennes penetration length in fat is √(k / ω_f ρ_b c_b) ≈ 12.6 mm, at perfusion 0.7 × 4.97e-4 s⁻¹. That is about the fat thickness of 13.5 mm, so the temperature profile in the fat is not the logarithmic profile that the half-annulus resistances assume. Steady-state error at the interface (lumped − reference, grid scale 4, A1 off):
+
+| Room | As sourced | Fat unperfused | Fat unperfused, no heat |
+|---|---|---|---|
+| 23 °C | −0.33 °C | −0.015 °C | −0.006 °C |
+| 10 °C | −0.69 °C | −0.028 °C | −0.019 °C |
+
+Without fat perfusion, the error falls to the conduction-only level. **The cause is the conduction-only fat resistance.** This is the same mechanism P2.3 found for the muscle core, where a uniform-generation resistance was replaced by the exact perfused-cylinder (Bessel) value.
+
+### Consequences
+
+- **Earlier sourced-configuration results carry a lumping bias.** In the sourced configuration, the lumped interface runs 0.3–0.7 °C colder than the resolved model. G4b, G4c, W1, the H2.3 recompute and the Bayesian set-ups C and D used the single fat node. Their conclusions should be re-checked once the fat node is corrected. This test did not cover the bare-limb state, so the direction of the effect on G4 is not established here.
+- **A third option, beyond the two pre-registered in D2.** The diagnostic suggests replacing the fat ring's half-annulus resistances with the exact perfused-annulus solution (modified Bessel functions I₀ and K₀), as P2.3 did for the core. This option emerged after the result. It would be a model change with its own pre-registration, which the owner decides on. The other two options remain: splitting the fat into two nodes, or reporting the error as an uncertainty. The offset (up to 0.74 °C) is comparable to the observation SDs (0.5–1.2 °C), so reporting it as an uncertainty is the weakest of the three.
+- **No default changes.** The fat node is opt-in.
