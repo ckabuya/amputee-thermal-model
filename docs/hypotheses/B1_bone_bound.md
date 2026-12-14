@@ -105,3 +105,21 @@ Change with bone (°C, with minus without):
 
   These belong to the distal-end and regional scope note, and to Phase 4 data.
 - **The reference keeps the bone option** (`BoneSpec`, `BONE_TISSUES`). It can be re-run at a sourced size.
+
+## Source check of the bone area (2026-12-14, after the result)
+
+Sherk et al. 2008, *J Bone Miner Res* 23(9):1449–1457, doi:10.1359/jbmr.080402. Read from the page image of Table 4 (p. 1454): pQCT at 5 % of the residual limb length from its distal end.
+
+| Bone | Total area, mm² (mean ± SE) |
+|---|---|
+| Residual tibia, below-knee amputees (n = 7) | 397.6 ± 40.6 (SD about 107) |
+| Intact tibia, comparable slice | 567.1 ± 24.5 |
+| Below-knee controls | 597.1 ± 37.4 and 584.1 ± 39.0 |
+
+- **The D1 condition is met for the measured bone.** The residual tibia is 398 mm² (mean + 2 SD ≈ 612 mm²), below the 707 mm² of the bound.
+- **The fibula was not measured** in that study, so the tibia and fibula together are not sourced. They would have to exceed the bound by more than the fibula's share before the conclusion could change.
+- **A larger bone would still stay below 0.1 °C.** The effect grows roughly with area (0.010 °C at 314 mm², 0.025 °C at 707 mm²; cortical bone). Even about 1000 mm² would give roughly 0.04 °C.
+
+**D1 stands.** A central bone core is dropped from the Phase 2 lumped model.
+
+The bound size is also generous for another reason: the scan site is the distal end of the residual limb. Sherk found the bone there atrophied: 397.6 against 567.1 mm² at the comparable slice of the intact tibia, about 30 % less (Table 4).
