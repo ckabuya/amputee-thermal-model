@@ -105,6 +105,8 @@ ignore = [
 "src/amputee_thermal_model/cli/*" = ["T201"]
 "src/amputee_thermal_model/data/generator.py" = ["T201"]   # progress/save messages
 "src/amputee_thermal_model/validation/benchmarks.py" = ["T201"]  # print_benchmark_comparison
+"src/amputee_thermal_model/ml/classifier.py" = ["T201"]  # ThermalClassifier.print_results
+"src/amputee_thermal_model/ml/evaluation.py" = ["T201"]  # print_confusion_matrix
 
 [tool.isort]
 profile = "black"

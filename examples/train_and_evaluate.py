@@ -21,27 +21,38 @@ from amputee_thermal_model import (
 )
 
 
-def main():
+def section(title: str) -> None:
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60)
 
-    # Generate dataset (or load existing)
+
+def main():
+    print("=" * 60)
+    print("Train and evaluate classifiers")
+    print("=" * 60)
+    print("\nGenerating dataset...")
     ts_df, feat_df = generate_standard_dataset(
         n_per_condition=12,  # 48 subjects total
         output_dir="./example_output/ml_data",
         seed=42,
     )
+    print(f"Dataset: {len(feat_df)} runs, {feat_df['subject_id'].nunique()} subjects")
 
     # Get feature sets
     sensor_features = get_feature_set("sensor_only")
     all_features = get_feature_set("all")
 
     sensor_cols = [c for c in sensor_features if c in feat_df.columns]
-    [c for c in all_features if c in feat_df.columns]
+    all_cols = [c for c in all_features if c in feat_df.columns]
+    print(f"\nSensor-only features ({len(sensor_cols)}): {sensor_cols}")
+    print(f"All features ({len(all_cols)})")
 
-    # Compare model types on sensor-only features
+    section("Model comparison (sensor-only features)")
+    comparison = compare_models(feat_df, sensor_cols)
+    print(comparison.to_string(index=False))
 
-    compare_models(feat_df, sensor_cols)
-
-    # Detailed Random Forest training
+    section("Detailed random forest training")
 
     rf_config = ModelConfig(model_type="rf", n_estimators=300, n_splits=6)
     rf_clf = ThermalClassifier(rf_config)
@@ -51,8 +62,9 @@ def main():
     # Train on full data and save
     rf_clf.train_full(feat_df, sensor_cols)
     rf_clf.save("./example_output/models/rf_sensor_only")
+    print("\nModel saved to ./example_output/models/rf_sensor_only")
 
-    # Hierarchical classifier
+    section("Hierarchical classifier (two-stage)")
 
     from amputee_thermal_model.ml.classifier import prepare_data
 
@@ -68,28 +80,38 @@ def main():
 
     hier_results = hier_clf.cross_validate(X, y, groups)
 
-    for _cls in sorted(hier_results.per_class_precision.keys()):
-        pass
+    print(
+        f"\nHierarchical CV accuracy: {hier_results.accuracy:.4f} "
+        f"± {hier_results.accuracy_std:.4f}"
+    )
+    print(f"Macro F1: {hier_results.macro_f1:.4f}")
+    print("\nPer-class metrics:")
+    for cls in sorted(hier_results.per_class_precision.keys()):
+        print(
+            f"  {cls:25s} P={hier_results.per_class_precision[cls]:.4f} "
+            f"R={hier_results.per_class_recall[cls]:.4f} "
+            f"F1={hier_results.per_class_f1[cls]:.4f}"
+        )
 
-    # Domain shift test
-
-    domain_shift_test(
+    section("Domain shift test (unseen 30 °C)")
+    shift_results = domain_shift_test(
         feat_df,
         sensor_cols,
         shift_col="t_ambient_c",
         shift_values=[30.0],
         model_config=rf_config,
     )
+    print(shift_results.to_string(index=False))
 
-    # Liner generalization test
-
-    liner_generalization_test(
+    section("Liner generalization test (hold one liner out)")
+    liner_results = liner_generalization_test(
         feat_df,
         sensor_cols,
         model_config=rf_config,
     )
+    print(liner_results.to_string(index=False))
 
-    # Feature importance plot
+    section("Feature importances")
 
     if rf_results.feature_importances is not None and rf_results.feature_names is not None:
         plot_feature_importances(
@@ -98,9 +120,9 @@ def main():
             top_n=15,
             save_path="./example_output/feature_importance.png",
         )
+        print("Feature importance plot saved to ./example_output/feature_importance.png")
 
-    # Confusion matrix
-
+    section("Confusion matrix (RF, sensor-only)")
     eval_results = evaluate_predictions(rf_results.y_true, rf_results.y_pred)
     print_confusion_matrix(eval_results["confusion_matrix"], eval_results["class_names"])
 
@@ -110,8 +132,9 @@ def main():
         save_path="./example_output/confusion_matrix.png",
         normalize=True,
     )
+    print("Confusion matrix heatmap saved to ./example_output/confusion_matrix.png")
 
-    # Test prediction on new data
+    section("Prediction with the saved model")
 
     # Load saved model
     loaded_clf = ThermalClassifier.load("./example_output/models/rf_sensor_only")
@@ -120,9 +143,11 @@ def main():
     test_sample = feat_df.iloc[:5][sensor_cols].copy()
     predictions = loaded_clf.predict(test_sample)
 
+    print("\nSample predictions (rows the model was trained on):")
     for i, (_idx, row) in enumerate(feat_df.iloc[:5].iterrows()):
-        row["condition"]
-        predictions[i]
+        true_label, pred_label = row["condition"], predictions[i]
+        mark = "ok" if true_label == pred_label else "MISS"
+        print(f"  {row['subject_id']}: true={true_label}, pred={pred_label} [{mark}]")
 
 
 if __name__ == "__main__":

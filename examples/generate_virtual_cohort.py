@@ -21,6 +21,10 @@ from amputee_thermal_model import (
 
 
 def main():
+    print("=" * 60)
+    print("Virtual cohort generation")
+    print("=" * 60)
+    print("\nGenerating virtual cohort...")
 
     # Create subject generator with custom config
     config = SubjectGenerationConfig(
@@ -45,9 +49,20 @@ def main():
     )
 
     # Inspect cohort
-    gen.generate_cohort_dataframe(subjects)
+    cohort_df = gen.generate_cohort_dataframe(subjects)
+    print(f"Generated {len(subjects)} subjects")
+    print("\nCohort summary:")
+    print(f"  Conditions: {cohort_df['condition'].value_counts().to_dict()}")
+    print(f"  Liner types: {cohort_df['liner_type'].value_counts().to_dict()}")
+    print(f"  Length range: {cohort_df['length_m'].min():.3f}-{cohort_df['length_m'].max():.3f} m")
+    print(
+        f"  Muscle radius range: {cohort_df['r_muscle_out_m'].min():.3f}-"
+        f"{cohort_df['r_muscle_out_m'].max():.3f} m"
+    )
 
-    # Generate full dataset with environmental sweep
+    print("\n" + "=" * 60)
+    print("Dataset with environmental sweep")
+    print("=" * 60)
 
     data_config = DatasetConfig(
         n_per_condition=8,
@@ -61,15 +76,22 @@ def main():
 
     data_gen = DatasetGenerator(config=data_config, seed=42)
     ts_df, feat_df = data_gen.generate()
+    print("\nDataset generated:")
+    print(f"  Time-series rows: {len(ts_df)}")
+    print(f"  Feature rows: {len(feat_df)}")
+    print(f"  Unique subjects: {feat_df['subject_id'].nunique()}")
+    print(f"  Conditions: {sorted(feat_df['condition'].unique())}")
 
     # Generate feature sets
     feature_sets = data_gen.generate_all_feature_sets(feat_df)
 
-    for _name, _df in feature_sets.items():
-        pass
+    print("\nFeature sets:")
+    for name, df in feature_sets.items():
+        print(f"  {name}: {len(df.columns)} columns, {len(df)} rows")
 
     # Analyze compact sensor features
     compact_df = feature_sets["sensor_only"]
+    print(f"\nCompact sensor features shape: {compact_df.shape}")
 
     # Visualize feature distributions by condition
     # Use box plots for clearer comparison across conditions
@@ -179,13 +201,20 @@ def main():
 
     plt.tight_layout()
     plt.savefig(output_dir / "feature_distributions_violin.png", dpi=150, bbox_inches="tight")
+    print(f"\nFeature distribution plots saved to {output_dir}")
 
     # Show condition means
+    print("\n--- Mean features by condition ---")
     for feat in key_features:
         if feat in compact_df.columns:
+            print(f"\n{feat}:")
             means = compact_df.groupby("condition")[feat].mean()
-            for _cond, _val in means.items():
-                pass
+            for cond, val in means.items():
+                print(f"  {cond:25s}: {val:.4f}")
+
+    print("\n" + "=" * 60)
+    print("Trajectory feature extraction")
+    print("=" * 60)
 
     # Demonstrate trajectory feature extraction
 
@@ -198,6 +227,9 @@ def main():
     results = sim.simulate_cohort(test_subjects)
     # Pair by success, not by position: failed subjects are skipped.
     traj_features = feature_extractor.extract_batch(results, sim.successful_specs(test_subjects))
+    print(f"\nExtracted {len(traj_features)} trajectory feature rows")
+    if sim.failures:
+        print(f"Failed simulations: {sim.failures}")
 
     # Show walk ramp vs recovery slope
     if (
@@ -280,6 +312,7 @@ def main():
 
         plt.tight_layout()
         plt.savefig(output_dir / "trajectory_dynamics.png", dpi=150, bbox_inches="tight")
+        print(f"Trajectory dynamics plot saved to {output_dir / 'trajectory_dynamics.png'}")
 
 
 if __name__ == "__main__":
