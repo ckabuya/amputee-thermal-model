@@ -14,7 +14,7 @@
 - **Leave-one-study-out** reuses the same grid. Each study is predicted from the posterior of the other three.
 - Tests: `tests/test_bayes.py` (5). They check the analytic linear-Gaussian posterior and its predictive width, the held-out likelihood, LOSO bookkeeping, mass at a bound, and a real-model smoke run.
 
-## Results
+## Results (2026-12-13, superseded by the refresh below; kept for the record)
 
 Two set-ups: the default (equilibrium start of the Mathur sessions) and the G3 warm start from 23 °C (opt-in, see [hypotheses/G3_warm_start.md](hypotheses/G3_warm_start.md)).
 
@@ -93,3 +93,42 @@ The refresh uses the same method, prior box (perfusion_scale 0.3–2.0, hyperemi
 - A and B replace the 2026-12-13 tables.
 - C and D are reported beside them as evidence for the choice of model basis (sourced configuration or calibrated defaults), which the owner and the mentor make.
 - No default changes.
+
+### Result of the refresh (2026-12-14)
+
+`scripts/bayes_calibration.py` writes `docs/changes/metrics/bayes_calibration.json` (four set-ups, 41 × 41 each).
+
+**Posterior of the parameters**
+
+| Set-up | perfusion_scale mean ± sd [95 %] | mass at lower bound | hyperemia_factor mean ± sd [95 %] | mass at upper bound | LOSO coverage |
+|---|---|---|---|---|---|
+| A. Default | 0.46 ± 0.14 [0.30, 0.81] | 0.11 | 5.2 ± 1.3 [2.8, 7.7] | 0.01 | 8/10 |
+| B. Warm start | 0.39 ± 0.09 [0.30, 0.60] | 0.24 | 6.1 ± 1.2 [3.6, 8.0] | 0.04 | 8/10 |
+| C. Sourced | **1.14 ± 0.40 [0.47, 1.92]** | 0.001 | 6.2 ± 1.4 [3.1, 8.0] | 0.06 | 7/10 |
+| D. Sourced + E 1.4, friction 20 | **0.68 ± 0.26 [0.34, 1.36]** | 0.02 | 5.6 ± 1.7 [2.1, 8.0] | 0.04 | **9/10** |
+
+**Leave-one-study-out misses** (measured value against the 95 % predictive interval)
+
+| Set-up | Ghoseiri bare limb (27.70) | Mathur 10 °C recovery, G2 (−1.69) | Klute walk (3.10) | Mathur 25 °C walk (1.43) |
+|---|---|---|---|---|
+| A | miss [28.64, 32.83] | miss [−0.65, 1.36] | covered | covered |
+| B | miss [27.86, 32.21] | miss [−1.42, 0.56] | covered | covered |
+| C | miss [28.77, 32.21] | **covered** [−1.91, 0.08] | miss [−1.06, 2.60] | miss [−0.60, 1.38] |
+| D | miss [28.10, 31.90] | **covered** [−2.15, −0.16] | covered [−0.37, 3.28] | covered [−0.26, 1.71] |
+
+A and B are close to the 2026-12-13 results: perfusion means 0.46 and 0.39, against 0.48 and 0.39 then; predictive intervals shift by up to 0.2 °C; coverage and misses are the same. The changes since then (sensor position, O3) do not alter the conclusions.
+
+**Predictions:** P1 and P5 confirmed; P2, P3 and P4 not confirmed.
+- **P1 confirmed.** A and B: 8/10, missing G4 and G2.
+- **P2 not confirmed.** In C, the posterior perfusion mean is 1.14, above 0.7, not below. Its mass at the lower bound falls to 0.001 (B: 0.24).
+- **P3 not confirmed.** In C, hyperaemia has 6 % of its mass at the upper bound.
+- **P4 not confirmed.** In C, coverage is 7/10. The bare limb is still missed, G2 is covered, and the two walking rises are missed.
+- **P5 confirmed.** In D, coverage is 9/10. Only the bare limb is missed, its interval ending 0.40 °C above the measurement.
+
+### What the refresh shows
+
+- **On sourced anatomy, the data no longer push perfusion below its sources.** With the calibrated defaults, the posterior piles up at the 0.3 bound (11–24 % of its mass), below every source. With the fat node, the posterior lies inside the sourced range: C gives 0.47–1.92, D gives 0.34–1.36, and Gulati gives 0.7 with IT'IS 0.67–3.4. The low perfusion was the fit compensating for missing anatomy, as R1 and G4 suggested. This is now shown by the posterior itself, with perfusion free.
+- **With the walking heat path, the perfusion posterior is centred on the sourced value**, at 0.68 against Gulati's 0.7. D predicts 9 of the 10 observations out of sample. That is more than the calibrated defaults (8/10), and with physically defensible parameters.
+- **Caveat on D.** E 1.4 and friction 20 W/m² were chosen after W1, as the cell that keeps hyperaemia at its sourced level. They were not fitted here, but they were not chosen blind either. D is evidence for the sourced basis with a walking heat path. It is not a calibration of E or q.
+- **The gap that remains in every set-up is the bare limb (G4).** In D the predictive interval misses the measurement by 0.4 °C.
+- **No default changes.** These results are evidence for the basis decision, which the owner and mentor make.

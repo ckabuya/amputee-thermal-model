@@ -8,6 +8,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- Bayesian calibration (2.5) refreshed on current main and extended to the sourced configuration (pre-registered; `docs/bayesian_calibration.md`; `scripts/bayes_calibration.py` → `docs/changes/metrics/bayes_calibration.json`).
+  - **Defaults.** The default and warm-start set-ups are unchanged in substance: 8/10 out of sample, missing G4 and G2.
+  - **Sourced configuration.** With fat node, dermis and A1 (perfusion free), the perfusion posterior moves into the sourced range: mean 1.14, 95 % [0.47, 1.92]. Its mass at the 0.3 bound falls from 0.24 to 0.001.
+  - **With the W1 walking heat path** (E 1.4, friction 20 W/m², chosen after W1), coverage is 9/10. The perfusion posterior is centred at 0.68, against the sourced 0.7. Only the bare limb is missed, by 0.4 °C.
+  - **Predictions.** P1 and P5 confirmed; P2, P3 and P4 not confirmed.
+  - No default change.
 - Convection formulas checked against Incropera et al., *Fundamentals of Heat and Mass Transfer*, 7th ed. Churchill–Chu (Eq. 9.26), Churchill–Bernstein (Eq. 7.54) and the mixed-convection rule (Eq. 9.64, n = 3) match the scripts. Against Table A.4 the air-viscosity fit is 2 % low. With Table A.4 properties, O1 values change by at most 0.04 W/m²K, and the O5 walking multiplier is 1.69–2.16 (n = 3) or 1.63–2.11 (n = 4), both still including the default 2. The vertical-plate correlation is only marginally valid for the socket at small temperature differences (D/L 0.79 against 0.91–0.96 required at 5 K). Conclusions unchanged; noted in the O1 and O5 audit sections.
 - Source audit of O1–A1 (2026-12-14). Every external value was re-read against the PDFs (page images for tables and figures), and the DOIs were checked in Scite, with no retractions or notices. Corrections are added as dated "Source audit" sections; pre-registered text is left unchanged. No model code or defaults change.
   - **Emissivity.** At room temperature Davesne gives polypropylene 0.957 (Fig. 84); the cited ~0.83 is at 60–150 °C (Fig. 85). Fluke Table 6.11 is 0.97 for all plastics, and its 8–14 µm Table 6.1 gives 0.92–0.96. Low's 0.81 is a 0.5 mm film. The ledger now records 0.95 (0.81–0.97); the default 0.88 lies below the room-temperature values. The O4 conclusion is unchanged.
