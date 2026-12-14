@@ -242,7 +242,8 @@ class ThermalParameters:
     # 1 + (E - 1) * a_perf with the same lagged activity state as muscle
     # hyperemia. Bounded by about 1.4x early in exercise (Tew et al. 2010,
     # doi:10.1007/s00421-010-1596-2) and calf reactive hyperaemia 3.9x
-    # (Hoffmann et al. 1995). 1 (default) = off, as in v0.3.0.
+    # (Hoffmann et al. 1995, doi:10.1159/000178950). 1 (default) = off, as
+    # in v0.3.0.
     skin_exercise_factor: float = 1.0
 
     # Gap G3: room temperature (°C) before the session. When set, the

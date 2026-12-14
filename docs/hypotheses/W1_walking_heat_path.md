@@ -31,7 +31,7 @@ Hyperaemia is at its bound (8) in every case.
 **E (walking skin perfusion relative to rest)**
 - 1: off.
 - 1.4: Tew et al. 2010, thigh skin during knee-extension exercise. This is the only during-exercise measurement found.
-- 3.9: Hoffmann et al. 1995, calf reactive hyperaemia. This is a near-maximal response and a generous ceiling for walking.
+- 3.9: Hoffmann et al. 1995 (doi:10.1159/000178950), calf skin reactive hyperaemia after a 3-min arterial occlusion. This is a near-maximal response and a generous ceiling for walking.
 
 **q (friction heat at full activity)**
 - 0, 20 and 55 W/m², from published shear and slip.

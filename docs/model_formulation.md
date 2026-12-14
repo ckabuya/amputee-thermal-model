@@ -877,7 +877,7 @@ The column **Literature / normal range** gives a measured range only where one h
 | $n$ | 1 | – | Calibration bound; Sensitivity | 0–2 | A | Low-NTU counter-current limit (section 5.4) |
 | $\Delta T_w$ | 0.3 | K | Calibrated (one fit); Sensitivity | 0–1 | A | Mechanism supported ([doi:10.1113/ep085383](https://doi.org/10.1113/ep085383)); value to source (1.2) |
 | $\tau_c$ | 900 | s | Sensitivity | 300–1800 | A | To source (1.2) |
-| $E$ | 1 (off) | – | Scenario | Sourced range 1.4–3.9 | S (range) | Thigh skin during knee extension (Tew et al., 2010); calf reactive hyperaemia 3.9× as a ceiling; no walking measurement |
+| $E$ | 1 (off) | – | Scenario | Sourced range 1.4–3.9 | S (range) | Thigh skin during knee extension (Tew et al., 2010); calf reactive hyperaemia 3.9× as a ceiling (Hoffmann et al., 1995); no walking measurement |
 | $k_a$ | 0 (off) | K K⁻¹ | Scenario | Sourced configuration 0.15 (0.08–0.26) | S | Bazett et al. (1948), Table I |
 | $\tau_a$ | 1800 | s | Scenario | 900–2700 | S | Bazett et al. (1948) |
 | $T_{\text{pre}}$ | none | °C | Scenario | Sourced configuration: 23 for the Mathur sessions | A | Neither Mathur source reports the pre-session conditions |
@@ -1028,12 +1028,14 @@ Each property below is checked automatically in the test suite. The numbers are 
 - Klute, G. K., Huff, E., & Ledoux, W. R. (2014). Does activity affect residual limb skin temperatures? *Clinical Orthopaedics and Related Research*, 472(10), 3062–3067. https://doi.org/10.1007/s11999-014-3741-4
 - Klute, G. K., Rowe, G. I., Mamishev, A. V., & Ledoux, W. R. (2007). The thermal conductivity of prosthetic sockets and liners. *Prosthetics and Orthotics International*, 31(3), 292–299. https://doi.org/10.1080/03093640601042554
 - Gulati, T., et al. (2022). A 3-D virtual human model for simulating heat and cold stress. *Journal of Applied Physiology*, 133(2), 288–310. https://doi.org/10.1152/japplphysiol.00089.2022
+- Hoffmann, U., Uçkay, I., Fischer, M., Wen, S., Franzeck, U. K., & Bollinger, A. (1995). Simultaneous assessment of muscle and skin blood fluxes with the laser-Doppler technique. *International Journal of Microcirculation*, 15, 53–59. https://doi.org/10.1159/000178950
 - IT'IS Foundation (2025). Tissue Properties Database V5.0. https://doi.org/10.13099/VIP21000-05-0
 - Mathur, N., Glesk, I., & Buis, A. (2016). Skin temperature prediction in lower limb prostheses. *IEEE Journal of Biomedical and Health Informatics*, 20(1), 158–165. https://doi.org/10.1109/JBHI.2014.2368774
 - Sherk, V. D., Bemben, M. G., & Bemben, D. A. (2008). BMD and bone geometry in transtibial and transfemoral amputees. *Journal of Bone and Mineral Research*, 23(9), 1449–1457. https://doi.org/10.1359/jbmr.080402
 - Sherk et al. (2010). *Archives of Physical Medicine and Rehabilitation*, 91, 1077 (residual-limb muscle and fat areas, Table 2).
 - Pennes, H. H. (1948). Analysis of tissue and arterial blood temperatures in the resting human forearm. *Journal of Applied Physiology*, 1(2), 93–122. https://doi.org/10.1152/jappl.1948.1.2.93
 - Steketee, J. (1973). Spectral emissivity of skin and pericardium. *Physics in Medicine and Biology*, 18(5), 686–694. https://doi.org/10.1088/0031-9155/18/5/307
+- Tew, G. A., Ruddock, A. D., & Saxton, J. M. (2010). Skin blood flow differentially affects near-infrared spectroscopy-derived measures of muscle oxygen saturation and blood volume at rest and during dynamic leg exercise. *European Journal of Applied Physiology*, 110(5), 1083–1089. https://doi.org/10.1007/s00421-010-1596-2
 - Sources of individual parameter values are given by DOI in the table in section 13.
 
 ---
