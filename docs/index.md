@@ -218,6 +218,9 @@ If you use this model in your research, please cite:
 }
 ```
 
+The archived v0.3.0 record lists one author. Batsirai Magunje (iYunivesithi Walter Sisulu) joined the project as co-author in December 2026; releases from v0.4 list both authors.
+
+
 To cite all versions, use the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430).
 
 ## License

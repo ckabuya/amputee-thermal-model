@@ -290,7 +290,7 @@ python examples/run_all_demos.py   # writes ./assets/demos/*.png and sample_tele
 | Hotspot detection and sensor placement | Streaming edge inference |
 |:---|:---|
 | ![Hotspot](assets/demos/03_early_hotspot_sensor_placement.png) | ![Streaming](assets/demos/04_streaming_edge_inference.png) |
-| Diabetic pre-ulcer vs healthy, 40 subjects, realistic sensors (v0.2.0 defaults). ROC-AUC is 0.75 for a skin-interface array, 0.83 for an outer-liner array and 0.58 for a single point, from small test sets. Known issues in this demo: its noise-robustness panel is a placeholder (flat), and its "skin-interface" feature panel lists liner features. Use `scripts/ml_holdout_report.py` for the quantified benchmark. | A 0.5 Hz telemetry simulation with a sliding-window classifier and alert tiers, plus `sample_telemetry.json` for hardware integration tests. |
+| Diabetic pre-ulcer vs healthy, 40 subjects, realistic sensors (v0.2.0 defaults). Out-of-fold ROC-AUC is 0.77 for a skin-interface array, 0.79 for an outer-liner array and 0.78 for a single point. These come from 40 subjects, so differences of a few hundredths are noise. The robustness panel re-scores both arrays as the per-session sensor offset grows (0.92 → about 0.8 from no offset to the default 0.15 °C). The feature panel shows held-out permutation importance, coloured by the channel each feature comes from (the skin-interface array also uses liner sensors). Use `scripts/ml_holdout_report.py` for the quantified benchmark. | A 0.5 Hz telemetry simulation with a sliding-window classifier and alert tiers, plus `sample_telemetry.json` for hardware integration tests. |
 
 ## Examples
 
@@ -392,6 +392,9 @@ If you use this model in research, please cite the software (see also [CITATION.
   url     = {https://github.com/ckabuya/amputee-thermal-model}
 }
 ```
+
+The archived v0.3.0 record lists one author. Batsirai Magunje (iYunivesithi Walter Sisulu) joined the project as co-author in December 2026; releases from v0.4 list both authors.
+
 
 The DOI above is for v0.3.0 (v0.2.0: [10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431)). To cite all versions, use the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430), which always resolves to the latest release.
 

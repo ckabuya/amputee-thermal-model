@@ -12,14 +12,22 @@ Demonstrates:
   3. Single-point sensor (no spatial differential)
 - Proves why spatial differential sensing (localized - intact) is key to early detection
 - Shows accuracy retention when moving sensors outside the liner
+- Sweeps the per-session sensor offset (the largest sensor error source in the
+  v0.2.0 P2.4 ablation) and re-scores the skin and liner arrays
+
+Features are computed from measured channels through the sensor model
+(``data.sensors.SensorModel``): the "skin" configuration reads the skin-liner
+interface thermistors, and it also includes the liner features.
 
 Generates: ./assets/demos/03_early_hotspot_sensor_placement.png
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.patches import Patch
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import auc, confusion_matrix, precision_recall_curve, roc_curve
 from sklearn.model_selection import GroupKFold
@@ -33,6 +41,10 @@ from amputee_thermal_model import (
     ThermalSimulator,
     VirtualSubjectGenerator,
 )
+from amputee_thermal_model.data.sensors import SensorModel
+
+# Per-session offset SD levels for the noise sweep (°C); 0.15 is the default.
+OFFSET_LEVELS = (0.0, 0.1, 0.15, 0.3, 0.5, 1.0)
 
 
 def main():
@@ -112,6 +124,24 @@ def main():
     # 4. Train and evaluate classifiers
     # ----------------------------------------------------------------------
 
+    def oof_probability(df, config):
+        """Subject-grouped out-of-fold probability of the pre-ulcer class."""
+        X = df.drop(columns=["label", "subject_id"])
+        feature_cols = X.columns.tolist()
+        oof = np.zeros(len(df))
+        for train_idx, test_idx in GroupKFold(n_splits=config.n_splits).split(
+            X, df["label"], df["subject_id"]
+        ):
+            fold_clf = ThermalClassifier(model_config=config)
+            fold_clf.train_full(
+                df.iloc[train_idx],
+                feature_cols=feature_cols,
+                target_col="label",
+                group_col="subject_id",
+            )
+            oof[test_idx] = fold_clf.predict_proba(df.iloc[test_idx])[:, 1]
+        return oof
+
     def evaluate_config(df, config_name):
         """Train and evaluate a single configuration."""
         X = df.drop(columns=["label", "subject_id"])
@@ -126,16 +156,7 @@ def main():
         )
 
         # Out-of-fold probabilities (subject-grouped) for honest ROC/PR/confusion
-        oof_prob = np.zeros(len(df))
-        for train_idx, test_idx in GroupKFold(n_splits=config.n_splits).split(X, y, groups):
-            fold_clf = ThermalClassifier(model_config=config)
-            fold_clf.train_full(
-                df.iloc[train_idx],
-                feature_cols=feature_cols,
-                target_col="label",
-                group_col="subject_id",
-            )
-            oof_prob[test_idx] = fold_clf.predict_proba(df.iloc[test_idx])[:, 1]
+        oof_prob = oof_probability(df, config)
 
         # Train on full data (used for feature importance)
         clf.train_full(df, feature_cols=feature_cols, target_col="label", group_col="subject_id")
@@ -203,21 +224,66 @@ def main():
     # 7. Feature importance analysis
     # ----------------------------------------------------------------------
 
-    # HistGradientBoosting has no feature_importances_; use permutation importance
-    perm = permutation_importance(
-        results_skin["clf"].model,
-        results_skin["X"].values,
-        results_skin["y"].values,
-        n_repeats=10,
-        random_state=42,
-        scoring="roc_auc",
-    )
-    feature_importance = perm.importances_mean
+    # HistGradientBoosting has no feature_importances_; use permutation importance.
+    # It is computed on the held-out fold of each subject-grouped split: on the
+    # training rows the boosted trees fit 40 subjects perfectly, so permuting any
+    # one of the many redundant features leaves the AUC at 1 and every
+    # importance at 0.
+    X_skin, y_skin = results_skin["X"], results_skin["y"]
+    fold_importances = []
+    cv_config = ModelConfig(model_type="histgb", n_splits=3)
+    for train_idx, test_idx in GroupKFold(n_splits=cv_config.n_splits).split(
+        X_skin, y_skin, results_skin["groups"]
+    ):
+        fold_clf = ThermalClassifier(model_config=cv_config)
+        fold_clf.train_full(
+            df_skin.iloc[train_idx],
+            feature_cols=X_skin.columns.tolist(),
+            target_col="label",
+            group_col="subject_id",
+        )
+        perm = permutation_importance(
+            fold_clf.model,
+            X_skin.values[test_idx],
+            y_skin.values[test_idx],
+            n_repeats=10,
+            random_state=42,
+            scoring="roc_auc",
+        )
+        fold_importances.append(perm.importances_mean)
+    feature_importance = np.mean(fold_importances, axis=0)
     feature_names = results_skin["X"].columns.tolist()
 
     # Top 10 features
     idx = np.argsort(feature_importance)[::-1][:10]
     top_features = [(feature_names[i], feature_importance[i]) for i in idx]
+
+    def sensor_of(feature):
+        """Which measured channel a feature comes from."""
+        if feature in ("t_ambient_c", "rh"):
+            return "environment"
+        if "skin_liner" in feature:
+            return "interface-liner"
+        if feature.startswith("liner") or "liner_loc" in feature:
+            return "liner"
+        return "interface"
+
+    # ----------------------------------------------------------------------
+    # 7b. Sensor-noise sweep: re-extract features through the sensor model
+    #     with a larger or smaller per-session offset, then re-score.
+    # ----------------------------------------------------------------------
+    noise_config = ModelConfig(model_type="histgb", n_splits=3)
+    noise_auc = {"skin": [], "liner": []}
+    for offset_sd in OFFSET_LEVELS:
+        extractor = FeatureExtractor(sensor_model=replace(SensorModel(), offset_sd=offset_sd))
+        feats = extractor.extract_batch(all_results, all_subjects)
+        feats["label"] = feats["subject_id"].map(
+            lambda x: 1 if condition_map.get(x) == "diabetic_pre_ulcer" else 0
+        )
+        for name, cols in (("skin", skin_features), ("liner", LINER_ONLY_FEATURES)):
+            df_n = feats[cols + ["label", "subject_id"]]
+            fpr_n, tpr_n, _ = roc_curve(df_n["label"], oof_probability(df_n, noise_config))
+            noise_auc[name].append(auc(fpr_n, tpr_n))
 
     # ----------------------------------------------------------------------
     # 8. Time-series example: hotspot evolution
@@ -344,12 +410,32 @@ def main():
     feat_names = [f[0] for f in top_features]
     feat_vals = [f[1] for f in top_features]
     y_pos = np.arange(len(feat_names))
-    ax4.barh(y_pos, feat_vals, color=colors["skin"], alpha=0.8)
+    channel_colors = {
+        "interface": colors["skin"],
+        "liner": colors["liner"],
+        "interface-liner": "#8e44ad",
+        "environment": "gray",
+    }
+    feat_channels = [sensor_of(n) for n in feat_names]
+    ax4.barh(y_pos, feat_vals, color=[channel_colors[c] for c in feat_channels], alpha=0.8)
     ax4.set_yticks(y_pos)
     ax4.set_yticklabels(feat_names, fontsize=10)
     ax4.invert_yaxis()
-    ax4.set_xlabel("Permutation Importance (ROC-AUC drop)", fontsize=11)
-    ax4.set_title("Top 10 Features (Skin-Interface Config)", fontsize=12, fontweight="bold")
+    ax4.set_xlabel("Held-out permutation importance (ROC-AUC drop)", fontsize=11)
+    ax4.set_title(
+        "Top 10 Features: Skin-Interface Array\n(interface and liner sensors)",
+        fontsize=12,
+        fontweight="bold",
+    )
+    ax4.legend(
+        handles=[
+            Patch(color=channel_colors[c], alpha=0.8, label=f"{c} sensor")
+            for c in channel_colors
+            if c in feat_channels
+        ],
+        fontsize=9,
+        loc="lower right",
+    )
     ax4.grid(True, alpha=0.3, axis="x")
 
     # --- Subplot 7: Time-series - Hotspot evolution ---
@@ -425,7 +511,7 @@ def main():
     ax5.annotate(
         f"Peak dT = {diff[peak_diff_idx]:.2f}degC",
         xy=(res.time_min[peak_diff_idx], res.T_skin_localized[peak_diff_idx]),
-        xytext=(res.time_min[peak_diff_idx] - 14, res.T_skin_localized[peak_diff_idx] + 1.8),
+        xytext=(res.time_min[peak_diff_idx] + 3, res.T_skin_localized[peak_diff_idx] + 2.2),
         arrowprops={"arrowstyle": "->", "color": "red"},
         fontsize=11,
         fontweight="bold",
@@ -478,10 +564,9 @@ def main():
     # --- Subplot 9: Accuracy vs Sensor Noise ---
     ax7 = fig.add_subplot(gs[3, L])
 
-    # Simulate sensor noise impact (simplified - skip for speed)
-    noise_levels = np.array([0.0, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0])  # degC
-    skin_auc_noise = [auc_skin] * len(noise_levels)  # Placeholder
-    liner_auc_noise = [auc_liner] * len(noise_levels)  # Placeholder
+    noise_levels = np.array(OFFSET_LEVELS)
+    skin_auc_noise = noise_auc["skin"]
+    liner_auc_noise = noise_auc["liner"]
 
     ax7.plot(
         noise_levels,
@@ -502,9 +587,14 @@ def main():
         markersize=8,
     )
     ax7.axhline(y=0.5, color="k", linestyle=":", alpha=0.4, label="Random")
-    ax7.set_xlabel("Sensor Noise (sigma, degC)", fontsize=11)
-    ax7.set_ylabel("ROC-AUC", fontsize=11)
-    ax7.set_title("Robustness to Sensor Noise (Placeholder)", fontsize=12, fontweight="bold")
+    ax7.axvline(x=SensorModel().offset_sd, color="gray", linestyle="--", alpha=0.6,
+                label="Default sensor model")  # fmt: skip
+    ax7.set_xlabel(
+        "Per-session sensor offset SD (degC)\n(white noise, drift, quantisation at defaults)",
+        fontsize=11,
+    )
+    ax7.set_ylabel("Out-of-fold ROC-AUC", fontsize=11)
+    ax7.set_title("Robustness to Sensor Offset", fontsize=12, fontweight="bold")
     ax7.legend(fontsize=9)
     ax7.grid(True, alpha=0.3)
     ax7.set_ylim([0.4, 1.05])
@@ -581,9 +671,31 @@ def main():
     # ----------------------------------------------------------------------
     # 10. Print summary
     # ----------------------------------------------------------------------
+    print("=" * 60)
+    print("Early hotspot detection and sensor placement")
+    print("=" * 60)
+    print(f"Subjects: {len(all_subjects)} ({len(subjects_pre_ulcer)} pre-ulcer, "
+          f"{len(subjects_healthy)} healthy); subject-grouped 3-fold CV")  # fmt: skip
+    rows = (
+        ("Skin-interface array", auc_skin, pr_auc_skin, cm_skin),
+        ("Outer-liner array", auc_liner, pr_auc_liner, cm_liner),
+        ("Single-point sensor", auc_single, pr_auc_single, cm_single),
+    )
+    for name, roc_auc, pr_auc, cm in rows:
+        sens_ = cm[1, 1] / max(cm[1, 1] + cm[1, 0], 1)
+        spec_ = cm[0, 0] / max(cm[0, 0] + cm[0, 1], 1)
+        print(f"  {name:22s} ROC-AUC {roc_auc:.3f}  PR-AUC {pr_auc:.3f}  "
+              f"sensitivity {sens_:.2f}  specificity {spec_:.2f}")  # fmt: skip
+    print("\nTop features (skin-interface array):")
+    for name, val in top_features:
+        print(f"  {name:30s} {val:+.4f}  [{sensor_of(name)}]")
+    print("\nOut-of-fold ROC-AUC against per-session offset SD:")
+    for i, sd in enumerate(OFFSET_LEVELS):
+        print(
+            f"  {sd:4.2f} degC: skin {noise_auc['skin'][i]:.3f}  liner {noise_auc['liner'][i]:.3f}"
+        )
+    print(f"\nFigure saved to {output_dir / '03_early_hotspot_sensor_placement.png'}")
 
 
 if __name__ == "__main__":
-    import numpy as np
-
     main()

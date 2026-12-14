@@ -9,7 +9,8 @@ description = "Physics-based thermal model of transtibial residual limbs in pros
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Chrispin Kabuya", email = "chrispin.kabuya@gmail.com"}
+    {name = "Chrispin Kabuya", email = "ckabuya@uj.ac.za"},
+    {name = "Batsirai Magunje", email = "bmagunje@waltersisulu.ac.za"},
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -105,6 +106,8 @@ ignore = [
 "src/amputee_thermal_model/cli/*" = ["T201"]
 "src/amputee_thermal_model/data/generator.py" = ["T201"]   # progress/save messages
 "src/amputee_thermal_model/validation/benchmarks.py" = ["T201"]  # print_benchmark_comparison
+"src/amputee_thermal_model/ml/classifier.py" = ["T201"]  # ThermalClassifier.print_results
+"src/amputee_thermal_model/ml/evaluation.py" = ["T201"]  # print_confusion_matrix
 
 [tool.isort]
 profile = "black"

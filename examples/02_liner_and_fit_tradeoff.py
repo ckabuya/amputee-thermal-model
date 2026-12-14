@@ -340,8 +340,19 @@ def main():
     # ----------------------------------------------------------------------
     # 6. Design recommendations
     # ----------------------------------------------------------------------
-    for _k, _liner_name in enumerate(names):
-        pass
+    print("=" * 70)
+    print("Example 2: prosthetic liner and socket fit design trade-offs")
+    print("=" * 70)
+    print(f"Figure saved to {output_dir / '02_liner_fit_tradeoff.png'}")
+    print("\nDesign summary (peak skin temperature):")
+    print(f"  Effect of poor socket fit (vs tight): {effect_fit:+.2f} degC")
+    print(f"  Spread between liner materials:       {effect_material:.2f} degC")
+    print(f"  Effect of liner thickness (10 vs 4 mm): {effect_thickness:+.2f} degC")
+    print(f"  Coolest design: {best[0]}, {best[1]} mm, {best[2]} -> {all_peaks.min():.2f} degC")
+    print(f"  Warmest design: {worst[0]}, {worst[1]} mm, {worst[2]} -> {all_peaks.max():.2f} degC")
+    for k, liner_name in enumerate(names):
+        print(f"  {liner_name:<20} mean peak skin {liner_means[k]:.2f} degC")
+    print(f"  {verdict.replace('°C', 'degC')}.")
 
 
 if __name__ == "__main__":

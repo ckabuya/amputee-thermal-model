@@ -21,21 +21,32 @@ from amputee_thermal_model import (
 )
 
 
+def section(title: str) -> None:
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60)
+
+
 def main():
+    section("Benchmark validation")
+    print("\nAvailable benchmarks:")
+    for name in list_benchmarks():
+        print(f"  - {name}")
 
-    # List available benchmarks
-    for _name in list_benchmarks():
-        pass
+    section("Benchmark suite (default parameters)")
+    bench_df = run_benchmark_suite()
+    print(bench_df.to_string(index=False))
 
-    # Run all benchmarks with default parameters
-
-    run_benchmark_suite()
+    section("Detailed benchmark comparisons")
 
     # Detailed comparison for each benchmark
 
     for bench_name in list_benchmarks():
+        print(f"\n--- {bench_name} ---")
         comp = compare_to_benchmark(bench_name)
         print_benchmark_comparison(comp)
+
+    section("Parameter fitting to the Mathur 25 °C benchmark (subject 1)")
 
     # Parameter fitting example
 
@@ -51,8 +62,12 @@ def main():
         bounds,
     )
 
-    for _name, _val in fit_result["fitted_params"].items():
-        pass
+    print(f"  Success: {fit_result['success']}")
+    print(f"  Message: {fit_result['message']}")
+    print(f"  Final RMSE: {fit_result['final_rmse']:.4f} °C")
+    print("  Fitted parameters:")
+    for name, val in fit_result["fitted_params"].items():
+        print(f"    {name}: {val:.4f}")
 
     # Simulate with fitted parameters
     fitted_params = fit_result["fitted_params"]
@@ -130,6 +145,7 @@ def main():
     output_dir = Path("./example_output")
     output_dir.mkdir(exist_ok=True)
     plt.savefig(output_dir / "benchmark_comparison.png", dpi=150)
+    print(f"\nBenchmark comparison plot saved to {output_dir / 'benchmark_comparison.png'}")
 
     # Sensitivity analysis around fitted parameters
 
@@ -165,8 +181,7 @@ def main():
 
     plt.tight_layout()
     plt.savefig(output_dir / "parameter_sensitivity.png", dpi=150)
-
-    # Show fitted parameter plausibility
+    print(f"Parameter sensitivity plot saved to {output_dir / 'parameter_sensitivity.png'}")
 
 
 if __name__ == "__main__":

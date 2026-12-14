@@ -728,16 +728,28 @@ class ThermalClassifier:
     def print_results(self):
         """Print formatted CV results."""
         if self.results is None:
+            print("No results to print. Run cross_validate() first.")
             return
 
         r = self.results
-        for _cls in sorted(r.per_class_precision.keys()):
-            pass
+        print(f"\n=== Cross-validation results ({self.config.model_type.upper()}) ===")
+        print(f"Accuracy: {r.accuracy:.4f} ± {r.accuracy_std:.4f}")
+        print(f"Macro F1: {r.macro_f1:.4f}")
+        print(f"Weighted F1: {r.weighted_f1:.4f}")
+        print(f"Fold accuracies: {[f'{a:.4f}' for a in r.fold_accuracies]}")
+        print("\nPer-class metrics:")
+        for cls in sorted(r.per_class_precision.keys()):
+            print(
+                f"  {cls:20s}  P={r.per_class_precision[cls]:.4f}  "
+                f"R={r.per_class_recall[cls]:.4f}  F1={r.per_class_f1[cls]:.4f}  "
+                f"(n={r.per_class_support[cls]})"
+            )
 
         if r.feature_importances is not None and r.feature_names is not None:
+            print("\nTop 10 feature importances:")
             idx = np.argsort(r.feature_importances)[::-1][:10]
-            for _i in idx:
-                pass
+            for i in idx:
+                print(f"  {r.feature_names[i]:30s}  {r.feature_importances[i]:.4f}")
 
 
 def compare_models(
