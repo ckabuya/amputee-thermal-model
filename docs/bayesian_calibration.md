@@ -132,3 +132,19 @@ A and B are close to the 2026-12-13 results: perfusion means 0.46 and 0.39, agai
 - **Caveat on D.** E 1.4 and friction 20 W/m² were chosen after W1, as the cell that keeps hyperaemia at its sourced level. They were not fitted here, but they were not chosen blind either. D is evidence for the sourced basis with a walking heat path. It is not a calibration of E or q.
 - **The gap that remains in every set-up is the bare limb (G4).** In D the predictive interval misses the measurement by 0.4 °C.
 - **No default changes.** These results are evidence for the basis decision, which the owner and mentor make.
+
+### Re-run after S1 (2026-12-14)
+
+Re-run with the verified fat node (perfused ring, two nodes), as pre-registered in [hypotheses/RS1_sourced_rerun.md](hypotheses/RS1_sourced_rerun.md). Metrics: `docs/changes/metrics/rerun_s1/bayes_calibration.json`.
+
+**A and B** have no fat and reproduce the refresh exactly.
+
+| Set-up | perfusion_scale mean [95 %] | mass at 0.3 | hyperemia_factor mean [95 %] | LOSO | Misses |
+|---|---|---|---|---|---|
+| C. sourced | 1.14 [0.47, 1.92] → **0.87 [0.39, 1.66]** | 0.001 → 0.005 | 6.18 → 6.19 [3.1, 8] | 7/10 → 7/10 | bare limb, Klute walk, Mathur 25 °C walk (unchanged) |
+| D. sourced + E 1.4, q 20 | 0.68 [0.34, 1.36] → **0.56 [0.30, 1.02]** | 0.02 → 0.04 | 5.61 → 5.70 [2.2, 8] | 9/10 → 9/10 | bare limb: interval [28.42, 32.42] against 27.70, missed by 0.72 °C (was 0.40) |
+
+**Reading.**
+- The warmer bare limb pulls the perfusion posterior down in both set-ups.
+- Both 95 % intervals still contain the sourced 0.7. The conclusion above holds with a qualification: on sourced anatomy most of the posterior lies inside the sourced range, but in D the interval now reaches the 0.3 bound (4 % of the mass there, against 11–24 % with the calibrated defaults).
+- The bare limb remains the one gap that every set-up misses. It is missed by more now that the fat node is verified.

@@ -8,6 +8,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- RS1, the sourced-configuration results re-run with the verified fat node (pre-registered, `docs/hypotheses/RS1_sourced_rerun.md`; `docs/changes/metrics/rerun_s1/`; scripts and model code unchanged). The original metrics stay as the record of each item.
+  - **Levels.** Interface and skin levels warm by about 0.35–0.4 °C. The Klute rest level is 31.25 °C; the bare limb is 29.81 °C (Ghoseiri z 2.08 → 2.54). Walking and recovery changes move by at most 0.16 °C (G4c central).
+  - **Unchanged decisions:** G4b D3 (χ² 22.20); G4c D1, immaterial (narrowly: Δχ² 0.77, largest |Δz| 0.276); H2.3 ruled out (cooling ≤ 0.026 °C at 10 °C).
+  - **W1 changes from D1 to D2.** At the generous corner the Klute walking rise is 2.04 °C (z −1.16), and no cell reaches |z| ≤ 1. The walking heat path is ruled out as the explanation of G1 within sourced ranges. G1 moves to the observation and prosthesis side in the gap register (`docs/limitations.md` §6). No default change.
+  - **Bayes.** A and B reproduce exactly. C: perfusion 0.87 [0.39, 1.66], 7/10. D: perfusion 0.56 [0.30, 1.02], 9/10, bare limb missed by 0.72 °C.
+  - **Predictions.** Q1–Q5, Q7 and Q8 confirmed; Q6 not confirmed.
 - Bayesian calibration (2.5) refreshed on current main and extended to the sourced configuration (pre-registered; `docs/bayesian_calibration.md`; `scripts/bayes_calibration.py` → `docs/changes/metrics/bayes_calibration.json`).
   - **Defaults.** The default and warm-start set-ups are unchanged in substance: 8/10 out of sample, missing G4 and G2.
   - **Sourced configuration.** With fat node, dermis and A1 (perfusion free), the perfusion posterior moves into the sourced range: mean 1.14, 95 % [0.47, 1.92]. Its mass at the 0.3 bound falls from 0.24 to 0.001.
