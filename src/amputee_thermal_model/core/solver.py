@@ -147,14 +147,38 @@ class ThermalConductances:
     R_fat_in: float = 0.0
     R_fat_out: float = 0.0
     fat_shunt_factor: float = 1.0
+    # Split fat (S1, ``fat_nodes = 2``): an inner fat node next to the muscle
+    # holds the inner half of the ring (volume V_fat_in, shunt factor
+    # fat_shunt_factor_in); the outer node (T_f) holds the rest. R_ff links
+    # them. With one node V_fat_in = 0 and the outer node is the whole ring.
+    V_fat_in: float = 0.0
+    R_ff: float = 0.0
+    fat_shunt_factor_in: float = 1.0
 
     @property
     def has_fat(self) -> bool:
         return self.V_fat > 0.0
 
     @property
+    def split_fat(self) -> bool:
+        return self.V_fat_in > 0.0
+
+    @property
     def C_fat(self) -> float:
-        return self.V_fat * MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp
+        """Heat capacity of the outer (or only) fat node."""
+        return (
+            (self.V_fat - self.V_fat_in)
+            * MATERIAL_PROPERTIES["fat"].rho
+            * MATERIAL_PROPERTIES["fat"].cp
+        )
+
+    @property
+    def C_fat_in(self) -> float:
+        return self.V_fat_in * MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp
+
+    @property
+    def G_ff(self) -> float:
+        return 1.0 / self.R_ff if self.split_fat else 0.0
 
     @property
     def C_muscle(self) -> float:
@@ -306,20 +330,28 @@ def perfused_annulus_network(
 
 
 def fat_heat_terms(
-    T_f: float, c: "ThermalConductances", params: ThermalParameters, T_art: float
+    T_f: float,
+    c: "ThermalConductances",
+    params: ThermalParameters,
+    T_art: float,
+    inner: bool = False,
 ) -> tuple[float, float]:
     """(Q_met, Q_perf) of the fat node (W), roadmap 2.1 and F1.
 
     Metabolic heat is the physical q·V. The perfusion term carries the shunt of
     the ring's T-network, f·ωρ_b c_b V (T_art − T_f) + (f − 1)·q·V, which in
     steady state equals the exact ∫ωρ_b c_b (T_art − T) dV (f = 1 for
-    "half_annulus" and in the conduction limit).
+    "half_annulus" and in the conduction limit). ``inner=True`` gives the inner
+    node of a split fat ring (S1); otherwise the outer (or only) node.
     """
-    if not c.has_fat:
+    if not c.has_fat or (inner and not c.split_fat):
         return 0.0, 0.0
-    f = c.fat_shunt_factor
-    Q_met = params.q_basal_fat_vol * c.V_fat
-    Q_perf = f * perfusion_heat_rate(T_f, params.perfusion_fat, c.V_fat, params, T_art)
+    if inner:
+        f, V = c.fat_shunt_factor_in, c.V_fat_in
+    else:
+        f, V = c.fat_shunt_factor, c.V_fat - c.V_fat_in
+    Q_met = params.q_basal_fat_vol * V
+    Q_perf = f * perfusion_heat_rate(T_f, params.perfusion_fat, V, params, T_art)
     return Q_met, Q_perf + (f - 1.0) * Q_met
 
 
@@ -419,20 +451,49 @@ def compute_conductances(
     has_fat = r_f > r_m
     R_fat_half = half_annulus(MATERIAL_PROPERTIES["fat"].k, r_m, r_f) if has_fat else 0.0
     R_fat_in = R_fat_out = R_fat_half
-    fat_shunt_factor = 1.0
+    fat_shunt_factor = fat_shunt_factor_in = 1.0
+    V_fat_in = R_ff = 0.0
     if has_fat:
         model = getattr(params, "fat_ring_model", "half_annulus")
         if model not in FAT_RING_MODELS:
             raise ValueError(f"fat_ring_model must be one of {FAT_RING_MODELS}, got {model!r}")
-        if model == "perfused":
-            omega_rc = (
-                params.perfusion_fat
-                * params.perfusion_scale
-                * MATERIAL_PROPERTIES["blood"].rho
-                * MATERIAL_PROPERTIES["blood"].cp
-            )
-            R_fat_in, R_fat_out, fat_shunt_factor = perfused_annulus_network(
-                r_m, r_f, L, MATERIAL_PROPERTIES["fat"].k, omega_rc
+        n_fat = int(getattr(params, "fat_nodes", 1))
+        if n_fat not in (1, 2):
+            raise ValueError(f"fat_nodes must be 1 or 2, got {n_fat!r}")
+        omega_rc = (
+            params.perfusion_fat
+            * params.perfusion_scale
+            * MATERIAL_PROPERTIES["blood"].rho
+            * MATERIAL_PROPERTIES["blood"].cp
+        )
+
+        def ring(a: float, b: float) -> tuple[float, float, float]:
+            """(R_in, R_out, f) of the fat annulus a..b for the chosen ring model."""
+            if model == "perfused":
+                return perfused_annulus_network(a, b, L, MATERIAL_PROPERTIES["fat"].k, omega_rc)
+            h = half_annulus(MATERIAL_PROPERTIES["fat"].k, a, b)
+            return h, h, 1.0
+
+        if n_fat == 1:
+            R_fat_in, R_fat_out, fat_shunt_factor = ring(r_m, r_f)
+        else:
+            # S1: split at mid-thickness. The two sub-rings meet at a surface
+            # without capacity, so chaining their networks is exact in steady
+            # state when each one is.
+            r_mid = 0.5 * (r_m + r_f)
+            R_fat_in, R_a, fat_shunt_factor_in = ring(r_m, r_mid)
+            R_b, R_fat_out, fat_shunt_factor = ring(r_mid, r_f)
+            R_ff = R_a + R_b
+            r_mid_p, r_mid_d = 0.5 * (r_m_p + r_f_p), 0.5 * (r_m_d + r_f_d)
+            V_fat_in = (
+                np.pi
+                * L
+                / 3
+                * (
+                    (r_mid_p**2 - r_m_p**2)
+                    + (r_mid_p * r_mid_d - r_m_p * r_m_d)
+                    + (r_mid_d**2 - r_m_d**2)
+                )
             )
     R_liner_half = half_annulus(k_liner, r_s, r_l)
     R_socket_half = half_annulus(k_socket, r_l, r_k)
@@ -538,6 +599,9 @@ def compute_conductances(
         R_fat_in=R_fat_in,
         R_fat_out=R_fat_out,
         fat_shunt_factor=fat_shunt_factor,
+        V_fat_in=V_fat_in,
+        R_ff=R_ff,
+        fat_shunt_factor_in=fat_shunt_factor_in,
     )
 
 
@@ -1044,9 +1108,12 @@ def create_ode_system(
 
     # Fat node (roadmap 2.1): its temperature is the last entry of the
     # temperature block, so every other index is unchanged.
+    # S1: a split fat ring appends the inner fat node after the outer one.
     has_fat = conductances.has_fat
+    split = has_fat and conductances.split_fat
     C_fat = conductances.C_fat
-    n_temp = (6 if has_localized else 4) + (1 if has_fat else 0)
+    G_ff = conductances.G_ff
+    n_temp = (6 if has_localized else 4) + (1 if has_fat else 0) + (1 if split else 0)
     core_model = getattr(params, "core_model", "exercise")
     if core_model not in CORE_MODELS:
         raise ValueError(f"core_model must be one of {CORE_MODELS}, got {core_model!r}")
@@ -1079,8 +1146,10 @@ def create_ode_system(
         core_offset = y[n_temp + 3] if has_core_state else 0.0
         has_vaso_state = len(y) > n_temp + 4
 
-        T_f = y[n_temp - 1] if has_fat else 0.0
-        n_base = n_temp - (1 if has_fat else 0)
+        n_base = 6 if has_localized else 4
+        T_f = y[n_base] if has_fat else 0.0
+        # The muscle couples to the inner fat node (the only one unless split).
+        T_fi = y[n_base + 1] if split else T_f
         if has_localized:
             T_m, T_si, T_sl, T_li, T_ll, T_k = y[:n_base]
         else:
@@ -1109,6 +1178,7 @@ def create_ode_system(
         # Fat node: basal heat and resting perfusion only (no hyperaemia).
         # F1: the perfusion term carries the shunt of the fat ring's T-network.
         Q_fat, Q_perf_f = fat_heat_terms(T_f, conductances, params, T_art)
+        Q_fat_in, Q_perf_fi = fat_heat_terms(T_fi, conductances, params, T_art, inner=True)
         # Skin vasomotor multipliers (H2.2a); 1 when skin_vasomotor is "off".
         v_eq_i = vasomotor_equilibrium(T_si, params)
         v_eq_l = vasomotor_equilibrium(T_sl, params)
@@ -1221,7 +1291,11 @@ def create_ode_system(
 
         # ODEs
         dT_m = (
-            Q_muscle + Q_perf_m + G_ms * (T_si - T_m) + G_ms_loc * (T_sl - T_m) + G_mf * (T_f - T_m)
+            Q_muscle
+            + Q_perf_m
+            + G_ms * (T_si - T_m)
+            + G_ms_loc * (T_sl - T_m)
+            + G_mf * (T_fi - T_m)
         ) / C_muscle
 
         dT_si = (
@@ -1265,13 +1339,25 @@ def create_ode_system(
         dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
         if has_fat:
-            dT_f = (
-                Q_fat
-                + Q_perf_f
-                + G_mf * (T_m - T_f)
-                + G_fs * (T_si - T_f)
-                + G_fs_loc * (T_sl - T_f)
-            ) / C_fat
+            if split:
+                dT_f = (
+                    Q_fat
+                    + Q_perf_f
+                    + G_ff * (T_fi - T_f)
+                    + G_fs * (T_si - T_f)
+                    + G_fs_loc * (T_sl - T_f)
+                ) / C_fat
+                dT_fi = (
+                    Q_fat_in + Q_perf_fi + G_mf * (T_m - T_fi) + G_ff * (T_f - T_fi)
+                ) / conductances.C_fat_in
+            else:
+                dT_f = (
+                    Q_fat
+                    + Q_perf_f
+                    + G_mf * (T_m - T_f)
+                    + G_fs * (T_si - T_f)
+                    + G_fs_loc * (T_sl - T_f)
+                ) / C_fat
 
         # Lagged activity driving hyperemia: da/dt = (activity - a) / tau
         tau = max(params.hyperemia_tau_s, 1e-9)
@@ -1283,6 +1369,8 @@ def create_ode_system(
             dydt = [dT_m, dT_si, dT_li, dT_k]
         if has_fat:
             dydt.append(dT_f)
+        if split:
+            dydt.append(dT_fi)
         dydt += [dM_intact, dM_loc]
         if has_perf_state:
             dydt.append(da_perf)
@@ -1315,8 +1403,8 @@ def create_ode_system(
             q_exposed = (Q_skin_out_i + Q_liner_in_i) * f
             q_fric_total = Q_fric_i * f
         terms = {
-            "Q_metabolic": Q_muscle + q_skin_met + Q_fat,
-            "Q_perfusion": Q_perf_m + q_perf_skin + Q_perf_f,
+            "Q_metabolic": Q_muscle + q_skin_met + Q_fat + Q_fat_in,
+            "Q_perfusion": Q_perf_m + q_perf_skin + Q_perf_f + Q_perf_fi,
             "Q_evaporation": q_evap,
             # Socket surface, plus exposed skin and liner faces while doffed (P1.4)
             "Q_ambient": Q_amb + q_exposed,
@@ -1332,6 +1420,7 @@ def create_ode_system(
             "T_interface_intact": T_surf_i,
             "T_interface_loc": T_surf_l,
             "T_fat": T_f if has_fat else float("nan"),
+            "T_fat_inner": T_fi if split else float("nan"),
             "doffed": doffed,
         }
         return np.array(dydt), terms
@@ -1359,6 +1448,8 @@ def create_ode_system(
         ]
     if has_fat:
         caps.append(C_fat)
+    if split:
+        caps.append(conductances.C_fat_in)
 
     def moisture_diagnostics(t: float, y: np.ndarray) -> dict:
         """Microclimate RH (fraction) per zone and area-integrated sweat and escape (kg/s).
@@ -1439,8 +1530,11 @@ class SimulationResult:
     # v0.2.0 P1.4: True where the prosthesis is off (T_interface_* is then the
     # exposed skin surface temperature).
     doffed: np.ndarray | None = None
-    # Fat node temperature (roadmap 2.1); None without a fat layer.
+    # Fat node temperature (roadmap 2.1); None without a fat layer. With a
+    # split fat ring (S1) this is the outer node.
     T_fat: np.ndarray | None = None
+    # Inner fat node of a split fat ring (S1); None unless fat_nodes = 2.
+    T_fat_inner: np.ndarray | None = None
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -1570,11 +1664,14 @@ def bare_limb_heat_balance(
 
     With a fat node (roadmap 2.1) ``T`` has a fourth entry, the fat
     temperature, and a fourth balance is returned; the muscle then couples to
-    the skin zones only through the fat.
+    the skin zones only through the fat. A split fat ring (S1) adds a fifth
+    entry, the inner fat node, to which the muscle couples.
     """
     c = conductances
     T_m, T_si, T_sl = T[:3]
     T_f = T[3] if c.has_fat else 0.0
+    split = c.has_fat and c.split_fat
+    T_fi = T[4] if split else T_f
     open_air = replace(params, liner_seal_factor=1.0)
     Q_m, Q_s = metabolic_heat_rate(activity, params, c.V_muscle, c.V_skin_intact + c.V_skin_loc)
     F_m = muscle_flow_multiplier(activity, params)
@@ -1588,7 +1685,7 @@ def bare_limb_heat_balance(
         + perfusion_heat_rate(T_m, params.perfusion_muscle, c.V_muscle, params, T_art, F_m)
         + G_ms * (T_si - T_m)
         + G_ms_loc * (T_sl - T_m)
-        + G_mf * (T_f - T_m)
+        + G_mf * (T_fi - T_m)
     ]
     zones = (
         (
@@ -1637,7 +1734,19 @@ def bare_limb_heat_balance(
             - Q_out
             - E * LATENT_HEAT_VAPORIZATION_J_KG * A_z
         )
-    if c.has_fat:
+    if split:
+        out.append(
+            sum(fat_heat_terms(T_f, c, params, T_art))
+            + c.G_ff * (T_fi - T_f)
+            + G_fs * (T_si - T_f)
+            + G_fs_loc * (T_sl - T_f)
+        )
+        out.append(
+            sum(fat_heat_terms(T_fi, c, params, T_art, inner=True))
+            + G_mf * (T_m - T_fi)
+            + c.G_ff * (T_f - T_fi)
+        )
+    elif c.has_fat:
         out.append(
             sum(fat_heat_terms(T_f, c, params, T_art))
             + G_mf * (T_m - T_f)
@@ -1654,8 +1763,13 @@ def bare_limb_steady_state(
     activity: float = 0.0,
 ) -> np.ndarray:
     """Steady [T_muscle, T_skin_intact, T_skin_loc] of the bare limb (°C),
-    followed by T_fat when the geometry has a fat layer (roadmap 2.1)."""
-    x0 = [35.0, 32.0, 32.0] + ([33.5] if conductances.has_fat else [])
+    followed by T_fat when the geometry has a fat layer (roadmap 2.1), and by
+    the inner fat node when the fat ring is split (S1)."""
+    x0 = (
+        [35.0, 32.0, 32.0]
+        + ([33.5] if conductances.has_fat else [])
+        + ([34.2] if conductances.has_fat and conductances.split_fat else [])
+    )
     sol = root(
         bare_limb_heat_balance,
         x0=np.array(x0),
@@ -1757,7 +1871,8 @@ def simulate_subject(
     # Initial conditions: temperatures, two film states (kg/m², initially dry)
     # and the lagged hyperemia activity (starts at the initial activity level).
     a0 = activity.activity_at(float(t_span[0]))
-    n_temp0 = (6 if has_localized else 4) + (1 if conductances.has_fat else 0)
+    split_fat = conductances.has_fat and conductances.split_fat
+    n_temp0 = (6 if has_localized else 4) + (1 if conductances.has_fat else 0) + int(split_fat)
     # G3: a warm start in a cold room computes the initial state at the
     # pre-session ambient (``params.pre_ambient_c``); None keeps t_ambient.
     params0 = (
@@ -1782,7 +1897,7 @@ def simulate_subject(
             else np.array([T_m0, T_si0, ta, ta])
         )
         if conductances.has_fat:
-            T0 = np.append(T0, bare[3])
+            T0 = np.append(T0, bare[3:])
     # Core rise (P1.6): at its equilibrium for the initial activity, like the
     # tissue in the steady-state and donning starts; 0 for the v0.1 uniform start.
     core0 = 0.0 if initial_state == "uniform" else core_temperature_offset_steady(a0, params)
@@ -1820,8 +1935,9 @@ def simulate_subject(
 
     # Extract temperatures and area-specific moisture film states.
     n_base = 6 if has_localized else 4
-    n_temp = n_base + (1 if conductances.has_fat else 0)
+    n_temp = n_base + (1 if conductances.has_fat else 0) + int(split_fat)
     T_fat = sol_y[n_base] if conductances.has_fat else None
+    T_fat_inner = sol_y[n_base + 1] if split_fat else None
     if has_localized:
         T_m, T_si, T_sl, T_li, T_ll, T_k = sol_y[:n_base]
     else:
@@ -1890,4 +2006,5 @@ def simulate_subject(
         initial_state=initial_state,
         doffed=doffed,
         T_fat=T_fat,
+        T_fat_inner=T_fat_inner,
     )

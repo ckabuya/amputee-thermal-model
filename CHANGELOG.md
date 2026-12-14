@@ -25,6 +25,14 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added
+- S1, a split fat node (pre-registered, `docs/hypotheses/S1_split_fat_node.md`; `docs/changes/metrics/s1_split_fat_node.json`).
+  - **Option.** New `fat_nodes`: 1 or 2. With 2 the fat ring is split at mid-thickness into an inner node (coupled to the muscle) and an outer node (coupled to the skin), each sub-ring modelled with `fat_ring_model`. `SimulationResult.T_fat` is the outer node and `T_fat_inner` the inner one.
+  - **Result.** On the sourced configuration with the perfused ring and 2 nodes, the worst walking error is 0.029 °C and the worst error after 10 min 0.084 °C. The steady-state error is unchanged at 0.004–0.016 °C. A donning transient of up to 0.73 °C in the first 1–2 min remains. It is a liner-contact error that also occurs without fat (up to 1.16 °C).
+  - **Decision.** P1, P2 and P4 confirmed; P3 not confirmed. D1 by rule: the F1 verification bar is met.
+  - **Default change (fat node only).** `fat_ring_model = "perfused"` and `fat_nodes = 2`. The previous `"half_annulus"` and 1 stay opt-in. The default model has no fat, so default results are unchanged.
+  - **Sourced-configuration results.** G4b, G4c, W1, the H2.3 recompute and Bayes C and D were produced with the single half-annulus node. They are to be re-run next. To reproduce the committed metrics, set `fat_ring_model = "half_annulus"` and `fat_nodes = 1`.
+  - **Tests.** 26 new tests in `tests/test_split_fat_node.py`. `tests/test_fat_node.py` and one test in `tests/test_reference_fd.py` now pin the single half-annulus node they test.
+  - **Script.** `scripts/lumping_error_report.py` gains two split sets, `--sets` and `--steady`. The steady option is the V1 steady-state diagnostic.
 - F1, an exact perfused-annulus fat ring (pre-registered, `docs/hypotheses/F1_perfused_fat_ring.md`; `docs/changes/metrics/f1_fat_ring.json`).
   - **Option.** New `fat_ring_model`: `"half_annulus"` (default, the V1 behaviour) or `"perfused"`. `"perfused"` is the exact steady-state T-network of a perfused annulus from the modified Bessel solution: inner and outer resistances plus a perfusion shunt. A network whose node is the volume mean was rejected because it needs a negative conductance.
   - **Result.** On the sourced configuration, the error after 10 min falls from 0.74 to 0.19 °C, and the steady-state interface error from 0.69 to 0.016 °C. The worst walking error is 0.102 °C, which misses the pre-registered 0.10 by 0.002 °C.
