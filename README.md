@@ -393,6 +393,9 @@ If you use this model in research, please cite the software (see also [CITATION.
 }
 ```
 
+The archived v0.3.0 record lists one author. Batsirai Magunje (iYunivesithi Walter Sisulu) joined the project as co-author in December 2026; releases from v0.4 list both authors.
+
+
 The DOI above is for v0.3.0 (v0.2.0: [10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431)). To cite all versions, use the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430), which always resolves to the latest release.
 
 Key data and literature: Mathur et al. 2016 (dataset doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8; protocol doi:10.1109/jbhi.2014.2368774), Klute et al. 2014 (doi:10.1007/s11999-014-3741-4), Peery et al. 2005 (doi:10.1682/jrrd.2004.01.0013), Ghoseiri et al. 2021 (doi:10.33137/cpoj.v4i1.35070) and Pennes 1948 (doi:10.1152/jappl.1948.1.2.93). The full list is in [docs/references.md](docs/references.md).

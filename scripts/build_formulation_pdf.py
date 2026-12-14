@@ -68,7 +68,7 @@ def main() -> int:
                 f"--include-in-header={hfile}",
                 f"--metadata=title:{title}",
                 f"--metadata=subtitle:{subtitle}",
-                "--metadata=author:Chrispin Kabuya",
+                "--metadata=author:Chrispin Kabuya and Batsirai Magunje",
                 "-V",
                 "geometry:margin=2.2cm",
                 "-V",
