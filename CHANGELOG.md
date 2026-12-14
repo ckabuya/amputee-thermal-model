@@ -8,6 +8,11 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- Formulation document brought up to date with everything since v0.3.0 (`docs/model_formulation.md`, PDF regenerated; documentation only, no code change).
+  - **New material.** The optional fat layer and its perfused T-network ring, with one or two nodes (section 4.6, eqs. 4.12–4.17, with the verification table). Also: A1 arterial cooling (5.6); exercise skin blood flow (5.7); the local vasomotor response, tested and rejected (5.8); liner–socket friction (5.9); the socket and exposed-skin coefficients; the radiant offset (7.1); the pre-session room; the default and sourced configurations (section 13.6).
+  - **Scope (section 1.4).** Bone is bounded (B1). The central-sweating and vasomotor options are recorded as ruled out or rejected, and the distal end is out of scope for the 1-D model.
+  - **Records.** Nomenclature, parameter tables, assumptions, verification list, references and appendices updated.
+- B1 bone-area source check (`docs/hypotheses/B1_bone_bound.md`, added after the result). From the Sherk et al. 2008 Table 4 page image: residual tibia in below-knee amputees 397.6 ± 40.6 mm² (SE, n = 7), against 567.1 ± 24.5 mm² intact. The fibula was not measured. The bounded core (707 mm²) is larger than the measured tibia, so D1 stands. The "pending check" wording in `limitations.md` and `roadmap.md` is replaced.
 - RS1, the sourced-configuration results re-run with the verified fat node (pre-registered, `docs/hypotheses/RS1_sourced_rerun.md`; `docs/changes/metrics/rerun_s1/`; scripts and model code unchanged). The original metrics stay as the record of each item.
   - **Levels.** Interface and skin levels warm by about 0.35–0.4 °C. The Klute rest level is 31.25 °C; the bare limb is 29.81 °C (Ghoseiri z 2.08 → 2.54). Walking and recovery changes move by at most 0.16 °C (G4c central).
   - **Unchanged decisions:** G4b D3 (χ² 22.20); G4c D1, immaterial (narrowly: Δχ² 0.77, largest |Δz| 0.276); H2.3 ruled out (cooling ≤ 0.026 °C at 10 °C).
