@@ -15,7 +15,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
     - demos 02, 03 and 04.
 - **Demo 03 caveats from the v0.2.0 release run fixed:**
   - **Robustness panel.** It was a flat placeholder. It now re-extracts the features through the sensor model with a per-session offset SD of 0–1 °C, the largest sensor error source in the P2.4 ablation, with the other sensor terms at their defaults. It then plots the out-of-fold ROC-AUC of the skin-interface and liner arrays.
-  - **Feature-importance panel.** It is labelled as the skin-interface array with interface and liner sensors. Each bar is coloured by the channel it is measured from: interface, liner, interface minus liner, or environment.
+  - **Feature-importance panel.** Importance was computed on the training rows, where the boosted trees fit all 40 subjects and every importance is exactly 0. It is now permutation importance on the held-out fold of each subject-grouped split. The panel is labelled as the skin-interface array with interface and liner sensors, and each bar is coloured by the channel it is measured from: interface, liner, interface minus liner, or environment.
   - The regenerated figure is `assets/demos/03_early_hotspot_sensor_placement.png`.
 
 ### Changed
