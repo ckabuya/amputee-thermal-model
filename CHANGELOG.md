@@ -143,6 +143,10 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Zenodo DOI for v0.3.0 (10.5281/zenodo.25129903) in `CITATION.cff` (`doi` and `identifiers`), the README BibTeX entry, the formulation document and the roadmap.
 
 ### Fixed
+- **Full reference for the upper bound of `skin_exercise_factor`.** The 3.9× ceiling was cited as "Hoffmann et al. 1995" with no title, journal or DOI, and H2.2b said it was "already in the H2.2 evidence", which it is not. It is now cited in full: Hoffmann, Uçkay, Fischer, Wen, Franzeck & Bollinger (1995), *Int J Microcirc* 15:53–59, doi:10.1159/000178950 (calf skin reactive hyperaemia 3.9 ± 1.9× after a 3-min arterial occlusion, 20 volunteers).
+  - **Checked against the paper.** The value is unchanged, so no result changes.
+  - **Not in Scite.** The paper is not indexed there; it was checked against the PDF and its Crossref record, whose DOI carries Karger's 2008 online date.
+  - **Files.** Added to `docs/references.md` (with Tew et al. 2010, the lower bound, which was also missing) and to the formulation references. The DOI is added in `parameters.csv`/`.md`, H2.2b, W1, `limitations.md` and the `ThermalParameters` comment.
 - **Console output restored.** The output was removed by an earlier lint pass (`036c849`, flake8-print), which replaced the print statements with empty loops. No model or ML numbers change.
   - **Library.** `ThermalClassifier.print_results()` and `print_confusion_matrix()` printed nothing; they print again. The two modules are added to the `T201` per-file ignores.
   - **Examples.** These now print their metrics, so the release log contains the numbers (roadmap maintenance item):

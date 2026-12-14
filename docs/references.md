@@ -67,6 +67,10 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 
 30. Liew, H., Tang, W., Plassmann, P., et al. (2024). Infrared thermography shows that a temperature difference of 2.2 °C (4 °F) or greater between corresponding sites of neuropathic feet does not always lead to a diabetic foot ulcer. *Journal of Diabetes Science and Technology*, 19(6), 1624–1634. https://doi.org/10.1177/19322968241249970. Sets the scale of the O1 level tolerance in [validation_protocol.md](validation_protocol.md); 20.3 % of plantar regions in ulcer-free feet exceeded 2.2 °C over 12 months.
 
+31. Tew, G. A., Ruddock, A. D., & Saxton, J. M. (2010). Skin blood flow differentially affects near-infrared spectroscopy-derived measures of muscle oxygen saturation and blood volume at rest and during dynamic leg exercise. *European Journal of Applied Physiology*, 110(5), 1083–1089. https://doi.org/10.1007/s00421-010-1596-2. Thigh skin vascular conductance about 1.4× rest early in knee-extension exercise; lower bound of `skin_exercise_factor` (hypothesis 2.2b).
+
+32. Hoffmann, U., Uçkay, I., Fischer, M., Wen, S., Franzeck, U. K., & Bollinger, A. (1995). Simultaneous assessment of muscle and skin blood fluxes with the laser-Doppler technique. *International Journal of Microcirculation*, 15, 53–59. https://doi.org/10.1159/000178950. Calf skin reactive hyperaemia 3.9 ± 1.9× after a 3-min occlusion; upper bound of `skin_exercise_factor` (hypothesis 2.2b). Not indexed in Scite; checked against the paper and its Crossref record (the DOI carries Karger's 2008 online date).
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
