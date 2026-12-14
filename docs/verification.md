@@ -182,7 +182,7 @@ The walk change is walk end minus pre-walk; the recovery change is rest end minu
 
 The model's start (29.05 °C at 10 °C, 32.70 °C at 25 °C) is its own steady state, not a fit to the measured start. RMSE over the three later targets: S1 10 °C 1.34, S2 10 °C 4.88, S1 25 °C 2.85, S2 25 °C 2.04 °C. Most of it is an offset between subjects (S2 is 3–5 °C warmer than S1 in the same chamber), which a single default physiology cannot represent.
 
-The 10 °C post-walk cooling is the largest disagreement. It is gap G2 in [limitations.md §6](limitations.md): no parameter set in the 13-factor sensitivity box reaches below −1.24 °C.
+The 10 °C post-walk cooling is the largest disagreement. It is gap G2 in [limitations.md §6](limitations.md). On the default basis, no parameter set in the 13-factor sensitivity box reaches below −1.24 °C. On the sourced basis the 19-factor box reaches it, mostly through the walking heat path, but not together with the other gaps ([SA1](hypotheses/SA1_sourced_sensitivity.md)).
 
 (v0.1.x showed a table with rounded targets of unknown origin, such as a +3 °C walk rise at 10 °C, together with RMSE figures from per-profile tuning. The raw data do not support those targets and the figures are withdrawn; see `subjects/profiles.py`.)
 

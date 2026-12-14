@@ -824,7 +824,7 @@ Each parameter is described in two independent ways.
 - **Fixed**: the same value in every simulation.
 - **Population**: drawn separately for each synthetic subject from a normal distribution, mean ± SD, truncated to [min, max] (or to ≥ 0 where no bounds are given).
 - **Calibrated**: left free when fitting to measured studies, within physiological bounds. The fits free two or three parameters: $\sigma_p$ and $H$, plus one of $h_0$ or $\Delta T_w$.
-- **Sensitivity**: varied uniformly over the stated range in the global sensitivity analysis (Morris and Sobol, 13 factors).
+- **Sensitivity**: varied uniformly over the stated range in the global sensitivity analysis (Morris and Sobol: 13 factors on the default configuration, 19 on the sourced configuration).
 - **Scenario**: set by the simulated situation (room, condition, protocol).
 
 **Evidence for the default value:**
@@ -938,7 +938,11 @@ The global sensitivity analysis varies the 13 factors marked *Sensitivity* over 
 
 Assumed values with high sensitivity are therefore the first to source or to measure in roadmap Phases 1 and 3.
 
-The sensitivity analysis above was run on the default configuration. It has not yet been repeated on the sourced configuration of section 13.6.
+The ranking above is for the default configuration. On the sourced configuration of section 13.6, 19 factors were varied, adding fat area, $k_a$, $\tau_a$, $E$ and $q''_{\text{fr}}$ ([SA1](hypotheses/SA1_sourced_sensitivity.md)):
+
+- resting perfusion and the exposed-skin coefficient still dominate the resting and bare-limb temperatures. The bare limb reaches the measured value only with $\sigma_p$ below every source;
+- the walking responses are dominated by friction $q''_{\text{fr}}$, exercise skin perfusion $E$ and the arterial inflow temperature, not by hyperaemia $H$, because the fat layer screens the muscle;
+- seven factors have total-order indices below 0.05 for every observable (upper 95 % bound) and could be fixed: the hyperaemia time constant, both muscle metabolic rates, the core rise and its time constant, the interface gap resistance and $\tau_a$.
 
 ### 13.6 The default and the sourced configuration
 

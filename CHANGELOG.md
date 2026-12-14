@@ -8,6 +8,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Changed
+- SA1: global sensitivity and reach re-run on the sourced basis (pre-registered, `docs/hypotheses/SA1_sourced_sensitivity.md`; `scripts/sa1_sourced_sensitivity.py`; `docs/changes/metrics/sa1_sourced_sensitivity.json` and `_n512.json`). It uses 19 factors on the G4c central configuration: the 14 existing factors with their ranges, plus fat area, A1 k and τ, exercise skin perfusion and friction at their sourced ranges.
+  - **Precision (SR2).** At N = 256 two outputs failed the pre-registered precision rule. The rule's single re-run at N = 512 resolved all 10, with the leading factors unchanged.
+  - **Reach.**
+    - Every measurement is within reach, but not jointly: no setting reaches G1, G2 and G4 together.
+    - The bare limb (G4) is reached only with `perfusion_scale` 0.30–0.48, below every source.
+    - The Klute walking rise (G1) is reached with sourced perfusion, but only with the walking heat path near the top of its sourced range and a cool arterial inflow. It is never reached without that path (at most 2.79 °C).
+    - The 10 °C post-walk cooling (G2), out of reach on the default basis, is reachable on the sourced basis (minimum −3.31 °C).
+  - **Ranking.**
+    - The walking responses are controlled by friction, exercise skin perfusion and arterial inflow temperature. Muscle hyperaemia is not a leading factor for any output (largest S_T 0.13), because the fat screens the muscle.
+    - Seven factors are fixable (S_T upper bound below 0.05 everywhere), among them both muscle metabolic rates.
+  - **Predictions.** Q4, Q6 and Q7 confirmed; Q1 and Q2 partly confirmed; Q3 (G2 out of reach) and Q5 (perfusion or hyperaemia leading at least 7 of 10 outputs) not confirmed.
+  - **Docs updated (SR4).** `limitations.md` (G1(a), the G2 row and lever, G4(a)), the roadmap's sensitivity row, `verification.md` §3 and `model_formulation.md` §13 (the PDF is regenerated). The P2.2 and P2.3 JSONs stay as the default-basis record. Default parameters are unchanged.
 - Batsirai Magunje (iYunivesithi Walter Sisulu, ORCID 0000-0002-0143-1676) joins as co-author.
   - **Where he is added.** `CITATION.cff` (read by Zenodo at the next release), `pyproject.toml`, the synthetic-dataset citation, and the formulation document and its PDF.
   - **Contact email.** Chrispin Kabuya's email in `CITATION.cff` and `pyproject.toml` is now the work address, ckabuya@uj.ac.za.
