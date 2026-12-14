@@ -78,6 +78,33 @@ def test_energy_identity_with_fat(has_localized, doffed):
         assert ode.capacitances @ dy[:n] == pytest.approx(rhs, rel=1e-9, abs=1e-9)
 
 
+def test_energy_identity_with_fat_and_walking_heat_paths():
+    """W1 configuration: fat node with dermis heat, exercise skin perfusion,
+    friction and cooled arterial inflow all on together."""
+    params = replace(
+        ThermalParameters(),
+        perfusion_scale=0.7,
+        q_basal_skin_vol=1827.0,
+        skin_exercise_factor=3.9,
+        interface_friction_w_m2=55.0,
+        arterial_cold_coeff=0.15,
+        arterial_cold_tau_s=1800.0,
+        pre_ambient_c=23.0,
+        t_ambient=10.0,
+    )
+    ode, _ = _ode(FAT_GEOM, params, True, activity=0.8)
+    rng = np.random.default_rng(5)
+    n = ode.n_temp
+    for _ in range(20):
+        y = np.concatenate([rng.uniform(24, 37, n), rng.uniform(0, 0.02, 2), [0.7, 0.2]])
+        dy = ode(600.0, y)
+        t = ode.heat_terms(600.0, y)
+        assert t["Q_friction"] > 0.0
+        rhs = t["Q_metabolic"] + t["Q_perfusion"] + t["Q_friction"]
+        rhs -= t["Q_evaporation"] + t["Q_ambient"]
+        assert ode.capacitances @ dy[:n] == pytest.approx(rhs, rel=1e-9, abs=1e-9)
+
+
 def test_thin_fat_layer_tends_to_no_fat():
     """A vanishing fat layer nearly reproduces the bare limb without fat.
 
