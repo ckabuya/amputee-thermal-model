@@ -71,6 +71,17 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 
 32. Hoffmann, U., Uçkay, I., Fischer, M., Wen, S., Franzeck, U. K., & Bollinger, A. (1995). Simultaneous assessment of muscle and skin blood fluxes with the laser-Doppler technique. *International Journal of Microcirculation*, 15, 53–59. https://doi.org/10.1159/000178950. Calf skin reactive hyperaemia 3.9 ± 1.9× after a 3-min occlusion; upper bound of `skin_exercise_factor` (hypothesis 2.2b). Not indexed in Scite; checked against the paper and its Crossref record (the DOI carries Karger's 2008 online date).
 
+### Earlier models and modelling practice ([background.md](background.md))
+33. Peery, J. T., Klute, G. K., Blevins, J. J., & Ledoux, W. R. (2006). A three-dimensional finite element model of the transtibial residual limb and prosthetic socket to predict skin temperatures. *IEEE Transactions on Neural Systems and Rehabilitation Engineering*, 14(3), 336–343. https://doi.org/10.1109/TNSRE.2006.881532
+34. McCorkle, J. O., & McCullough, M. B. (2022). Development of a finite element–based model for the thermal assessment of transtibial prosthetic liners. *Prosthetics and Orthotics International*, 46(5), 432–436. https://doi.org/10.1097/PXR.0000000000000126
+35. Mathur, N., Glesk, I., & Buis, A. W. P. (2016). Thermal time constant: Optimising the skin temperature predictive modelling in lower limb prostheses using Gaussian processes. *Healthcare Technology Letters*, 3(2), 98–104. https://doi.org/10.1049/htl.2015.0023
+36. Gulati, T., Hatwar, R., Unnikrishnan, G. U., Rubio, J. E., & Reifman, J. (2022). A 3-D virtual human model for simulating heat and cold stress. *Journal of Applied Physiology*, 133(2), 288–310. https://doi.org/10.1152/japplphysiol.00089.2022
+37. Oberkampf, W. L., Trucano, T. G., & Hirsch, C. (2004). Verification, validation, and predictive capability in computational engineering and physics. *Applied Mechanics Reviews*, 57(5), 345–384. https://doi.org/10.1115/1.1767847
+38. Henninger, H. B., Reese, S. P., Anderson, A. E., & Weiss, J. A. (2010). Validation of computational models in biomechanics. *Proceedings of the Institution of Mechanical Engineers, Part H*, 224(7), 801–812. https://doi.org/10.1243/09544119jeim649
+39. Sherk, V. D., Bemben, M. G., & Bemben, D. A. (2010). Interlimb muscle and fat comparisons in persons with lower-limb amputation. *Archives of Physical Medicine and Rehabilitation*, 91(7), 1077–1081. https://doi.org/10.1016/j.apmr.2010.04.008
+
+All seven were checked in Scite on 15 December 2026: each exists, matches its DOI and has no retraction or editorial notice.
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.

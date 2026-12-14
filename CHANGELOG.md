@@ -7,7 +7,14 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Added
+- **Background and glossary** (`docs/background.md`) for readers coming from different fields.
+  - **Part 1** explains the four kinds of thermal model for the limb (whole-body thermoregulation, finite-element limb and socket, data-driven, lumped) with a comparison table. It says why a lumped model is used, what it must prove, and what it is and is not for.
+  - **Part 2** is a glossary grouped by field: heat transfer, bioheat, anatomy, physiology and clinical terms, prosthetics, modelling and numerics, statistics and validation, sensors, data science. Code parameter names are given where a term maps to one.
+  - **Links.** Linked from `docs/index.md` and the README. The seven references it adds to the literature (Peery 2006, McCorkle & McCullough 2022, Mathur 2016b, Gulati 2022, Oberkampf 2004, Henninger 2010, Sherk 2010) are in `docs/references.md` (entries 33–39), checked in Scite.
+
 ### Changed
+- `docs/index.md`: the use case "Pre-Ulcer Hotspot & Skin-Integrity Risk Screening" is renamed "Prototyping Skin-Integrity Monitoring (synthetic data)". It now states that the model simulates the temperature signature of a lesion but does not predict who will develop one, and that logic developed on synthetic data must be validated on clinical data.
 - SA1: global sensitivity and reach re-run on the sourced basis (pre-registered, `docs/hypotheses/SA1_sourced_sensitivity.md`; `scripts/sa1_sourced_sensitivity.py`; `docs/changes/metrics/sa1_sourced_sensitivity.json` and `_n512.json`). It uses 19 factors on the G4c central configuration: the 14 existing factors with their ranges, plus fat area, A1 k and τ, exercise skin perfusion and friction at their sourced ranges.
   - **Precision (SR2).** At N = 256 two outputs failed the pre-registered precision rule. The rule's single re-run at N = 512 resolved all 10, with the leading factors unchanged.
   - **Reach.**

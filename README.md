@@ -305,6 +305,7 @@ The outputs are linked rather than copied, so they cannot drift from the code.
 
 ## Documentation
 
+- [Background and Glossary](docs/background.md): the kinds of thermal model (whole-body, finite-element, data-driven, lumped) and where this one sits; a glossary of terms from physics, anatomy, physiology, prosthetics, modelling, statistics and sensors
 - [Model Description](docs/model_description.md): physics and assumptions
 - [Model Formulation](docs/model_formulation.md) ([PDF](docs/model_formulation.pdf)): the physics and mathematics without code: governing equations, derivations, assumptions, initial and boundary conditions, and every variable and parameter
 - [Parameter Ledger](docs/parameters.md) ([CSV](docs/parameters.csv)): every parameter with its default, role (fixed, population, calibrated, sensitivity, scenario), model ranges, literature range and verified source
