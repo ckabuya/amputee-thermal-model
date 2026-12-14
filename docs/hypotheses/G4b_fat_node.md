@@ -85,3 +85,13 @@ LOSO is run for the central case. **References:** R1 at 0.7 with A1 (χ² 18.41,
   - H2.2b, walking skin perfusion: the skin warms directly, bypassing the fat;
   - H2.4, liner–socket friction heat: heat generated at the interface.
 - **The skin node's properties.** With fat resolved, the 2 mm skin node is dermis. The defaults (perfusion 4e-4 s⁻¹, 360 W/m³) are fat-like; IT'IS dermis values are much higher (1.97e-3 s⁻¹, 1827 W/m³). This bears on both the bare limb and the walking rises, and is a candidate for its own pre-registered item.
+
+## Re-run after S1 (2026-12-14)
+
+Re-run with the verified fat node (perfused ring, two nodes), as pre-registered in [RS1](RS1_sourced_rerun.md). Metrics: `docs/changes/metrics/rerun_s1/g4b_fat_node.json`.
+
+- **Central χ²:** 22.17 → 22.20. **Decision: D3, unchanged.**
+- **Bare limb:** 29.25 → 29.67 °C (z 1.86 → 2.38).
+- **Klute rest level:** 30.73 → 31.11 °C.
+- **Walking and recovery changes:** each moves by at most 0.18 °C.
+- The numbers above in this document are those of the single half-annulus node.

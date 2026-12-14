@@ -86,3 +86,12 @@ The sourced values are used whatever the fit. Rejecting a sourced value because 
 
   Higher skin blood flow ties the skin to arterial temperature. That helps the cold-room dynamics and hurts the bare-limb steady state. The lower-leg source (Gulati 2022, 2.9e-4 s⁻¹) is the value used. This is recorded as a sensitivity, not as support for raising perfusion, which would be tuning.
 - **Next:** the walking heat path on this configuration, re-testing H2.2b (walking skin perfusion) and H2.4 (friction). Per this result, H2.2b acts on the most sensitive quantity.
+
+## Re-run after S1 (2026-12-14)
+
+Re-run with the verified fat node (perfused ring, two nodes), as pre-registered in [RS1](RS1_sourced_rerun.md). Metrics: `docs/changes/metrics/rerun_s1/g4c_dermis_skin.json`.
+
+- **Central χ²:** 22.74 → 22.97.
+- **Against the re-run G4b:** Δχ² is 0.77 and the largest |Δz| is 0.276 (Peery donning rise). **Decision: D1 (immaterial), unchanged, but narrowly** (thresholds 1 and 0.3).
+- **Bare limb:** 29.43 → 29.81 °C (z 2.08 → 2.54).
+- **Upper bound (IT'IS perfusion):** χ² 29.98 → 31.62.

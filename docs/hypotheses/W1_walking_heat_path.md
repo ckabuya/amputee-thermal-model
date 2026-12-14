@@ -94,3 +94,24 @@ LOSO Σz² at the corner is 16.1.
 - **The 25 °C contrast remains.** Every cell that closes G2 cools the Mathur 25 °C final rest below zero, against +0.48 °C measured. The model's 10 °C and 25 °C recoveries still move together, as in H2.4.
 - **G4 is unaffected.** The bare limb stays at z 2.08 in every cell.
 - **No default change.** W1 sets the measurement request for the gap register: calf skin blood flow during walking, liner–socket slip and shear during gait, and muscle hyperaemia in the residual limb.
+
+## Re-run after S1 (2026-12-14): decision changes to D2
+
+Re-run with the verified fat node (perfused ring, two nodes), as pre-registered in [RS1](RS1_sourced_rerun.md). Metrics: `docs/changes/metrics/rerun_s1/w1_walking_heat_path.json`.
+
+| Cell | χ² (old → new) | Klute walking rise, z (old → new) | G2 z (old → new) |
+|---|---|---|---|
+| E 1, q 0 | 22.74 → 22.97 | 0.94 → 1.01 °C, −2.37 → −2.30 | 1.66 → 1.61 |
+| E 1.4, q 20 (sourced hyperaemia) | 12.37 → 14.34 | 1.68 → 1.67 °C, −1.56 → −1.57 | 1.07 → 1.13 |
+| E 3.9, q 55 (corner) | 16.09 → 15.43 | 2.25 → 2.04 °C, −0.93 → −1.16 | −0.28 → 0.13 |
+
+- **Decision: D2 by the rule above.** The corner leaves Klute |z| > 1 (1.16), and no cell reaches |z| ≤ 1: the closest is −1.16 to −1.17.
+  - The walking heat path is **ruled out** as the explanation of the Klute walking rise within sourced ranges on sourced anatomy.
+  - G1 is recorded in the gap register as unexplained by the tissue and interface physics in the model.
+  - The open explanations become the observation itself (socks over the liner in 8 of 9 participants, sensor contact, start state; see G3) and the liner and socket side.
+  - No default change, as before.
+- **What still stands from the result above:**
+  - These sources improve the overall fit (χ² 13.0–15.6 in every cell with friction or E 3.9, against 23.0 without).
+  - G2 reaches |z| < 1 in five cells, all with reduced muscle hyperaemia.
+  - The 25 °C contrast is still missed.
+- **The P2 note above is superseded.** P2 predicted the corner would stay below 2.2 °C with |z| > 1. On the verified fat node that now holds: 2.04 °C, |z| 1.16.

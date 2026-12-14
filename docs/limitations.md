@@ -160,6 +160,11 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
 - **(d) Geometry** [plausible].
   - There is no bone and no proximal-distal gradient.
 
+- **Status on the sourced basis (RS1, 2026-12-14; [hypotheses/RS1_sourced_rerun.md](hypotheses/RS1_sourced_rerun.md))** [tested]. On sourced anatomy with the verified fat node, the walking heat paths over their full sourced ranges leave the Klute rise at most 2.04 °C (z −1.16), with W1's decision now D2 ([hypotheses/W1_walking_heat_path.md](hypotheses/W1_walking_heat_path.md)).
+  - G1 is therefore unexplained by the tissue and interface physics in the model.
+  - The open explanations are the observation and the prosthesis side: socks over the liner (8 of 9 participants), sensor contact, the start state, and liner and socket heat exchange during gait.
+  - *Evidence:* liner-surface temperature during walking, with and without socks, at a documented start state.
+
 ### G2: Mathur 10 °C post-walk cooling
 
 - **(a) Non-equilibrium start** [supported by the raw data, P2.1a].
@@ -191,6 +196,8 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
 - Roadmap 2.4 bound ([hypotheses/H2.4_interface_friction.md](hypotheses/H2.4_interface_friction.md)): liner–socket friction heat, sized from published shear and slip data (0–55 W/m² at full activity), was tested together with the fat layer. With 10.6 mm of fat it lifts the Klute walking rise from 1.3 to 1.8 °C (3.1 °C measured), and the best 10 °C final-rest change is −0.45 °C (−1.69 °C measured). It also cools the 25 °C final rest, against the measured contrast. Friction is not adopted; it remains an opt-in parameter (`interface_friction_w_m2`, default 0). Exercise-driven skin blood flow is the remaining candidate and needs measured during-walking data.
 - Hypothesis 2.2b bound ([hypotheses/H2.2b_exercise_skin_perfusion.md](hypotheses/H2.2b_exercise_skin_perfusion.md)): skin perfusion that rises with walking (opt-in `skin_exercise_factor`, default 1) was tested together with the fat layer. No measurement of calf skin blood flow during walking was found; the sourced range is 1.4× (Tew et al. 2010, thigh) to 3.9× (calf reactive hyperaemia). Within it, with 10.6 mm of fat, the Klute walking rise reaches 1.8 °C (3.1 °C measured) and the 10 °C final rest stays above +0.1 °C (−1.69 °C measured). Even at 8× neither gap closes, and the Mathur 10 °C walking change grows to 1.6 °C (0.25 °C measured). Both bypass paths named by the 2.1 bound (friction and skin perfusion) are now bounded and neither is enough.
 
+
+- **Status on the sourced basis (RS1, 2026-12-14; [hypotheses/RS1_sourced_rerun.md](hypotheses/RS1_sourced_rerun.md)).** With sourced anatomy and the verified fat node, the bare limb is 29.81 °C against 27.7 ± 0.83 °C (z 2.54). It is the largest remaining misfit, and every Bayesian set-up misses it out of sample. Candidate (b) below (regional and distal cooling) now carries more weight, together with the 1-D geometry: bone is not included, and there is no proximal–distal gradient. A pre-registered bone bound comes next.
 
 - **(a) Low resting perfusion** [supported]: P2.2 shows this observable is controlled by resting perfusion and the surface coefficient `h_base`, not by anything inside the socket. A lower residual-limb perfusion closes it, but conflicts with the walking observables at the default hyperemia.
 - **(b) Regional cooling** [supported]: the 12-site measurement varies by 3.5 °C (distal anteromedial 26.3 °C, middle anteromedial 29.8 °C; Ghoseiri et al. 2021).
