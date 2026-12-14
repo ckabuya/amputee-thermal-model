@@ -265,6 +265,13 @@ class ThermalParameters:
     # P2.2 behaviour). The 1-D finite-volume reference showed that "uniform"
     # under-predicts the walking rise (docs/changes/...#p23).
     muscle_core_model: str = "perfused"
+    # Fat ring (roadmap 2.1; F1). "half_annulus" (default): conduction-only
+    # half-layer resistances, which leave a level offset of up to 0.74 °C when
+    # fat perfusion is on (docs/hypotheses/V1_fat_lumping_error.md).
+    # "perfused" (opt-in): exact steady-state T-network of a perfused annulus
+    # (modified Bessel solution); F1 missed its walking-error threshold by
+    # 0.002 °C, so it was not made the default (docs/hypotheses/F1_perfused_fat_ring.md).
+    fat_ring_model: str = "half_annulus"
 
     # Localized pathology
     hotspot_heat_w: float = 0.0  # Extra localized heat (W)

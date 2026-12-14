@@ -86,6 +86,8 @@ The reference now has an optional fat layer. It also follows the lumped model's 
 
 On the sourced configuration, the single fat node keeps the walking-response error to at most 0.14 °C. It leaves a level offset of up to 0.74 °C after 10 min, with the lumped interface too cold, largest in a 10 °C room. The cause is perfusion in the fat: its penetration length (≈ 12.6 mm) is about the fat thickness, so the conduction-only half-annulus resistance is not exact. Without fat perfusion the error falls to 0.03 °C or less. The fat node is not yet verified for level predictions.
 
+F1 adds an opt-in exact perfused-annulus fat ring (`fat_ring_model="perfused"`; [hypotheses/F1_perfused_fat_ring.md](hypotheses/F1_perfused_fat_ring.md)). With it, the error after 10 min is at most 0.19 °C, the steady-state error at most 0.016 °C, and the walking error at most 0.10 °C. The remaining error is the donning transient (up to 0.71 °C in the first minutes).
+
 ### 1.6 Calibration and cross-prediction (P2.1)
 
 `validation.calibration` fits shared physiological parameters to verified observations (Klute 2014, Peery 2005, Ghoseiri 2021) using their between-subject SDs, and predicts each study from a fit to the others. See the [change record](changes/v0.2.0_physics_revision.md#p21-calibration-against-verified-observations-and-cross-prediction). Result: parameters reach physiological bounds and held-out errors reach 1.4–2.0 SD, which points to a missing mechanism rather than a calibration problem.

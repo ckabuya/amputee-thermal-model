@@ -25,6 +25,11 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Title and descriptions say "physics-based" instead of "physics-inspired", in line with the README: `CITATION.cff` title (used by Zenodo from the next release), README and `docs/index.md` BibTeX, `pyproject.toml` description and the package docstring. The `docs/index.md` BibTeX now matches the README (version 0.3.0, DOI). Archived Zenodo records keep their titles, matching their archived files.
 
 ### Added
+- F1, an exact perfused-annulus fat ring (pre-registered, `docs/hypotheses/F1_perfused_fat_ring.md`; `docs/changes/metrics/f1_fat_ring.json`).
+  - **Option.** New `fat_ring_model`: `"half_annulus"` (default, the V1 behaviour) or `"perfused"`. `"perfused"` is the exact steady-state T-network of a perfused annulus from the modified Bessel solution: inner and outer resistances plus a perfusion shunt. A network whose node is the volume mean was rejected because it needs a negative conductance.
+  - **Result.** On the sourced configuration, the error after 10 min falls from 0.74 to 0.19 °C, and the steady-state interface error from 0.69 to 0.016 °C. The worst walking error is 0.102 °C, which misses the pre-registered 0.10 by 0.002 °C.
+  - **Decision.** P1 and P3 confirmed; P2 not confirmed; D2 by rule, so the default is unchanged. Adoption is left to the owner.
+  - **Tests.** 18 new test cases in `tests/test_fat_node.py`: exactness to 1e-9 against the Bessel solution, the conduction limit, positivity, cooperativity, decay and steady-state limit with fat, and the energy identity for both ring models.
 - V1, lumping error of the fat node against a resolved reference (pre-registered, `docs/hypotheses/V1_fat_lumping_error.md`; `docs/changes/metrics/v1_fat_lumping.json`).
   - **Reference changes.** `validation/reference_fd.py` gains an optional fat layer, the A1 arterial inflow and exercise skin perfusion. It now follows the lumped warm-start convention (initial state in the pre-session room). It refuses friction. Without fat its results are unchanged.
   - **Result.** On the sourced configuration, the walking-response error is at most 0.14 °C, but a level offset of up to 0.74 °C remains, with the lumped interface too cold. P1 confirmed; P2 and P3 not confirmed; decision D2.

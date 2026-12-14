@@ -6,8 +6,9 @@ of P0.2 ("uniform") and of P2.3 ("perfused"), and compares the skin-liner
 interface temperature with the resolved finite-volume reference. V1 adds a
 third set, "sourced": the G4c configuration with the fat node (Sherk
 composition, 2.5 mm skin, dermis heat, perfusion 0.7, hyperaemia 8, A1 central
-from a 23 °C pre-session room), against the reference with its fat layer. Run
-from the repository root:
+from a 23 °C pre-session room), against the reference with its fat layer. F1
+adds "sourced_perfused_ring", the same set with the perfused-annulus fat ring
+(``fat_ring_model="perfused"``). Run from the repository root:
 
     python scripts/lumping_error_report.py [--json out.json]
 """
@@ -40,12 +41,17 @@ SOURCED_PARAMS = {
     "arterial_cold_coeff": 0.15,
     "arterial_cold_tau_s": 1800.0,
     "pre_ambient_c": 23.0,
+    "fat_ring_model": "half_annulus",
 }
 
 
 def setup(model: str, amb: float):
     if model == "sourced":
         return SOURCED_GEOMETRY, ThermalParameters(t_ambient=amb, **SOURCED_PARAMS)
+    if model == "sourced_perfused_ring":  # F1
+        return SOURCED_GEOMETRY, ThermalParameters(
+            t_ambient=amb, **{**SOURCED_PARAMS, "fat_ring_model": "perfused"}
+        )
     return Geometry(distal_taper_ratio=1.0), ThermalParameters(
         t_ambient=amb, muscle_core_model=model
     )
@@ -64,7 +70,7 @@ def main() -> None:
     te = np.arange(0.0, 9001.0, 30.0)
     i60, i90 = 120, 180
     rows = []
-    for model in ("uniform", "perfused", "sourced"):
+    for model in ("uniform", "perfused", "sourced", "sourced_perfused_ring"):
         for ln in ("silicone_standard", "pelite_foam_fabric", "tpe_cushion"):
             for amb in (10.0, 23.0, 30.0):
                 for init in ("donning", "steady_state"):
