@@ -37,6 +37,14 @@ temperature, no hyperaemia). With no fat the layer has no cells and the model
 is the previous one. The A1 arterial inflow (time-dependent resting arterial
 temperature) and the H2.2b exercise skin perfusion act as in the lumped model;
 both are off at the defaults. Liner-socket friction (H2.4) is not represented.
+
+Bone core (B1, bound only): ``build_model(..., bone=BoneSpec(...))`` replaces
+the inner part of the muscle cylinder (radius ``BoneSpec.radius_m``, outer
+muscle radius unchanged) with a bone core of its own properties, heat
+generation and resting perfusion at the arterial temperature (no hyperaemia;
+scaled by ``perfusion_scale`` like every tissue). ``BONE_TISSUES`` holds the
+IT'IS V5.0 values for cortical bone and yellow marrow. Without ``bone`` the
+model is unchanged.
 """
 
 from __future__ import annotations
@@ -70,8 +78,38 @@ from ..core.solver import (
     skin_exercise_multiplier,
 )
 
-LAYERS = ("muscle", "fat", "skin", "liner", "socket")
-MUSCLE, FAT, SKIN, LINER, SOCKET = range(len(LAYERS))
+# Layer indices. "bone" (B1) is listed last so that the other indices are
+# unchanged; radially it is the innermost layer.
+LAYERS = ("muscle", "fat", "skin", "liner", "socket", "bone")
+MUSCLE, FAT, SKIN, LINER, SOCKET, BONE = range(len(LAYERS))
+RADIAL_ORDER = ("bone", "muscle", "fat", "skin", "liner", "socket")
+TISSUE_LAYERS = (BONE, MUSCLE, FAT, SKIN)
+
+
+@dataclass(frozen=True)
+class BoneSpec:
+    """Central bone core (B1): radius (m), k (W/m·K), ρc (J/m³K), resting
+    perfusion (1/s, before ``perfusion_scale``) and heat generation (W/m³)."""
+
+    radius_m: float
+    k: float
+    rho_c: float
+    perfusion: float
+    q_vol: float
+
+
+# IT'IS V5.0 (local database): perfusion ml/min/kg × ρ / 6e7 -> 1/s; heat
+# W/kg × ρ -> W/m³. Whole-body tissue averages.
+BONE_TISSUES = {
+    "cortical": {"k": 0.32, "rho_c": 1908.0 * 1312.833, "perfusion": 10 * 1908.0 / 6e7,
+                 "q_vol": 0.154868932 * 1908.0},
+    "yellow_marrow": {"k": 0.192135101, "rho_c": 980.0 * 2065.0, "perfusion": 30 * 980.0 / 6e7,
+                      "q_vol": 0.464606796 * 980.0},
+}  # fmt: skip
+
+
+def bone_spec(tissue: str, radius_m: float) -> BoneSpec:
+    return BoneSpec(radius_m=radius_m, **BONE_TISSUES[tissue])
 
 
 @dataclass(frozen=True)
@@ -83,12 +121,15 @@ class FDGrid:
     skin: int = 8
     liner: int = 10
     socket: int = 6
+    bone: int = 8  # used only with a bone core (B1)
     scale: int = 1
 
-    def cells(self, has_fat: bool = False) -> dict[str, int]:
+    def cells(self, has_fat: bool = False, has_bone: bool = False) -> dict[str, int]:
         c = {n: getattr(self, n) * self.scale for n in LAYERS}
         if not has_fat:
             c["fat"] = 0
+        if not has_bone:
+            c["bone"] = 0
         return c
 
 
@@ -107,6 +148,7 @@ class FDModel:
     A_out: float
     A_skin: float
     params: ThermalParameters
+    bone: BoneSpec | None = None
 
     @property
     def n(self) -> int:
@@ -118,7 +160,11 @@ class FDModel:
 
 
 def build_model(
-    geometry: Geometry, liner: LinerSpec, params: ThermalParameters, grid: FDGrid = FDGrid()
+    geometry: Geometry,
+    liner: LinerSpec,
+    params: ThermalParameters,
+    grid: FDGrid = FDGrid(),
+    bone: BoneSpec | None = None,
 ) -> FDModel:
     if getattr(geometry, "distal_taper_ratio", 1.0) != 1.0:
         raise ValueError("the finite-volume reference is a cylinder: distal_taper_ratio must be 1")
@@ -127,8 +173,13 @@ def build_model(
     g = geometry.with_liner(liner)
     L = g.length
     has_fat = g.fat_thickness > 0.0
-    bounds = [0.0, g.r_muscle_out, g.r_fat_out, g.r_skin_out, g.r_liner_out, g.r_socket_out]
+    has_bone = bone is not None and bone.radius_m > 0.0
+    if has_bone and not 0.0 < bone.radius_m < g.r_muscle_out:
+        raise ValueError("bone radius must lie inside the muscle cylinder")
+    r_b = bone.radius_m if has_bone else 0.0
+    bounds = [0.0, r_b, g.r_muscle_out, g.r_fat_out, g.r_skin_out, g.r_liner_out, g.r_socket_out]
     props = {
+        "bone": (bone.k, bone.rho_c) if has_bone else (1.0, 1.0),
         "muscle": (MATERIAL_PROPERTIES["muscle"].k, MATERIAL_PROPERTIES["muscle"].rho * MATERIAL_PROPERTIES["muscle"].cp),
         "fat": (MATERIAL_PROPERTIES["fat"].k, MATERIAL_PROPERTIES["fat"].rho * MATERIAL_PROPERTIES["fat"].cp),
         "skin": (MATERIAL_PROPERTIES["skin"].k, MATERIAL_PROPERTIES["skin"].rho * MATERIAL_PROPERTIES["skin"].cp),
@@ -136,11 +187,11 @@ def build_model(
         "socket": (MATERIAL_PROPERTIES["socket"].k, MATERIAL_PROPERTIES["socket"].rho * MATERIAL_PROPERTIES["socket"].cp),
     }  # fmt: skip
     faces, layer, k, rc = [0.0], [], [], []
-    for li, name in enumerate(LAYERS):
-        n = grid.cells(has_fat)[name]
-        f = np.linspace(bounds[li], bounds[li + 1], n + 1)[1:]
+    for ri, name in enumerate(RADIAL_ORDER):
+        n = grid.cells(has_fat, has_bone)[name]
+        f = np.linspace(bounds[ri], bounds[ri + 1], n + 1)[1:]
         faces.extend(f.tolist())
-        layer.extend([li] * n)
+        layer.extend([LAYERS.index(name)] * n)
         k.extend([props[name][0]] * n)
         rc.extend([props[name][1]] * n)
     r = np.array(faces)
@@ -181,6 +232,7 @@ def build_model(
         A_out=2 * np.pi * r[-1] * L,
         A_skin=2 * np.pi * g.r_skin_out * L,
         params=params,
+        bone=bone if has_bone else None,
     )
 
 
@@ -201,6 +253,10 @@ def _sources(m: FDModel, T, activity, a_perf, core_offset, t=None):
     q[fat] += p.perfusion_fat * p.perfusion_scale * rho_cb * m.V[fat] * (T_art - T[fat])
     q[skn] = p.q_basal_skin_vol * m.V[skn]
     q[skn] += p.perfusion_skin * p.perfusion_scale * F_s * rho_cb * m.V[skn] * (T_art - T[skn])
+    if m.bone is not None:
+        b = m.layer == BONE
+        q[b] = m.bone.q_vol * m.V[b]
+        q[b] += m.bone.perfusion * p.perfusion_scale * rho_cb * m.V[b] * (T_art - T[b])
     return q
 
 
@@ -284,8 +340,9 @@ def initial_state(m: FDModel, a0: float, kind: str, t0: float = 0.0) -> np.ndarr
         sol = root(f, np.full(N, 32.5), tol=1e-10)
         T0 = sol.x
     elif kind == "donning":
-        tissue = m.layer <= SKIN
+        tissue = np.isin(m.layer, TISSUE_LAYERS)
         nt = int(tissue.sum())
+        assert tissue[:nt].all(), "tissue cells must come first"
 
         def f(Tt):
             T = np.full(N, p.t_ambient)
@@ -328,9 +385,10 @@ def simulate_fd(
     grid: FDGrid = FDGrid(),
     rtol: float = 1e-8,
     atol: float = 1e-10,
+    bone: BoneSpec | None = None,
 ) -> FDResult:
     """Integrate the reference model piecewise over activity breakpoints (BDF)."""
-    m = build_model(geometry, liner, params, grid)
+    m = build_model(geometry, liner, params, grid, bone)
     a0 = activity.activity_at(float(t_span[0]))
     y = initial_state(m, a0, initial, float(t_span[0]))
     t_eval = np.asarray(t_eval, float)
@@ -374,3 +432,27 @@ def simulate_fd(
             else None
         ),
     )
+
+
+def bare_limb_surface_temperature(
+    geometry: Geometry,
+    liner: LinerSpec,
+    params: ThermalParameters,
+    activity: float = 0.0,
+    grid: FDGrid = FDGrid(),
+    bone: BoneSpec | None = None,
+) -> float:
+    """Steady bare-limb skin surface temperature (°C), as the donning initial
+    state computes it (G3 convention: in the pre-session room if set)."""
+    m = build_model(geometry, liner, params, grid, bone)
+    y = initial_state(m, activity, "donning")
+    p = (
+        m.params
+        if m.params.pre_ambient_c is None
+        else replace(m.params, t_ambient=float(m.params.pre_ambient_c))
+    )
+    i = m.i_skin_out
+    _, T_surf = exposed_surface_loss(
+        y[i], m.R_skin_side, m.A_skin, convective_coefficient(p, activity), p, SKIN_EMISSIVITY
+    )
+    return float(T_surf)

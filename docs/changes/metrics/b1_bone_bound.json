@@ -1,0 +1,120 @@
+{
+  "configuration": "sourced (RS1), cylinder, silicone liner, grid scale 2",
+  "threshold_c": 0.1,
+  "no_bone": {
+    "O1_bare_limb_surface": 29.806109895142153,
+    "O2_klute_rest_level": 31.248313884606336,
+    "O2_klute_walk_change": 1.0034645589641151,
+    "O2_klute_recovery_change": -0.25418568641993744,
+    "O3_mathur_10c_walk_change": -0.9257205879803259,
+    "O3_mathur_10c_recovery_change": -0.9074675571373589,
+    "O3_mathur_25c_walk_change": 0.37819462619775734,
+    "O3_mathur_25c_recovery_change": 0.3035393101261121
+  },
+  "rows": [
+    {
+      "tissue": "cortical",
+      "radius_mm": 15.0,
+      "with_bone": {
+        "O1_bare_limb_surface": 29.785589282011447,
+        "O2_klute_rest_level": 31.222914039467803,
+        "O2_klute_walk_change": 1.0062700133375628,
+        "O2_klute_recovery_change": -0.25731506114643565,
+        "O3_mathur_10c_walk_change": -0.9245679653569532,
+        "O3_mathur_10c_recovery_change": -0.9158906116053842,
+        "O3_mathur_25c_walk_change": 0.3793451445644962,
+        "O3_mathur_25c_recovery_change": 0.29500402787447655
+      },
+      "delta": {
+        "O1_bare_limb_surface": -0.020520613130706522,
+        "O2_klute_rest_level": -0.02539984513853355,
+        "O2_klute_walk_change": 0.002805454373447702,
+        "O2_klute_recovery_change": -0.003129374726498213,
+        "O3_mathur_10c_walk_change": 0.0011526226233726788,
+        "O3_mathur_10c_recovery_change": -0.00842305446802527,
+        "O3_mathur_25c_walk_change": 0.0011505183667388508,
+        "O3_mathur_25c_recovery_change": -0.008535282251635579
+      },
+      "max_abs_delta_c": 0.02539984513853355,
+      "max_abs_delta_observable": "O2_klute_rest_level"
+    },
+    {
+      "tissue": "yellow_marrow",
+      "radius_mm": 15.0,
+      "with_bone": {
+        "O1_bare_limb_surface": 29.79667141538599,
+        "O2_klute_rest_level": 31.236586109898678,
+        "O2_klute_walk_change": 1.0027819805177423,
+        "O2_klute_recovery_change": -0.2736005068903786,
+        "O3_mathur_10c_walk_change": -0.9252828784047438,
+        "O3_mathur_10c_recovery_change": -0.9150746737242557,
+        "O3_mathur_25c_walk_change": 0.3787749086860508,
+        "O3_mathur_25c_recovery_change": 0.29646605031563666
+      },
+      "delta": {
+        "O1_bare_limb_surface": -0.009438479756163076,
+        "O2_klute_rest_level": -0.011727774707658511,
+        "O2_klute_walk_change": -0.0006825784463728723,
+        "O2_klute_recovery_change": -0.019414820470441185,
+        "O3_mathur_10c_walk_change": 0.00043770957558209034,
+        "O3_mathur_10c_recovery_change": -0.007607116586896723,
+        "O3_mathur_25c_walk_change": 0.0005802824882934488,
+        "O3_mathur_25c_recovery_change": -0.007073259810475463
+      },
+      "max_abs_delta_c": 0.019414820470441185,
+      "max_abs_delta_observable": "O2_klute_recovery_change"
+    },
+    {
+      "tissue": "cortical",
+      "radius_mm": 10.0,
+      "with_bone": {
+        "O1_bare_limb_surface": 29.798194465334774,
+        "O2_klute_rest_level": 31.23842606946892,
+        "O2_klute_walk_change": 1.0062848047381578,
+        "O2_klute_recovery_change": -0.2552853129016057,
+        "O3_mathur_10c_walk_change": -0.9250625284998613,
+        "O3_mathur_10c_recovery_change": -0.9093987375775647,
+        "O3_mathur_25c_walk_change": 0.37884476833924907,
+        "O3_mathur_25c_recovery_change": 0.30150496742968613
+      },
+      "delta": {
+        "O1_bare_limb_surface": -0.007915429807379581,
+        "O2_klute_rest_level": -0.009887815137414435,
+        "O2_klute_walk_change": 0.002820245774042718,
+        "O2_klute_recovery_change": -0.001099626481668281,
+        "O3_mathur_10c_walk_change": 0.0006580594804646012,
+        "O3_mathur_10c_recovery_change": -0.001931180440205793,
+        "O3_mathur_25c_walk_change": 0.0006501421414917274,
+        "O3_mathur_25c_recovery_change": -0.0020343426964259947
+      },
+      "max_abs_delta_c": 0.009887815137414435,
+      "max_abs_delta_observable": "O2_klute_rest_level"
+    },
+    {
+      "tissue": "yellow_marrow",
+      "radius_mm": 10.0,
+      "with_bone": {
+        "O1_bare_limb_surface": 29.803005020930417,
+        "O2_klute_rest_level": 31.244297194047572,
+        "O2_klute_walk_change": 1.00401355096783,
+        "O2_klute_recovery_change": -0.2620704915113947,
+        "O3_mathur_10c_walk_change": -0.9254122088460122,
+        "O3_mathur_10c_recovery_change": -0.9095050400922915,
+        "O3_mathur_25c_walk_change": 0.3785337516184093,
+        "O3_mathur_25c_recovery_change": 0.3015707692755143
+      },
+      "delta": {
+        "O1_bare_limb_surface": -0.0031048742117363304,
+        "O2_klute_rest_level": -0.004016690558763969,
+        "O2_klute_walk_change": 0.0005489920037149432,
+        "O2_klute_recovery_change": -0.007884805091457281,
+        "O3_mathur_10c_walk_change": 0.00030837913431369657,
+        "O3_mathur_10c_recovery_change": -0.002037482954932557,
+        "O3_mathur_25c_walk_change": 0.0003391254206519534,
+        "O3_mathur_25c_recovery_change": -0.001968540850597833
+      },
+      "max_abs_delta_c": 0.007884805091457281,
+      "max_abs_delta_observable": "O2_klute_recovery_change"
+    }
+  ]
+}

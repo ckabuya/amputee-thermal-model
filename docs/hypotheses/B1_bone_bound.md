@@ -63,3 +63,45 @@ That is nine numbers per scenario, for 2 tissues × 2 sizes.
 **The anterior tibia lies just under the skin, eccentric to the limb axis.** A 1-D axisymmetric model cannot represent that. Neither can the distal bone end, nor the proximal–distal gradient (Ghoseiri's 12 sites span 3.5 °C). Both belong to the distal-end and regional scope note (owner decision 2026-12-14), not to this bound.
 
 A null result here therefore means a central bone core does not matter. It does not mean the bone's position near the skin is irrelevant to a regional measurement.
+
+## Result (2026-12-14)
+
+`scripts/b1_bone_bound.py` → `docs/changes/metrics/b1_bone_bound.json`, grid scale 2.
+
+Without bone, the reference gives a bare limb of 29.806 °C. The lumped model gives 29.81 °C on the same configuration ([RS1](RS1_sourced_rerun.md)), so the verified fat node also holds for the bare limb.
+
+Change with bone (°C, with minus without):
+
+| Observable | Cortical, 15 mm | Marrow, 15 mm | Cortical, 10 mm | Marrow, 10 mm |
+|---|---|---|---|---|
+| O1 bare limb surface | −0.021 | −0.009 | −0.008 | −0.003 |
+| O2 Klute rest level | −0.025 | −0.012 | −0.010 | −0.004 |
+| O2 Klute walking change | +0.003 | −0.001 | +0.003 | +0.001 |
+| O2 Klute recovery change | −0.003 | −0.019 | −0.001 | −0.008 |
+| O3 Mathur 10 °C walking change | +0.001 | +0.000 | +0.001 | +0.000 |
+| O3 Mathur 10 °C recovery change | −0.008 | −0.008 | −0.002 | −0.002 |
+| O3 Mathur 25 °C walking change | +0.001 | +0.001 | +0.001 | +0.000 |
+| O3 Mathur 25 °C recovery change | −0.009 | −0.007 | −0.002 | −0.002 |
+| **Largest \|Δ\|** | **0.025** | **0.019** | 0.010 | 0.008 |
+
+**Predictions:** P1, P2 and P4 confirmed; P3 confirmed in size, not in direction.
+- **P1 confirmed.** The bare limb changes by at most 0.021 °C.
+- **P2 confirmed.** The Klute rest level changes by at most 0.025 °C.
+- **P3.** The walking changes move by at most 0.003 °C, within the predicted 0.15 °C. But they did not fall consistently: cortical bone raises the Klute rise by 0.003 °C. A likely reason, not tested separately: the walking rise at the interface comes from the outer muscle, within about one perfusion penetration length of the fat, and the bone core lies deeper.
+- **P4 confirmed.** |ΔO1| is 0.021 °C, against a 2.1 °C misfit.
+
+**Decision: D1.** Every |Δ| is below 0.1 °C for both tissues at the bound size; the largest is 0.025 °C.
+- **A central bone core is dropped from the Phase 2 lumped model.**
+- **This is conditional on Sherk et al. 2008.** The pQCT total bone area at the end of the transtibial residual limb must not exceed 707 mm². If it does, the bound is re-run at that size before closing.
+- Linear extrapolation is not part of the rule. For reference, the effect grows roughly with area: 0.010 → 0.025 °C from 314 to 707 mm² (cortical). Even a much larger bone would stay well below 0.1 °C.
+
+## What it means
+
+- **A central bone core does not matter for any observable here.** It cannot explain the bare-limb misfit (G4), which it moves by about 1 % of the gap.
+- **G4 now points to what a 1-D model cannot represent.** That is:
+  - the regional and distal variation of the bare limb (Ghoseiri's 12 sites span 3.5 °C, with the distal anteromedial site coldest);
+  - the eccentric, subcutaneous anterior tibia;
+  - the measurement conditions.
+
+  These belong to the distal-end and regional scope note, and to Phase 4 data.
+- **The reference keeps the bone option** (`BoneSpec`, `BONE_TISSUES`). It can be re-run at a sourced size.
