@@ -7,6 +7,18 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16 (physics-first Phase 2)
+
+Phase 2 of the roadmap: each candidate explanation of the open gaps was pre-registered, then tested, and adopted only by its own rule. New physics is opt-in: the subcutaneous fat node with its exact perfused ring, the split fat node, the sourced preset (`core.presets.sourced()`), arterial cooling, skin vasomotor and exercise-perfusion options, interface friction and the warm start. Bayesian calibration, the SA1 global sensitivity and reach analysis, and the source audit are also new.
+
+One default changed: O3 socket convection (`h_socket_base` = 3.4 W/m²K; `None` restores v0.3.0). So unlike v0.3.0, this release does not reproduce the previous numbers exactly. `scripts/reproduce_release.py` regenerates every number from commit `0be11c0`; all 14 steps exit 0, and 637 tests pass with 8 strict xfails. Outputs in `docs/changes/metrics/release_v0.4.0/`. Headline changes from `release_v0.3.0` (all from O3):
+- Two-parameter calibration χ²/dof 3.26 → 3.19; leave-one-study-out Σz² 47.1 → 44.9 (n = 10).
+- Klute 2014 30-min walking rise at defaults +2.04 → +2.12 °C (measured +3.1 °C; gap G1 stays open).
+- Mathur benchmark RMSE (excluding the initial transient) improves in three of four sessions (subject 1 at 10 °C 1.34 → 1.13; subject 2 at 10 °C 4.88 → 3.65; subject 2 at 25 °C 2.04 → 1.52) and worsens for subject 1 at 25 °C (2.85 → 3.12).
+- ML hold-out, realistic sensors with partial lesion overlap (sensor-only, subject-wise CV): 4-class accuracy 0.54 → 0.52 (permutation mean 0.24, p = 0.025).
+- Mathur target derivation unchanged.
+- The demo figures and `assets/demos/sample_telemetry.json` are regenerated at the new default.
+
 ### Added
 - **Background and glossary** (`docs/background.md`) for readers coming from different fields.
   - **Part 1** explains the four kinds of thermal model for the limb (whole-body thermoregulation, finite-element limb and socket, data-driven, lumped) with a comparison table. It says why a lumped model is used, what it must prove, and what it is and is not for.

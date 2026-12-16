@@ -12,9 +12,9 @@ authors:
     orcid: "https://orcid.org/0000-0002-0143-1676"
     affiliation: "iYunivesithi Walter Sisulu"
 title: "Amputee Thermal Model: Physics-Based Residual Limb Temperature Simulation"
-version: 0.3.0
-date-released: 2026-12-12
-doi: "10.5281/zenodo.25129903"
+version: 0.4.0
+date-released: 2026-12-16
+doi: "10.5281/zenodo.25097430"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25097430"

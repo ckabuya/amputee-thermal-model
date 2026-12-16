@@ -2,16 +2,16 @@
   "solver_convergence": {
     "passed": true,
     "details": {
-      "max_temp_diff_c": 7.944521925651316e-06,
+      "max_temp_diff_c": 1.3019704404371168e-05,
       "threshold_c": 0.01,
-      "standard_rk45_tight": 3.657155659197997e-06,
-      "standard_radau": 3.6578731084091487e-06,
-      "standard_lsoda": 3.6579666158331747e-06,
-      "doffing_rk45_tight": 7.922329366749636e-06,
-      "doffing_radau": 7.93283454925131e-06,
-      "doffing_lsoda": 7.944521925651316e-06
+      "standard_rk45_tight": 1.2005562766148614e-06,
+      "standard_radau": 1.2007245899781083e-06,
+      "standard_lsoda": 1.200518298105635e-06,
+      "doffing_rk45_tight": 1.3011468247725588e-05,
+      "doffing_radau": 1.3015867040166995e-05,
+      "doffing_lsoda": 1.3019704404371168e-05
     },
-    "message": "Max difference vs default RK45: 7.94e-06 \u00b0C (PASS)"
+    "message": "Max difference vs default RK45: 1.30e-05 \u00b0C (PASS)"
   },
   "energy_conservation": {
     "passed": true,
@@ -28,13 +28,13 @@
   "energy_budget": {
     "passed": true,
     "details": {
-      "delta_energy_j": -2521.1006184691214,
-      "integrated_net_heat_j": -2524.3310008896324,
-      "throughput_j": 5301.441557898319,
-      "relative_error": 0.0006093403813342454,
-      "max_evaporation_w": 13.798144216078386
+      "delta_energy_j": -2666.5597272436426,
+      "integrated_net_heat_j": -2669.8654391869327,
+      "throughput_j": 5480.149003067983,
+      "relative_error": 0.0006032157047991722,
+      "max_evaporation_w": 14.01212845494746
     },
-    "message": "Energy change vs integrated net heat: 6.1e-04 of throughput (PASS)"
+    "message": "Energy change vs integrated net heat: 6.0e-04 of throughput (PASS)"
   },
   "linear_network_analytic": {
     "passed": true,
@@ -56,21 +56,21 @@
         30.0
       ],
       "skin_final_temps": [
-        30.792522978313,
-        32.75469233046684,
-        33.753177974029576,
-        34.767324390240155
+        31.40727997178535,
+        33.114060224104975,
+        33.993397538369315,
+        34.891478813664435
       ],
       "socket_final_temps": [
-        22.80634386019621,
-        27.774244775984403,
-        30.308968827679042,
-        32.88067013091746
+        24.35437984450572,
+        28.68795037085006,
+        30.922186976190307,
+        33.20368320037377
       ],
       "skin_monotonic": true,
       "socket_monotonic": true
     },
-    "message": "Skin: [np.float64(30.792522978313), np.float64(32.75469233046684), np.float64(33.753177974029576), np.float64(34.767324390240155)], Socket: [np.float64(22.80634386019621), np.float64(27.774244775984403), np.float64(30.308968827679042), np.float64(32.88067013091746)] (PASS)"
+    "message": "Skin: [np.float64(31.40727997178535), np.float64(33.114060224104975), np.float64(33.993397538369315), np.float64(34.891478813664435)], Socket: [np.float64(24.35437984450572), np.float64(28.68795037085006), np.float64(30.922186976190307), np.float64(33.20368320037377)] (PASS)"
   },
   "rh_evaporation_effect": {
     "passed": true,
@@ -81,25 +81,25 @@
         0.9
       ],
       "skin_max_temps": [
-        34.30752421067017,
-        34.47794055241368,
-        34.69528209332183
+        34.39436784754911,
+        34.58654982634428,
+        34.80692268967264
       ],
       "strictly_increasing": true,
-      "rh_effect_c": 0.38775788265166256,
+      "rh_effect_c": 0.41255484212352656,
       "min_effect_c": 0.1,
-      "sealed_liner_rh_effect_c": 0.025952060367842478
+      "sealed_liner_rh_effect_c": 0.026413406161680086
     },
-    "message": "Permeable liner: peak skin [34.308 34.478 34.695] at RH [0.0, 0.5, 0.9] (effect 0.388 \u00b0C, need >= 0.1); sealed liner effect 0.026 \u00b0C (PASS)"
+    "message": "Permeable liner: peak skin [34.394 34.587 34.807] at RH [0.0, 0.5, 0.9] (effect 0.413 \u00b0C, need >= 0.1); sealed liner effect 0.026 \u00b0C (PASS)"
   },
   "thermal_resistance_transients": {
     "passed": "True",
     "details": {
-      "standard_liner_delta_c": 1.2069420738612564,
-      "thick_liner_delta_c": 0.23683803517076285,
+      "standard_liner_delta_c": 0.6643499800816919,
+      "thick_liner_delta_c": -0.1327849140170585,
       "thick_cools_slower": "True"
     },
-    "message": "Temp drop: standard=1.21\u00b0C, thick=0.24\u00b0C (PASS)"
+    "message": "Temp drop: standard=0.66\u00b0C, thick=-0.13\u00b0C (PASS)"
   },
   "feature_table_integrity": {
     "passed": true,
@@ -173,25 +173,25 @@
   "cv_beats_permutation": {
     "passed": false,
     "details": {
-      "cv_accuracy": 0.4722222222222222,
-      "cv_std": 0.0856168611523469,
+      "cv_accuracy": 0.4305555555555556,
+      "cv_std": 0.019641855032959635,
       "perm_mean": 0.25320512820512825,
-      "perm_std": 0.08690480300507428,
-      "margin": 0.21901709401709396,
+      "perm_std": 0.07751925508418897,
+      "margin": 0.17735042735042733,
       "p_value": 0.05,
       "n_permutations": 39
     },
-    "message": "CV: 0.472, Perm: 0.253, Margin: 0.219, p = 0.050 (FAIL)"
+    "message": "CV: 0.431, Perm: 0.253, Margin: 0.177, p = 0.050 (FAIL)"
   },
   "unseen_climate_shift": {
     "passed": false,
     "details": {
-      "train_cv_accuracy": 0.4583333333333333,
+      "train_cv_accuracy": 0.3333333333333333,
       "test_accuracy_30c": 0.375,
       "n_train": 24,
       "n_test": 8
     },
-    "message": "Train CV: 0.458, Test (30\u00b0C): 0.375 (FAIL)"
+    "message": "Train CV: 0.333, Test (30\u00b0C): 0.375 (FAIL)"
   },
   "no_nan_inf_timeseries": {
     "passed": true,

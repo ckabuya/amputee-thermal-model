@@ -1,0 +1,179 @@
+{
+  "sessions": {
+    "s1_10c": {
+      "file": "10deg_subject_1.xlsx",
+      "n_samples": 1050,
+      "duration_min": 34.97,
+      "timestamp_jumps": [
+        [
+          1044,
+          673
+        ]
+      ],
+      "targets": {
+        "skin_rest_start": 31.31,
+        "skin_pre_walk": 31.12,
+        "skin_walk_end": 30.83,
+        "skin_rest_end": 29.29
+      },
+      "liner": {
+        "liner_rest_start": 30.3,
+        "liner_pre_walk": 28.57,
+        "liner_walk_end": 27.63,
+        "liner_rest_end": 26.49
+      },
+      "lateral_minus_medial_skin": {
+        "skin_rest_start": -0.63,
+        "skin_pre_walk": -0.35,
+        "skin_walk_end": -1.82,
+        "skin_rest_end": -1.49
+      },
+      "walk_change_c": -0.29,
+      "recovery_change_c": -1.54,
+      "rest_change_c": -0.19
+    },
+    "s1_25c": {
+      "file": "25deg_subject1.xlsx",
+      "n_samples": 1432,
+      "duration_min": 47.7,
+      "timestamp_jumps": [
+        [
+          910,
+          872
+        ],
+        [
+          919,
+          -868
+        ]
+      ],
+      "targets": {
+        "skin_rest_start": 29.05,
+        "skin_pre_walk": 29.26,
+        "skin_walk_end": 30.47,
+        "skin_rest_end": 31.48
+      },
+      "liner": {
+        "liner_rest_start": 28.04,
+        "liner_pre_walk": 28.24,
+        "liner_walk_end": 29.35,
+        "liner_rest_end": 30.3
+      },
+      "lateral_minus_medial_skin": {
+        "skin_rest_start": -0.87,
+        "skin_pre_walk": -0.87,
+        "skin_walk_end": -1.66,
+        "skin_rest_end": -1.35
+      },
+      "walk_change_c": 1.21,
+      "recovery_change_c": 1.01,
+      "rest_change_c": 0.21
+    },
+    "s2_10c": {
+      "file": "10deg_subject2.xlsx",
+      "n_samples": 1047,
+      "duration_min": 34.87,
+      "timestamp_jumps": [
+        [
+          69,
+          659
+        ],
+        [
+          85,
+          -656
+        ],
+        [
+          397,
+          62
+        ]
+      ],
+      "targets": {
+        "skin_rest_start": 34.44,
+        "skin_pre_walk": 34.59,
+        "skin_walk_end": 35.37,
+        "skin_rest_end": 33.53
+      },
+      "liner": {
+        "liner_rest_start": 29.43,
+        "liner_pre_walk": 26.62,
+        "liner_walk_end": 25.5,
+        "liner_rest_end": 24.18
+      },
+      "lateral_minus_medial_skin": {
+        "skin_rest_start": 1.13,
+        "skin_pre_walk": 1.08,
+        "skin_walk_end": -0.8,
+        "skin_rest_end": 0.8
+      },
+      "walk_change_c": 0.78,
+      "recovery_change_c": -1.84,
+      "rest_change_c": 0.15
+    },
+    "s2_25c": {
+      "file": "25deg_subject2.xlsx",
+      "n_samples": 1067,
+      "duration_min": 35.53,
+      "timestamp_jumps": [
+        [
+          6,
+          -838
+        ]
+      ],
+      "targets": {
+        "skin_rest_start": 33.42,
+        "skin_pre_walk": 34.1,
+        "skin_walk_end": 35.75,
+        "skin_rest_end": 35.7
+      },
+      "liner": {
+        "liner_rest_start": 28.4,
+        "liner_pre_walk": 29.28,
+        "liner_walk_end": 30.62,
+        "liner_rest_end": 31.06
+      },
+      "lateral_minus_medial_skin": {
+        "skin_rest_start": 1.38,
+        "skin_pre_walk": 0.0,
+        "skin_walk_end": 0.0,
+        "skin_rest_end": 0.0
+      },
+      "defect": "lateral and medial skin channels identical on 86% of samples (from ~3 min)",
+      "walk_change_c": 1.65,
+      "recovery_change_c": -0.05,
+      "rest_change_c": 0.68
+    }
+  },
+  "pooled": {
+    "walk_change_10c": {
+      "mean": 0.25,
+      "sd_two_subjects": 0.76,
+      "values": [
+        -0.29,
+        0.78
+      ]
+    },
+    "recovery_change_10c": {
+      "mean": -1.69,
+      "sd_two_subjects": 0.21,
+      "values": [
+        -1.54,
+        -1.84
+      ]
+    },
+    "walk_change_25c": {
+      "mean": 1.43,
+      "sd_two_subjects": 0.31,
+      "values": [
+        1.21,
+        1.65
+      ]
+    },
+    "recovery_change_25c": {
+      "mean": 0.48,
+      "sd_two_subjects": 0.75,
+      "values": [
+        1.01,
+        -0.05
+      ]
+    }
+  }
+}

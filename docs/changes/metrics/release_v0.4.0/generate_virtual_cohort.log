@@ -1,0 +1,184 @@
+============================================================
+Virtual cohort generation
+============================================================
+
+Generating virtual cohort...
+Generated 32 subjects
+
+Cohort summary:
+  Conditions: {'healthy': 8, 'diabetic_vascular': 8, 'pre_ulcer_hotspot': 8, 'ulcer_wound': 8}
+  Liner types: {'silicone_standard': 13, 'polyurethane_gel': 9, 'tpe_cushion': 7, 'pelite_foam_fabric': 3}
+  Length range: 0.114-0.169 m
+  Muscle radius range: 0.036-0.048 m
+
+============================================================
+Dataset with environmental sweep
+============================================================
+
+Generating dataset:   0%|          | 0/384 [00:00<?, ?it/s]
+Generating dataset:   1%|          | 4/384 [00:00<00:09, 39.06it/s]
+Generating dataset:   2%|▏         | 8/384 [00:00<00:11, 32.31it/s]
+Generating dataset:   3%|▎         | 12/384 [00:00<00:10, 34.84it/s]
+Generating dataset:   4%|▍         | 16/384 [00:00<00:10, 36.66it/s]
+Generating dataset:   5%|▌         | 20/384 [00:00<00:09, 36.52it/s]
+Generating dataset:   6%|▋         | 24/384 [00:00<00:10, 34.46it/s]
+Generating dataset:   7%|▋         | 28/384 [00:00<00:11, 32.04it/s]
+Generating dataset:   8%|▊         | 32/384 [00:00<00:10, 33.97it/s]
+Generating dataset:   9%|▉         | 36/384 [00:01<00:09, 35.16it/s]
+Generating dataset:  10%|█         | 40/384 [00:01<00:09, 34.97it/s]
+Generating dataset:  11%|█▏        | 44/384 [00:01<00:09, 34.91it/s]
+Generating dataset:  12%|█▎        | 48/384 [00:01<00:09, 35.36it/s]
+Generating dataset:  14%|█▎        | 52/384 [00:01<00:09, 35.63it/s]
+Generating dataset:  15%|█▍        | 56/384 [00:01<00:09, 35.21it/s]
+Generating dataset:  16%|█▌        | 60/384 [00:01<00:09, 34.85it/s]
+Generating dataset:  17%|█▋        | 64/384 [00:01<00:09, 34.08it/s]
+Generating dataset:  18%|█▊        | 68/384 [00:01<00:09, 34.13it/s]
+Generating dataset:  19%|█▉        | 72/384 [00:02<00:08, 35.29it/s]
+Generating dataset:  20%|██        | 77/384 [00:02<00:08, 36.94it/s]
+Generating dataset:  21%|██        | 81/384 [00:02<00:08, 37.24it/s]
+Generating dataset:  22%|██▏       | 85/384 [00:02<00:07, 37.69it/s]
+Generating dataset:  23%|██▎       | 90/384 [00:02<00:07, 38.58it/s]
+Generating dataset:  24%|██▍       | 94/384 [00:02<00:07, 38.59it/s]
+Generating dataset:  26%|██▌       | 98/384 [00:02<00:07, 37.16it/s]
+Generating dataset:  27%|██▋       | 102/384 [00:02<00:08, 35.10it/s]
+Generating dataset:  28%|██▊       | 106/384 [00:02<00:07, 35.95it/s]
+Generating dataset:  29%|██▊       | 110/384 [00:03<00:07, 35.56it/s]
+Generating dataset:  30%|██▉       | 114/384 [00:03<00:07, 35.21it/s]
+Generating dataset:  31%|███       | 118/384 [00:03<00:07, 34.56it/s]
+Generating dataset:  32%|███▏      | 122/384 [00:03<00:07, 34.97it/s]
+Generating dataset:  33%|███▎      | 126/384 [00:03<00:07, 35.91it/s]
+Generating dataset:  34%|███▍      | 130/384 [00:03<00:07, 36.05it/s]
+Generating dataset:  35%|███▍      | 134/384 [00:03<00:07, 34.69it/s]
+Generating dataset:  36%|███▌      | 138/384 [00:03<00:07, 34.30it/s]
+Generating dataset:  37%|███▋      | 142/384 [00:04<00:06, 34.96it/s]
+Generating dataset:  38%|███▊      | 146/384 [00:04<00:06, 36.16it/s]
+Generating dataset:  39%|███▉      | 151/384 [00:04<00:06, 37.39it/s]
+Generating dataset:  40%|████      | 155/384 [00:04<00:06, 37.55it/s]
+Generating dataset:  41%|████▏     | 159/384 [00:04<00:06, 36.52it/s]
+Generating dataset:  42%|████▏     | 163/384 [00:04<00:06, 36.42it/s]
+Generating dataset:  43%|████▎     | 167/384 [00:04<00:05, 36.82it/s]
+Generating dataset:  45%|████▍     | 171/384 [00:04<00:05, 36.33it/s]
+Generating dataset:  46%|████▌     | 175/384 [00:04<00:05, 36.10it/s]
+Generating dataset:  47%|████▋     | 179/384 [00:05<00:05, 35.52it/s]
+Generating dataset:  48%|████▊     | 183/384 [00:05<00:05, 36.45it/s]
+Generating dataset:  49%|████▊     | 187/384 [00:05<00:05, 36.54it/s]
+Generating dataset:  50%|████▉     | 191/384 [00:05<00:05, 36.89it/s]
+Generating dataset:  51%|█████     | 195/384 [00:05<00:05, 37.23it/s]
+Generating dataset:  52%|█████▏    | 199/384 [00:05<00:05, 36.66it/s]
+Generating dataset:  53%|█████▎    | 203/384 [00:05<00:05, 34.32it/s]
+Generating dataset:  54%|█████▍    | 207/384 [00:05<00:05, 34.34it/s]
+Generating dataset:  55%|█████▍    | 211/384 [00:05<00:05, 34.53it/s]
+Generating dataset:  56%|█████▌    | 215/384 [00:06<00:04, 34.70it/s]
+Generating dataset:  57%|█████▋    | 219/384 [00:06<00:04, 34.71it/s]
+Generating dataset:  58%|█████▊    | 223/384 [00:06<00:04, 34.84it/s]
+Generating dataset:  59%|█████▉    | 227/384 [00:06<00:04, 34.43it/s]
+Generating dataset:  60%|██████    | 231/384 [00:06<00:04, 35.42it/s]
+Generating dataset:  61%|██████    | 235/384 [00:06<00:04, 35.13it/s]
+Generating dataset:  62%|██████▏   | 239/384 [00:06<00:04, 35.21it/s]
+Generating dataset:  63%|██████▎   | 243/384 [00:06<00:04, 34.50it/s]
+Generating dataset:  64%|██████▍   | 247/384 [00:06<00:03, 35.14it/s]
+Generating dataset:  65%|██████▌   | 251/384 [00:07<00:03, 36.14it/s]
+Generating dataset:  66%|██████▋   | 255/384 [00:07<00:03, 35.97it/s]
+Generating dataset:  67%|██████▋   | 259/384 [00:07<00:03, 35.68it/s]
+Generating dataset:  68%|██████▊   | 263/384 [00:07<00:03, 36.14it/s]
+Generating dataset:  70%|██████▉   | 267/384 [00:07<00:03, 37.00it/s]
+Generating dataset:  71%|███████   | 271/384 [00:07<00:03, 36.37it/s]
+Generating dataset:  72%|███████▏  | 275/384 [00:07<00:02, 36.95it/s]
+Generating dataset:  73%|███████▎  | 279/384 [00:07<00:02, 36.65it/s]
+Generating dataset:  74%|███████▎  | 283/384 [00:07<00:02, 34.81it/s]
+Generating dataset:  75%|███████▍  | 287/384 [00:08<00:02, 34.32it/s]
+Generating dataset:  76%|███████▌  | 291/384 [00:08<00:02, 34.46it/s]
+Generating dataset:  77%|███████▋  | 295/384 [00:08<00:02, 34.90it/s]
+Generating dataset:  78%|███████▊  | 299/384 [00:08<00:02, 35.87it/s]
+Generating dataset:  79%|███████▉  | 303/384 [00:08<00:02, 36.06it/s]
+Generating dataset:  80%|███████▉  | 307/384 [00:08<00:02, 36.10it/s]
+Generating dataset:  81%|████████  | 311/384 [00:08<00:02, 36.02it/s]
+Generating dataset:  82%|████████▏ | 315/384 [00:08<00:01, 35.59it/s]
+Generating dataset:  83%|████████▎ | 319/384 [00:08<00:01, 36.71it/s]
+Generating dataset:  84%|████████▍ | 323/384 [00:09<00:01, 37.09it/s]
+Generating dataset:  85%|████████▌ | 327/384 [00:09<00:01, 36.65it/s]
+Generating dataset:  86%|████████▌ | 331/384 [00:09<00:01, 36.82it/s]
+Generating dataset:  87%|████████▋ | 335/384 [00:09<00:01, 36.26it/s]
+Generating dataset:  88%|████████▊ | 339/384 [00:09<00:01, 37.02it/s]
+Generating dataset:  89%|████████▉ | 343/384 [00:09<00:01, 37.37it/s]
+Generating dataset:  90%|█████████ | 347/384 [00:09<00:00, 37.69it/s]
+Generating dataset:  91%|█████████▏| 351/384 [00:09<00:00, 37.50it/s]
+Generating dataset:  92%|█████████▏| 355/384 [00:09<00:00, 36.50it/s]
+Generating dataset:  93%|█████████▎| 359/384 [00:10<00:00, 36.87it/s]
+Generating dataset:  95%|█████████▍| 363/384 [00:10<00:00, 37.60it/s]
+Generating dataset:  96%|█████████▌| 367/384 [00:10<00:00, 37.75it/s]
+Generating dataset:  97%|█████████▋| 371/384 [00:10<00:00, 36.31it/s]
+Generating dataset:  98%|█████████▊| 375/384 [00:10<00:00, 34.86it/s]
+Generating dataset:  99%|█████████▊| 379/384 [00:10<00:00, 34.42it/s]
+Generating dataset: 100%|█████████▉| 383/384 [00:10<00:00, 34.97it/s]
+Generating dataset: 100%|██████████| 384/384 [00:10<00:00, 35.78it/s]
+Extracting features...
+Creating time-series dataframe...
+Saved time-series to example_output\cohort_data\timeseries.csv
+Saved features to example_output\cohort_data\features.csv
+
+Dataset generated:
+  Time-series rows: 38400
+  Feature rows: 384
+  Unique subjects: 32
+  Conditions: ['diabetic_vascular', 'healthy', 'pre_ulcer_hotspot', 'ulcer_wound']
+
+Feature sets:
+  sensor_only: 12 columns, 384 rows
+  liner_only: 14 columns, 384 rows
+  basic_sensor: 13 columns, 384 rows
+  extended_sensor: 26 columns, 384 rows
+  all: 34 columns, 384 rows
+
+Compact sensor features shape: (384, 12)
+
+Feature distribution plots saved to example_output
+
+--- Mean features by condition ---
+
+delta_total_c:
+  diabetic_vascular        : 0.7461
+  healthy                  : 0.7741
+  pre_ulcer_hotspot        : 0.7174
+  ulcer_wound              : 0.7350
+
+walk_ramp_c_per_min:
+  diabetic_vascular        : 0.0577
+  healthy                  : 0.0788
+  pre_ulcer_hotspot        : 0.0829
+  ulcer_wound              : 0.0684
+
+mean_hotspot_diff_c:
+  diabetic_vascular        : 0.0120
+  healthy                  : 0.0121
+  pre_ulcer_hotspot        : 0.2902
+  ulcer_wound              : 0.4162
+
+rec_slope_c_per_min:
+  diabetic_vascular        : 0.0113
+  healthy                  : -0.0005
+  pre_ulcer_hotspot        : -0.0058
+  ulcer_wound              : 0.0046
+
+mean_skin_liner_grad_c:
+  diabetic_vascular        : 1.6526
+  healthy                  : 1.5411
+  pre_ulcer_hotspot        : 1.7068
+  ulcer_wound              : 1.6679
+
+loc_skin_liner_diff_mean:
+  diabetic_vascular        : 1.6737
+  healthy                  : 1.5256
+  pre_ulcer_hotspot        : 1.8570
+  ulcer_wound              : 2.5540
+
+============================================================
+Trajectory feature extraction
+============================================================
+
+Simulating subjects:   0%|          | 0/4 [00:00<?, ?it/s]
+Simulating subjects: 100%|██████████| 4/4 [00:00<00:00, 38.93it/s]
+Simulating subjects: 100%|██████████| 4/4 [00:00<00:00, 38.85it/s]
+
+Extracted 4 trajectory feature rows
+Trajectory dynamics plot saved to example_output\trajectory_dynamics.png

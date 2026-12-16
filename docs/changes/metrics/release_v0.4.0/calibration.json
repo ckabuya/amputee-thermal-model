@@ -1,0 +1,783 @@
+{
+  "observations": [
+    {
+      "study": "klute_2014",
+      "key": "rest_end_c",
+      "value": 31.0,
+      "sd": 1.5,
+      "n": 9,
+      "source": "Klute et al. 2014, doi:10.1007/s11999-014-3741-4, abstract: 31.0 \u00b1 1.5 \u00b0C at end of 60-min seated rest (mean of 16 sites)",
+      "doi": "10.1007/s11999-014-3741-4",
+      "sd_derivation": "reported"
+    },
+    {
+      "study": "klute_2014",
+      "key": "walk_change_c",
+      "value": 3.1,
+      "sd": 0.9106678230702513,
+      "n": 9,
+      "source": "Klute 2014 abstract: +3.1 \u00b0C after 30-min treadmill walk, 95 % CI 2.4-3.8",
+      "doi": "10.1007/s11999-014-3741-4",
+      "sd_derivation": "from 95 % CI of the mean change (t, n = 9)"
+    },
+    {
+      "study": "klute_2014",
+      "key": "recovery_change_c",
+      "value": -0.9,
+      "sd": 0.45533391153512565,
+      "n": 9,
+      "source": "Klute 2014 abstract: -0.9 \u00b0C after 60-min seated rest, 95 % CI 0.5-1.2",
+      "doi": "10.1007/s11999-014-3741-4",
+      "sd_derivation": "from 95 % CI of the mean change (t, n = 9)"
+    },
+    {
+      "study": "peery_2005",
+      "key": "rest_change_c",
+      "value": 0.8,
+      "sd": 0.5,
+      "n": 5,
+      "source": "Peery et al. 2005, doi:10.1682/jrrd.2004.01.0013, abstract: +0.8 \u00b0C after donning and 15-min seated rest (14 sites, n = 5)",
+      "doi": "10.1682/jrrd.2004.01.0013",
+      "sd_derivation": "ASSUMED (no SD in the abstract): 0.5 \u00b0C"
+    },
+    {
+      "study": "peery_2005",
+      "key": "walk_change_c",
+      "value": 0.9,
+      "sd": 0.5,
+      "n": 5,
+      "source": "Peery 2005 abstract: total +1.7 \u00b0C after a further 10-min walk, so +0.9 \u00b0C for the walk",
+      "doi": "10.1682/jrrd.2004.01.0013",
+      "sd_derivation": "ASSUMED (no SD in the abstract): 0.5 \u00b0C"
+    },
+    {
+      "study": "ghoseiri_2021",
+      "key": "bare_limb_surface_c",
+      "value": 27.7,
+      "sd": 0.83,
+      "n": 8,
+      "source": "Ghoseiri et al. 2021, doi:10.33137/cpoj.v4i1.35070: 27.73 (SD 0.83) \u00b0C, bare residual limb after 30 min seated without prosthesis, 23 \u00b0C room (12 sites, n = 8)",
+      "doi": "10.33137/cpoj.v4i1.35070",
+      "sd_derivation": "reported"
+    },
+    {
+      "study": "mathur_2016",
+      "key": "walk_change_10c",
+      "value": 0.25,
+      "sd": 0.76,
+      "n": 2,
+      "source": "Mathur et al. 2016 data, doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8: 10 \u00b0C, change over the 10-min walk (last minute 9-10 -> 19-20 min), subjects 1 and 2 = -0.29 / +0.78",
+      "doi": "10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+      "sd_derivation": "SD of 2 subjects, floored at 0.5 \u00b0C"
+    },
+    {
+      "study": "mathur_2016",
+      "key": "recovery_change_10c",
+      "value": -1.69,
+      "sd": 0.5,
+      "n": 2,
+      "source": "Mathur et al. 2016 data, doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8: 10 \u00b0C, change over the 15-min final rest (19-20 -> 34-35 min), subjects 1 and 2 = -1.54 / -1.84",
+      "doi": "10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+      "sd_derivation": "SD of 2 subjects, floored at 0.5 \u00b0C"
+    },
+    {
+      "study": "mathur_2016",
+      "key": "walk_change_25c",
+      "value": 1.43,
+      "sd": 0.5,
+      "n": 2,
+      "source": "Mathur et al. 2016 data, doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8: 25 \u00b0C, change over the 10-min walk, subjects 1 and 2 = +1.21 / +1.65",
+      "doi": "10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+      "sd_derivation": "SD of 2 subjects, floored at 0.5 \u00b0C"
+    },
+    {
+      "study": "mathur_2016",
+      "key": "recovery_change_25c",
+      "value": 0.48,
+      "sd": 0.75,
+      "n": 2,
+      "source": "Mathur et al. 2016 data, doi:10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8: 25 \u00b0C, change over the 15-min final rest, subjects 1 and 2 = +1.01 / -0.05",
+      "doi": "10.15129/bbc73922-30c3-4890-8f97-c324ec1d33e8",
+      "sd_derivation": "SD of 2 subjects, floored at 0.5 \u00b0C"
+    }
+  ],
+  "study_conditions": {
+    "klute_2014": {
+      "t_ambient": 23.0,
+      "rh": 0.5,
+      "assumed": []
+    },
+    "peery_2005": {
+      "t_ambient": 23.0,
+      "rh": 0.5,
+      "assumed": [
+        "t_ambient",
+        "rh"
+      ]
+    },
+    "ghoseiri_2021": {
+      "t_ambient": 23.0,
+      "rh": 0.5,
+      "assumed": [
+        "rh"
+      ]
+    },
+    "mathur_2016": {
+      "t_ambient": 25.0,
+      "rh": 0.4,
+      "assumed": [
+        "initial_state"
+      ]
+    }
+  },
+  "default": {
+    "residuals": [
+      {
+        "study": "klute_2014",
+        "key": "rest_end_c",
+        "measured": 31.0,
+        "sd": 1.5,
+        "model": 32.080399687842494,
+        "residual": 1.080399687842494,
+        "z": 0.7202664585616626
+      },
+      {
+        "study": "klute_2014",
+        "key": "walk_change_c",
+        "measured": 3.1,
+        "sd": 0.9106678230702513,
+        "model": 2.0083100843672668,
+        "residual": -1.0916899156327333,
+        "z": -1.198779497832897
+      },
+      {
+        "study": "klute_2014",
+        "key": "recovery_change_c",
+        "measured": -0.9,
+        "sd": 0.45533391153512565,
+        "model": -1.2271312190647308,
+        "residual": -0.32713121906473075,
+        "z": -0.7184424677745422
+      },
+      {
+        "study": "peery_2005",
+        "key": "rest_change_c",
+        "measured": 0.8,
+        "sd": 0.5,
+        "model": 1.4288620822154705,
+        "residual": 0.6288620822154705,
+        "z": 1.257724164430941
+      },
+      {
+        "study": "peery_2005",
+        "key": "walk_change_c",
+        "measured": 0.9,
+        "sd": 0.5,
+        "model": 1.6339384518260651,
+        "residual": 0.7339384518260651,
+        "z": 1.4678769036521302
+      },
+      {
+        "study": "ghoseiri_2021",
+        "key": "bare_limb_surface_c",
+        "measured": 27.7,
+        "sd": 0.83,
+        "model": 30.847098309258246,
+        "residual": 3.147098309258247,
+        "z": 3.7916847099496955
+      },
+      {
+        "study": "mathur_2016",
+        "key": "walk_change_10c",
+        "measured": 0.25,
+        "sd": 0.76,
+        "model": 1.059744870496841,
+        "residual": 0.8097448704968411,
+        "z": 1.0654537769695278
+      },
+      {
+        "study": "mathur_2016",
+        "key": "recovery_change_10c",
+        "measured": -1.69,
+        "sd": 0.5,
+        "model": -0.09048922392114278,
+        "residual": 1.5995107760788572,
+        "z": 3.1990215521577143
+      },
+      {
+        "study": "mathur_2016",
+        "key": "walk_change_25c",
+        "measured": 1.43,
+        "sd": 0.5,
+        "model": 0.7859553379878861,
+        "residual": -0.6440446620121139,
+        "z": -1.2880893240242277
+      },
+      {
+        "study": "mathur_2016",
+        "key": "recovery_change_25c",
+        "measured": 0.48,
+        "sd": 0.75,
+        "model": -0.05326242598185971,
+        "residual": -0.5332624259818597,
+        "z": -0.7110165679758129
+      }
+    ],
+    "chi2": 34.119070561620084
+  },
+  "fits": {
+    "two_param": {
+      "params": [
+        "perfusion_scale",
+        "hyperemia_factor"
+      ],
+      "values": {
+        "perfusion_scale": 0.3860630257819203,
+        "hyperemia_factor": 5.26753468058168
+      },
+      "std_error": {
+        "perfusion_scale": 0.19845578386600538,
+        "hyperemia_factor": 3.0157078463973
+      },
+      "at_bound": {
+        "perfusion_scale": false,
+        "hyperemia_factor": false
+      },
+      "n_obs": 10,
+      "dof": 8,
+      "chi2": 25.530088527866678,
+      "reduced_chi2": 3.1912610659833347,
+      "condition_number": 18.03509122754819,
+      "correlation": [
+        [
+          1.0,
+          -0.5369
+        ],
+        [
+          -0.5369,
+          1.0
+        ]
+      ],
+      "residuals": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "model": 30.201340514775705,
+          "residual": -0.7986594852242952,
+          "z": -0.5324396568161968
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "model": 2.5656966885800294,
+          "residual": -0.5343033114199707,
+          "z": -0.586715921968787
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "model": -0.5873368516641051,
+          "residual": 0.3126631483358949,
+          "z": 0.6866678286310227
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "model": 1.058218461831224,
+          "residual": 0.258218461831224,
+          "z": 0.516436923662448
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "model": 1.3916395466808815,
+          "residual": 0.4916395466808815,
+          "z": 0.983279093361763
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "model": 29.14085314745385,
+          "residual": 1.4408531474538506,
+          "z": 1.7359676475347599
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "model": 1.0247489841007642,
+          "residual": 0.7747489841007642,
+          "z": 1.0194065580273213
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "model": 0.3385069070619533,
+          "residual": 2.0285069070619532,
+          "z": 4.0570138141239065
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "model": 0.6327722565774998,
+          "residual": -0.7972277434225001,
+          "z": -1.5944554868450003
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "model": 0.19650337618625002,
+          "residual": -0.28349662381374996,
+          "z": -0.3779954984183333
+        }
+      ]
+    },
+    "three_param": {
+      "params": [
+        "perfusion_scale",
+        "hyperemia_factor",
+        "h_base"
+      ],
+      "values": {
+        "perfusion_scale": 0.5028937933277076,
+        "hyperemia_factor": 4.538970776825363,
+        "h_base": 11.999999999894268
+      },
+      "std_error": {
+        "perfusion_scale": 0.3147980366174815,
+        "hyperemia_factor": 2.8470878976032976,
+        "h_base": 10.033333221526796
+      },
+      "at_bound": {
+        "perfusion_scale": false,
+        "hyperemia_factor": false,
+        "h_base": true
+      },
+      "n_obs": 10,
+      "dof": 7,
+      "chi2": 23.34927068045013,
+      "reduced_chi2": 3.3356100972071614,
+      "condition_number": 46.44085285295171,
+      "correlation": [
+        [
+          1.0,
+          -0.6336,
+          0.5814
+        ],
+        [
+          -0.6336,
+          1.0,
+          -0.4258
+        ],
+        [
+          0.5814,
+          -0.4258,
+          1.0
+        ]
+      ],
+      "residuals": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "model": 30.515022396407648,
+          "residual": -0.48497760359235187,
+          "z": -0.3233184023949012
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "model": 2.5160270793395476,
+          "residual": -0.5839729206604525,
+          "z": -0.6412578833538113
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "model": -0.683399401664424,
+          "residual": 0.216600598335576,
+          "z": 0.47569617120175084
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "model": 1.468724942783723,
+          "residual": 0.668724942783723,
+          "z": 1.337449885567446
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "model": 1.5384534170780348,
+          "residual": 0.6384534170780348,
+          "z": 1.2769068341560696
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "model": 28.42580041840169,
+          "residual": 0.7258004184016897,
+          "z": 0.8744583354237226
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "model": 0.9575644961681959,
+          "residual": 0.7075644961681959,
+          "z": 0.9310059160107841
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "model": 0.23014595841619467,
+          "residual": 1.9201459584161946,
+          "z": 3.8402919168323892
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "model": 0.6225458849880781,
+          "residual": -0.8074541150119219,
+          "z": -1.6149082300238438
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "model": 0.14395805165428754,
+          "residual": -0.33604194834571244,
+          "z": -0.4480559311276166
+        }
+      ]
+    },
+    "core_param": {
+      "params": [
+        "perfusion_scale",
+        "hyperemia_factor",
+        "core_rise_walk_c"
+      ],
+      "values": {
+        "perfusion_scale": 0.38490292853328,
+        "hyperemia_factor": 5.414219781635706,
+        "core_rise_walk_c": 6.680467335763688e-16
+      },
+      "std_error": {
+        "perfusion_scale": 0.21110541113304673,
+        "hyperemia_factor": 3.2981478748838784,
+        "core_rise_walk_c": 0.0
+      },
+      "at_bound": {
+        "perfusion_scale": false,
+        "hyperemia_factor": false,
+        "core_rise_walk_c": true
+      },
+      "n_obs": 10,
+      "dof": 7,
+      "chi2": 25.45173923830684,
+      "reduced_chi2": 3.6359627483295482,
+      "condition_number": Infinity,
+      "correlation": [
+        [
+          1.0,
+          -0.5211,
+          NaN
+        ],
+        [
+          -0.5211,
+          1.0,
+          NaN
+        ],
+        [
+          NaN,
+          NaN,
+          NaN
+        ]
+      ],
+      "residuals": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "model": 30.194452850678065,
+          "residual": -0.805547149321935,
+          "z": -0.5370314328812901
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "model": 2.5175977729252104,
+          "residual": -0.5824022270747897,
+          "z": -0.6395331122068884
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "model": -0.5902623574080863,
+          "residual": 0.3097376425919137,
+          "z": 0.6802428607780506
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "model": 1.057057033548837,
+          "residual": 0.2570570335488369,
+          "z": 0.5141140670976738
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "model": 1.4012011458195488,
+          "residual": 0.5012011458195488,
+          "z": 1.0024022916390976
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "model": 29.134814169580135,
+          "residual": 1.434814169580136,
+          "z": 1.7286917705784772
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "model": 1.0418755185615787,
+          "residual": 0.7918755185615787,
+          "z": 1.041941471791551
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "model": 0.3259882818052766,
+          "residual": 2.0159882818052766,
+          "z": 4.031976563610553
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "model": 0.6341293248876969,
+          "residual": -0.795870675112303,
+          "z": -1.591741350224606
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "model": 0.18189307124559662,
+          "residual": -0.29810692875440337,
+          "z": -0.39747590500587116
+        }
+      ]
+    }
+  },
+  "leave_one_study_out": [
+    {
+      "held_out": "klute_2014",
+      "fit": {
+        "perfusion_scale": 0.30000000000000043,
+        "hyperemia_factor": 2.8160662130803584
+      },
+      "at_bound": {
+        "perfusion_scale": true,
+        "hyperemia_factor": false
+      },
+      "train_dof": 5,
+      "train_chi2": 22.354870963426414,
+      "test": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "sd": 1.5,
+          "model": 29.612212968556165,
+          "residual": -1.3877870314438354,
+          "z": -0.9251913542958903
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "sd": 0.9106678230702513,
+          "model": 1.5837143745108797,
+          "residual": -1.5162856254891204,
+          "z": -1.6650260249418631
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "sd": 0.45533391153512565,
+          "model": 0.07666550513811643,
+          "residual": 0.9766655051381165,
+          "z": 2.1449434808080925
+        }
+      ],
+      "test_rms_z": 1.6562078413913617
+    },
+    {
+      "held_out": "peery_2005",
+      "fit": {
+        "perfusion_scale": 0.43001543513403095,
+        "hyperemia_factor": 6.19523200230749
+      },
+      "at_bound": {
+        "perfusion_scale": false,
+        "hyperemia_factor": false
+      },
+      "train_dof": 6,
+      "train_chi2": 23.834998817960148,
+      "test": [
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "sd": 0.5,
+          "model": 1.0999124008664545,
+          "residual": 0.29991240086645443,
+          "z": 0.5998248017329089
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "sd": 0.5,
+          "model": 1.6141686347297046,
+          "residual": 0.7141686347297046,
+          "z": 1.4283372694594092
+        }
+      ],
+      "test_rms_z": 1.0954307709984883
+    },
+    {
+      "held_out": "ghoseiri_2021",
+      "fit": {
+        "perfusion_scale": 0.8333548180320016,
+        "hyperemia_factor": 3.9516036385000985
+      },
+      "at_bound": {
+        "perfusion_scale": false,
+        "hyperemia_factor": false
+      },
+      "train_dof": 7,
+      "train_chi2": 19.569768099271972,
+      "test": [
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "sd": 0.83,
+          "model": 30.556590727410207,
+          "residual": 2.8565907274102074,
+          "z": 3.4416755751930213
+        }
+      ],
+      "test_rms_z": 3.4416755751930213
+    },
+    {
+      "held_out": "mathur_2016",
+      "fit": {
+        "perfusion_scale": 0.3000001870961782,
+        "hyperemia_factor": 6.635339267357296
+      },
+      "at_bound": {
+        "perfusion_scale": true,
+        "hyperemia_factor": false
+      },
+      "train_dof": 4,
+      "train_chi2": 4.1553017379926045,
+      "test": [
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "sd": 0.76,
+          "model": 1.196595327658466,
+          "residual": 0.946595327658466,
+          "z": 1.2455201679716659
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "sd": 0.5,
+          "model": 0.4636684110416329,
+          "residual": 2.153668411041633,
+          "z": 4.307336822083266
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "sd": 0.5,
+          "model": 0.6907112715785839,
+          "residual": -0.739288728421416,
+          "z": -1.478577456842832
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "sd": 0.75,
+          "model": 0.25364739293874194,
+          "residual": -0.22635260706125804,
+          "z": -0.3018034760816774
+        }
+      ],
+      "test_rms_z": 2.3654675870616644
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+A_legacy     sensor_only  CV 0.719 (perm 0.226, p=0.025)  climate holdout 0.656 (climate-only 0.789)  liner 0.485
+A_legacy     liner_only   CV 0.849 (perm 0.227, p=0.025)  climate holdout 0.667 (climate-only 0.750)  liner 0.830
+B_interface  sensor_only  CV 0.737 (perm 0.241, p=0.025)  climate holdout 0.669 (climate-only 0.737)  liner 0.447
+B_interface  liner_only   CV 0.849 (perm 0.227, p=0.025)  climate holdout 0.667 (climate-only 0.750)  liner 0.830
+C_sensors    sensor_only  CV 0.555 (perm 0.234, p=0.025)  climate holdout 0.479 (climate-only 0.544)  liner 0.320
+C_sensors    liner_only   CV 0.633 (perm 0.232, p=0.025)  climate holdout 0.344 (climate-only 0.357)  liner 0.434
+D_overlap    sensor_only  CV 0.518 (perm 0.237, p=0.025)  climate holdout 0.448 (climate-only 0.544)  liner 0.488
+D_overlap    liner_only   CV 0.549 (perm 0.236, p=0.025)  climate holdout 0.357 (climate-only 0.404)  liner 0.485

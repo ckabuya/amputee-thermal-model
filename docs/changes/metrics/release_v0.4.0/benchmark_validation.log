@@ -1,0 +1,114 @@
+
+============================================================
+Benchmark validation
+============================================================
+
+Available benchmarks:
+  - mathur_10c_subject1
+  - mathur_25c_subject1
+  - mathur_10c_subject2
+  - mathur_25c_subject2
+  - klute_2014_baseline
+
+============================================================
+Benchmark suite (default parameters)
+============================================================
+          benchmark     rmse  rmse_excluding_initial_c  initial_condition_rmse_floor_c  initial_temp_c  max_abs_error  sim_skin_rest_start  sim_skin_pre_walk  sim_skin_walk_end  sim_skin_rest_end  sim_delta_walk  sim_delta_recovery  target_skin_rest_start  target_skin_pre_walk  target_skin_walk_end  target_skin_rest_end  sim_skin_initial_rest_end  sim_skin_final_rest_end  target_skin_initial_rest_end  target_skin_final_rest_end
+mathur_10c_subject1 1.253711                  1.133875                        0.779446       29.751107       1.558893            29.751107          29.751107          30.750899          30.696021        0.999792           -0.054878                   31.31                 31.12                 30.83                 29.29                        NaN                      NaN                           NaN                         NaN
+mathur_25c_subject1 3.335902                  3.115943                        1.961228       32.972455       3.922455            32.972455          32.971448          33.709891          33.683535        0.738443           -0.026356                   29.05                 29.26                 30.47                 31.48                        NaN                      NaN                           NaN                         NaN
+mathur_10c_subject2 3.790449                  3.649513                        2.092438       30.255124       4.334876            30.255124          30.255124          31.374822          31.248722        1.119698           -0.126100                   34.44                 34.59                 35.37                 33.53                        NaN                      NaN                           NaN                         NaN
+mathur_25c_subject2 1.320404                  1.518792                        0.115838       33.188323       1.759564            33.188323          33.187137          34.020605          33.940436        0.833468           -0.080169                   33.42                 34.10                 35.75                 35.70                        NaN                      NaN                           NaN                         NaN
+klute_2014_baseline 0.636586                  0.636586                        0.000000       29.445500       1.069620                  NaN                NaN          34.190523                NaN        2.120903           -1.242403                     NaN                   NaN                 34.10                   NaN                   32.06962                 32.94812                          31.0                        33.2
+
+============================================================
+Detailed benchmark comparisons
+============================================================
+
+--- mathur_10c_subject1 ---
+
+Benchmark: mathur_10c_subject1
+Initial temperature: 29.75 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     29.75           31.12         -1.37
+skin_rest_end                     30.70           29.29          1.41
+skin_rest_start                   29.75           31.31         -1.56
+skin_walk_end                     30.75           30.83         -0.08
+RMSE: 1.254 °C; max absolute error: 1.559 °C
+RMSE excluding initial condition: 1.134 °C
+Initial-condition RMSE floor: 0.779 °C
+
+--- mathur_25c_subject1 ---
+
+Benchmark: mathur_25c_subject1
+Initial temperature: 32.97 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     32.97           29.26          3.71
+skin_rest_end                     33.68           31.48          2.20
+skin_rest_start                   32.97           29.05          3.92
+skin_walk_end                     33.71           30.47          3.24
+RMSE: 3.336 °C; max absolute error: 3.922 °C
+RMSE excluding initial condition: 3.116 °C
+Initial-condition RMSE floor: 1.961 °C
+
+--- mathur_10c_subject2 ---
+
+Benchmark: mathur_10c_subject2
+Initial temperature: 30.26 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     30.26           34.59         -4.33
+skin_rest_end                     31.25           33.53         -2.28
+skin_rest_start                   30.26           34.44         -4.18
+skin_walk_end                     31.37           35.37         -4.00
+RMSE: 3.790 °C; max absolute error: 4.335 °C
+RMSE excluding initial condition: 3.650 °C
+Initial-condition RMSE floor: 2.092 °C
+
+--- mathur_25c_subject2 ---
+
+Benchmark: mathur_25c_subject2
+Initial temperature: 33.19 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     33.19           34.10         -0.91
+skin_rest_end                     33.94           35.70         -1.76
+skin_rest_start                   33.19           33.42         -0.23
+skin_walk_end                     34.02           35.75         -1.73
+RMSE: 1.320 °C; max absolute error: 1.760 °C
+RMSE excluding initial condition: 1.519 °C
+Initial-condition RMSE floor: 0.116 °C
+
+--- klute_2014_baseline ---
+
+Benchmark: klute_2014_baseline
+Initial temperature: 29.45 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_final_rest_end               32.95           33.20         -0.25
+skin_initial_rest_end             32.07           31.00          1.07
+skin_walk_end                     34.19           34.10          0.09
+RMSE: 0.637 °C; max absolute error: 1.070 °C
+RMSE excluding initial condition: 0.637 °C
+Initial-condition RMSE floor: 0.000 °C
+
+============================================================
+Parameter fitting to the Mathur 25 °C benchmark (subject 1)
+============================================================
+  Success: True
+  Message: CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL
+  Final RMSE: 0.8341 °C
+  Fitted parameters:
+    h_socket_base: 20.0000
+    q_walk_muscle_vol: 2799.9987
+    perfusion_scale: 0.3000
+
+Benchmark: mathur_25c_subject1
+Initial temperature: 30.25 °C
+target                    simulated (°C)   measured (°C)   error (°C)
+skin_pre_walk                     30.25           29.26          0.99
+skin_rest_end                     30.92           31.48         -0.56
+skin_rest_start                   30.25           29.05          1.20
+skin_walk_end                     30.69           30.47          0.22
+RMSE: 0.834 °C; max absolute error: 1.201 °C
+RMSE excluding initial condition: 0.668 °C
+Initial-condition RMSE floor: 0.601 °C
+
+Benchmark comparison plot saved to example_output\benchmark_comparison.png
+Parameter sensitivity plot saved to example_output\parameter_sensitivity.png
