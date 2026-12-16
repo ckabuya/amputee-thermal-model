@@ -102,3 +102,58 @@ These rules apply to the Klute walking rise (z against SD 0.911 °C, from the re
 - If the lumping check differs by more than 0.1 °C in the walking change, the decision is suspended until that is understood.
 - χ², LOSO and every other observation are reported for every cell. A sock that helps Klute but worsens end of rest beyond |z| 1 is reported as such.
 - Nothing is adopted by this pre-registration.
+
+## Result (2026-12-17)
+
+Run with `scripts/sk1_sock_layer.py` on the pre-registration commit's configuration. Metrics: `docs/changes/metrics/sk1_sock_layer.json`. The no-sock cell reproduces the W1 re-run (χ² 22.97, Klute walking rise +1.005 °C).
+
+| Cell | R'' mean (m²K/W) | χ² | Klute end of rest, z | Klute walking rise, z | Klute recovery, z |
+|---|---|---|---|---|---|
+| No sock | 0 | 22.97 | 31.25, +0.17 | +1.01, −2.30 | −0.27, +1.39 |
+| Thin, k 0.10 | 0.007 | 22.65 | 31.35, +0.23 | +1.05, −2.26 | −0.29, +1.34 |
+| Used, k 0.06 (**central**) | 0.017 | 22.33 | 31.46, +0.31 | +1.09, −2.21 | −0.31, +1.29 |
+| Thick, k 0.06 | 0.022 | 22.20 | 31.52, +0.35 | +1.11, −2.18 | −0.32, +1.26 |
+| Used, k 0.026 | 0.039 | 21.86 | 31.68, +0.46 | +1.17, −2.12 | −0.35, +1.21 |
+| Thick, k 0.026 (**sock corner**) | 0.050 | 21.70 | 31.79, +0.52 | +1.21, −2.08 | −0.37, +1.17 |
+| J1: central + E 1.4, q 20 | 0.017 | 14.06 | 31.46, +0.31 | +1.77, −1.46 | −0.93, −0.06 |
+| J2: corner + E 3.9, q 55 | 0.050 | 15.73 | 31.79, +0.52 | +2.26, −0.93 | −1.48, −1.27 |
+
+The remaining three cells (thin at k 0.026 and 0.06, used at k 0.10) fall between their neighbours; all nine are in the JSON.
+
+- **Hyperaemia.** The refitted muscle hyperaemia is 8 (upper bound) in every sock cell and in J1. In J2 it is 1 (lower bound): no muscle hyperaemia during walking at all.
+- **LOSO.** Sock corner 21.7; J2 15.7. Each equals its in-sample χ², because the fitted hyperaemia sits at the same bound in every fold, so each held-out prediction is the full-fit prediction.
+- **Lumping check** (single resistance 0.115 m²K/W, 23 °C, donning start):
+  - walking change lumped +1.375 °C, reference +1.373 °C, error +0.002 °C;
+  - no sock: error +0.002 °C;
+  - largest interface error after 10 min: 0.023 °C.
+
+  **The guard passes.**
+
+**Predictions.**
+- **P1 confirmed.** Central cell: +0.09 °C.
+- **P2 confirmed.** Corner: +1.21 °C.
+- **P3 confirmed.** In every sock cell the end-of-rest level rises more than the walking rise: at the corner, +0.54 against +0.20 °C.
+- **P4 confirmed.** J2: +2.26 °C, z −0.93.
+
+**Decision: D2.** At the sock corner the Klute walking rise is +1.21 °C (z −2.08), so |z| > 1.
+- Socks over the liner are **ruled out as the explanation of G1** within sourced ranges.
+- The documented socks lift the resting level and the walking rise in the right direction, and χ² improves slightly (22.97 → 22.33 central). But they close at most 0.20 °C of a 2.1 °C gap.
+- No change.
+
+**Joint cells: J2 only.** G1 comes within reach (|z| ≤ 1) only with every in-model mechanism at its generous end at once:
+- socks at the still-air floor;
+- exercise skin perfusion at the post-occlusive ceiling;
+- friction at peak shear;
+- muscle hyperaemia fitted down to none.
+
+J2 also moves the Klute recovery past the measurement (−1.48 against −0.9 °C, z −1.27). J1, the sourced central of the same mechanisms, reaches +1.77 °C (z −1.46).
+
+## What it means
+
+- **What the sock does.** It is a series resistance outside the liner. It raises the interface level more than it amplifies the walking change, as the steady-state divider between the core and the room predicts.
+- **The cohort's resistance is small.** At most 0.05 m²K/W on average. From the skin surface to the room the model has about 0.13 m²K/W at rest: the liner, the socket, and the outer surface with still-air convection and linearised radiation, most of it at the outer surface. So the sock cannot triple the walking rise.
+- **G1 stays unexplained by the physics in the model.** Socks join friction, exercise skin perfusion and the fat layer as bounded candidates. The remaining explanations are on the observation side:
+  - sensor contact (Bach et al. 2026);
+  - Klute's start state;
+  - regional sampling (16 sites against one circumferential mean).
+- **The deciding measurement** is a skin-interface temperature under the liner during walking with a documented start state. It needs a sensor whose own thermal effect is known. Skin perfusion during walking and liner–socket slip remain the deciding measurements for the walking heat path.
