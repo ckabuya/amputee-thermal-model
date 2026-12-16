@@ -7,6 +7,9 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ## [Unreleased]
 
+### Added
+- Zenodo DOI for v0.4.0 (10.5281/zenodo.25308924) in `CITATION.cff` (`doi` and `identifiers`) and the README and `docs/index.md` BibTeX.
+
 ## [0.4.0] - 2026-12-16 (physics-first Phase 2)
 
 Phase 2 of the roadmap: each candidate explanation of the open gaps was pre-registered, then tested, and adopted only by its own rule. New physics is opt-in: the subcutaneous fat node with its exact perfused ring, the split fat node, the sourced preset (`core.presets.sourced()`), arterial cooling, skin vasomotor and exercise-perfusion options, interface friction and the warm start. Bayesian calibration, the SA1 global sensitivity and reach analysis, and the source audit are also new.
