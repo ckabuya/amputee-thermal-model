@@ -51,3 +51,7 @@ build/
 !docs/changes/metrics/*.json
 !docs/changes/metrics/release_*/*.json
 !docs/changes/metrics/release_*/*.log
+
+# Private working files (drafts, unpublished results): never commit
+/papers/
+/results_private/
