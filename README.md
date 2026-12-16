@@ -391,12 +391,12 @@ If you use this model in research, please cite the software (see also [CITATION.
   author  = {Chrispin Kabuya and Batsirai Magunje},
   version = {0.4.0},
   year    = {2026},
-  doi     = {10.5281/zenodo.25097430},
+  doi     = {10.5281/zenodo.25308924},
   url     = {https://github.com/ckabuya/amputee-thermal-model}
 }
 ```
 
-The DOI above is the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430), which always resolves to the latest release. The version DOI of v0.4.0 is added here once Zenodo has archived it. Earlier versions: v0.3.0 [10.5281/zenodo.25129903](https://doi.org/10.5281/zenodo.25129903), v0.2.0 [10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431).
+The DOI above is for v0.4.0. To cite all versions, use the concept DOI [10.5281/zenodo.25097430](https://doi.org/10.5281/zenodo.25097430), which always resolves to the latest release. Earlier versions: v0.3.0 [10.5281/zenodo.25129903](https://doi.org/10.5281/zenodo.25129903), v0.2.0 [10.5281/zenodo.25097431](https://doi.org/10.5281/zenodo.25097431).
 
 The archived v0.2.0 and v0.3.0 records list one author. Batsirai Magunje (iYunivesithi Walter Sisulu) joined the project as co-author in December 2026; releases from v0.4.0 list both authors.
 
