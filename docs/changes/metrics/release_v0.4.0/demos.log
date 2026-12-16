@@ -1,0 +1,45 @@
+
+=== Running: Physics-Informed Benchmark Comparison - Mathur 2016 & Klute 2014 ===
+    h_socket_base: 20 (Above range; at bound)
+    q_walk_muscle_vol: 2.8e+03 (Within range)
+    perfusion_scale: 0.3 (Below range; at bound)
+  Saved figure: assets\demos\01_physics_fidelity.png
+  Note: Benchmark targets are sparse (three skin-temperature points per subject); boundary-hitting fits indicate limited identifiability, not clinical validation.
+PASS (4.9s)
+
+=== Running: Prosthetic Liner & Socket Fit Design Trade-Offs ===
+    Silicone             mean peak skin 35.21 degC
+    Polyurethane gel     mean peak skin 35.23 degC
+    TPE cushion          mean peak skin 35.18 degC
+    Pelite foam/fabric   mean peak skin 35.40 degC
+    107 of 112 designs exceed 35 degC sweat onset.
+PASS (6.8s)
+
+=== Running: Early Hotspot Detection & Wearable Sensor Placement ===
+    0.30 degC: skin 0.795  liner 0.797
+    0.50 degC: skin 0.838  liner 0.818
+    1.00 degC: skin 0.785  liner 0.772
+  Figure saved to assets\demos\03_early_hotspot_sensor_placement.png
+PASS (79.3s)
+
+=== Running: Streaming Edge / IoT Telemetry Simulation ===
+    outer_liner: detection no alert; pre-onset false alarms N/A; mean inference 3.60 ms
+    single_point: detection no alert; pre-onset false alarms N/A; mean inference 3.60 ms
+  Figure saved to assets\demos\04_streaming_edge_inference.png
+  Sample telemetry saved to assets\demos\sample_telemetry.json
+PASS (30.0s)
+
+=== Summary ===
+  01_physics_proof_mathur_klute.py: PASS
+  02_liner_and_fit_tradeoff.py: PASS
+  03_early_hotspot_and_sensor_placement.py: PASS
+  04_streaming_edge_inference.py: PASS
+
+Generated artifacts:
+  01_physics_fidelity.png (507839 bytes)
+  02_liner_fit_tradeoff.png (599168 bytes)
+  03_early_hotspot_sensor_placement.png (633190 bytes)
+  04_streaming_edge_inference.png (622220 bytes)
+  sample_telemetry.json
+
+All demos completed successfully in 121.0s

@@ -1,0 +1,46 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repo>
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.10, cov-7.1.0
+collected 645 items
+
+tests\test_analysis.py .......                                           [  1%]
+tests\test_arterial_inflow_cold.py .....                                 [  1%]
+tests\test_bayes.py .....                                                [  2%]
+tests\test_benchmarks.py .........x                                      [  4%]
+tests\test_calibration.py ........x.                                     [  5%]
+tests\test_core_parameters.py .......................................... [ 12%]
+                                                                         [ 12%]
+tests\test_data.py .....................                                 [ 15%]
+tests\test_fat_node.py ..................................                [ 20%]
+tests\test_interface_friction.py ......                                  [ 21%]
+tests\test_liner_socket_interface.py ..                                  [ 22%]
+tests\test_mathur_derivation.py ...                                      [ 22%]
+tests\test_ml.py ....................                                    [ 25%]
+tests\test_parameter_ledger.py ......................................... [ 31%]
+........................................................................ [ 43%]
+........................................................................ [ 54%]
+...........                                                              [ 55%]
+tests\test_pre_ambient_start.py ......                                   [ 56%]
+tests\test_presets.py .......                                            [ 57%]
+tests\test_prosthesis_time_constant.py ...                               [ 58%]
+tests\test_radiant_offset.py .....                                       [ 59%]
+tests\test_reference_fd.py .........................                     [ 63%]
+tests\test_reproduce_release.py .                                        [ 63%]
+tests\test_sa1_sourced_sensitivity.py .....                              [ 64%]
+tests\test_sensitivity.py .........                                      [ 65%]
+tests\test_sensors_and_holdout.py ...........                            [ 67%]
+tests\test_skin_exercise_perfusion.py ......                             [ 68%]
+tests\test_skin_vasomotor.py .........                                   [ 69%]
+tests\test_socket_convection.py .......                                  [ 70%]
+tests\test_solver.py .........................x......................... [ 78%]
+.....................xx..................x.......                        [ 86%]
+tests\test_split_fat_node.py ..........................                  [ 90%]
+tests\test_subjects.py .....................                             [ 93%]
+tests\test_validation.py ............xx.......                           [ 96%]
+tests\test_validation_protocol.py ............                           [ 98%]
+tests\test_verification_additions.py ..........                          [100%]
+
+================= 637 passed, 8 xfailed in 162.99s (0:02:42) ==================

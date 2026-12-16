@@ -1,0 +1,10 @@
+klute_2014:rest_end_c                      measured +31.00  reach [+28.59, +34.53]  ST: perfusion_scale 0.66, t_arterial 0.22, h_socket_base 0.03, liner_k_scale 0.02
+klute_2014:walk_change_c                   measured  +3.10  reach [ -0.48,  +4.22]  ST: hyperemia_factor 0.45, arterial_flow_exponent 0.18, t_arterial 0.16, perfusion_scale 0.12
+klute_2014:recovery_change_c               measured  -0.90  reach [ -3.14,  +0.69]  ST: hyperemia_factor 0.42, perfusion_scale 0.21, t_arterial 0.19, arterial_flow_exponent 0.18
+peery_2005:rest_change_c                   measured  +0.80  reach [ +0.55,  +3.04]  ST: liner_k_scale 0.44, perfusion_scale 0.28, h_base 0.20, t_arterial 0.05
+peery_2005:walk_change_c                   measured  +0.90  reach [ +0.13,  +3.17]  ST: hyperemia_factor 0.67, arterial_flow_exponent 0.13, perfusion_scale 0.12, t_arterial 0.08
+ghoseiri_2021:bare_limb_surface_c          measured +27.70  reach [+27.36, +33.62]  ST: perfusion_scale 0.55, h_base 0.25, t_arterial 0.16, q_basal_muscle_vol 0.01
+mathur_2016:walk_change_10c                measured  +0.25  reach [ -0.73,  +2.84]  ST: hyperemia_factor 0.74, arterial_flow_exponent 0.10, t_arterial 0.10, h_walk_scale 0.06
+mathur_2016:recovery_change_10c            measured  -1.69  reach [ -1.39,  +0.74]  ST: perfusion_scale 0.76, hyperemia_factor 0.30, h_walk_scale 0.04, liner_k_scale 0.03
+mathur_2016:walk_change_25c                measured  +1.43  reach [ -0.28,  +2.31]  ST: hyperemia_factor 0.54, arterial_flow_exponent 0.22, t_arterial 0.21, perfusion_scale 0.12
+mathur_2016:recovery_change_25c            measured  +0.48  reach [ -1.07,  +0.42]  ST: perfusion_scale 0.81, hyperemia_factor 0.25, t_arterial 0.06, arterial_flow_exponent 0.06
