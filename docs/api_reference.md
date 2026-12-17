@@ -801,6 +801,8 @@ amputee-thermal quick-test [OPTIONS]
 | `/health` | GET | Health check |
 | `/api/liners` | GET | List liner materials |
 | `/api/conditions` | GET | List pathology conditions |
+| `/api/catalog` | GET | Ready-made datasets, with whether this model version has them cached |
+| `/api/catalog/<name>` | POST | Open a ready-made dataset: a completed job if cached, else a build job |
 | `/api/form` | GET | Spec defaults and limits, ledger status tags, sourced preset, caps |
 | `/api/generate` | POST | Generate a dataset from a spec (async) |
 | `/api/jobs/<job_id>` | GET | Job status and progress (0–100) |
@@ -836,6 +838,10 @@ A spec is a JSON object; every field is optional. `GET /api/form` returns the de
 | `length_mean_m`, `r_muscle_out_mean_m`, `skin_thickness_mean_m`, `socket_thickness_mean_m` | null (ledger `pop_mean`) | Population means, limited to the ledger's `pop_min`–`pop_max`. The sourced basis fixes the muscle radius and the skin thickness |
 | `sensor` | realistic | `{"ideal": true}`, or any of `white_sd`, `offset_sd`, `drift_sd_c_per_h`, `resolution` |
 | `export_parquet` | false | Also write Parquet files |
+
+### Ready-made datasets
+
+Three catalogue entries (`data/catalog.py`), each an ordinary spec on the sourced basis with a stated caveat: `condition_comparison` (four conditions, 20 and 25 °C), `liner_comparison` (four liners in equal random shares, 35 and 85 % humidity) and `cold_room_session` (10 °C; the model's post-walk cooling is about half Mathur's measured value, gap G2). The server builds each once into `catalog/<name>-v<version>-<spec hash>/` under `AMPUTEE_WEB_OUTPUT_ROOT` and reuses it; a new model version or a changed spec is built afresh. `amputee-thermal catalog` lists them and `amputee-thermal catalog NAME -o DIR` builds the same data from the command line.
 
 A bundle (`dataset.zip`) holds `timeseries.csv`, `features.csv`, `subjects.csv` (every geometry, liner and thermal parameter of each subject), `metadata.json` (model version and commit, basis and preset with sources, seed, resolved spec, sensor and population models, code defaults, DOI, and the statement that the data are synthetic, from a model with the gaps in [limitations.md](limitations.md) §6) and `README.txt`. To reproduce a bundle:
 

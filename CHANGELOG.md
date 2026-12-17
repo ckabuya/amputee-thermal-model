@@ -8,6 +8,10 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- Ready-made datasets (roadmap 3.6, step 3, completing 3.6). `data/catalog.py` holds three specs on the sourced basis, each with a stated caveat: condition comparison, liner comparison and cold-room session (the latter names gap G2).
+  - **Cached and pinned to the model version.** The web server builds each once into `catalog/<name>-v<version>-<spec hash>/` and reuses it. A new model version or a changed spec is built afresh, and a cached folder is accepted only if its metadata names this version and spec. Builds go to a temporary folder first, so a failed build leaves nothing behind.
+  - **Web**: `GET /api/catalog` and `POST /api/catalog/<name>` (completed at once when cached; a second request joins a running build); a "Ready-made datasets" section on the page, with the usual preview and downloads. **CLI**: `amputee-thermal catalog [NAME] [-o DIR]`. The metadata records the catalogue entry, and bundles count their time-series rows.
+  - Tests: `tests/test_catalog.py`.
 - Web interface for dataset generation (roadmap 3.6, step 2). `amputee-thermal-web` now serves a page at `/` for users who do not program.
   - **Forms** for the physics basis (default or sourced), cohort (size, conditions, seed), limb and socket population means, liners, room, activity and sensor model. The activity timeline is the rest–walk–rest session with editable phase minutes, or one of the two fixed protocols. Limits and status tags (*sourced*, *calibrated*, *assumed*) come from the parameter ledger, which the package now ships (`parameter_ledger.csv`, a copy of `docs/parameters.csv` written by `scripts/build_parameter_ledger.py` and checked by a test).
   - **One dataset spec** (`data/spec.py`) and **one build function** (`data/bundle.build_dataset`) behind the page, `POST /api/generate` and the new `amputee-thermal generate --spec`. A dataset made in the browser equals the CLI and Python ones for the same spec (tested).

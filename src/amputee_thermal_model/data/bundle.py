@@ -191,10 +191,13 @@ def build_dataset(
     spec: dict | None,
     output_dir: str | Path,
     progress: Callable[[int, int], None] | None = None,
+    catalog_entry: dict | None = None,
 ) -> dict:
     """Generate the dataset a spec describes and write the bundle to ``output_dir``.
 
-    Returns the resolved spec, the data frames and the written paths.
+    ``catalog_entry`` (name, title, caveat) is recorded in the metadata of a
+    ready-made dataset (data/catalog.py). Returns the resolved spec, the data
+    frames and the written paths.
     """
     spec = resolve_spec(spec)
     out = Path(output_dir)
@@ -204,6 +207,9 @@ def build_dataset(
     ts_df, feat_df = gen.generate(progress=progress)
     subj_df = subjects_table(gen.subjects)
     metadata = dataset_metadata(spec, config, len(subj_df), len(feat_df))
+    metadata["counts"]["timeseries_rows"] = len(ts_df)
+    if catalog_entry is not None:
+        metadata["catalog"] = dict(catalog_entry)
 
     paths = {
         "timeseries": out / "timeseries.csv",

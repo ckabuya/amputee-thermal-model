@@ -367,5 +367,31 @@ def quick_test(n_per_condition: int, output_dir: str):
     click.echo("Quick test complete!")
 
 
+@cli.command("catalog")
+@click.argument("name", required=False)
+@click.option("--output-dir", "-o", default=None, help="Output directory (default: ./<name>)")
+def catalog_cmd(name: str | None, output_dir: str | None):
+    """List the ready-made datasets, or build NAME (same data as the web page)."""
+    from ..data import catalog
+    from ..data.bundle import build_dataset
+
+    if name is None:
+        for key in catalog.CATALOG:
+            item = catalog.entry(key)
+            click.echo(f"{key}: {item['title']} ({item['subjects']} subjects, {item['runs']} runs)")
+            click.echo(f"  {item['description']}")
+            click.echo(f"  Caveat: {item['caveat']}")
+        return
+    if name not in catalog.CATALOG:
+        raise click.UsageError(f"unknown dataset {name!r}; run 'amputee-thermal catalog'")
+    item = catalog.entry(name)
+    built = build_dataset(
+        item["spec"],
+        output_dir or f"./{name}",
+        catalog_entry={k: item[k] for k in ("name", "title", "caveat")},
+    )
+    click.echo(f"Built {item['title']}: {built['paths']['bundle']}")
+
+
 if __name__ == "__main__":
     cli()

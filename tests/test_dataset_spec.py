@@ -254,7 +254,7 @@ def test_bundle_contents_and_metadata(tmp_path):
     assert meta["sensor_model"] == {
         f.name: getattr(SensorModel(), f.name) for f in fields(SensorModel)
     }
-    assert meta["counts"] == {"subjects": 2, "runs": 2}
+    assert meta["counts"] == {"subjects": 2, "runs": 2, "timeseries_rows": 100}
     assert "synthetic" in readme
     # No local paths in what is shared.
     text = json.dumps(meta)
