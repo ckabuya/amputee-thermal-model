@@ -82,6 +82,15 @@ Every entry below was checked against Scite in v0.2.0 (P2.5): the paper exists, 
 
 All seven were checked in Scite on 15 December 2026: each exists, matches its DOI and has no retraction or editorial notice.
 
+### Prosthetic socks and textiles ([SK1](hypotheses/SK1_sock_layer.md))
+
+40. Sanders, J. E., Cagle, J. C., Harrison, D. S., & Karchin, A. (2012). Amputee socks. *Prosthetics and Orthotics International*, 36(1), 77–86. https://doi.org/10.1177/0309364611431290
+41. Cagle, J. C., Yu, A. J., Ciol, M. A., & Sanders, J. E. (2014). Amputee socks. *Prosthetics and Orthotics International*, 38(5), 405–412. https://doi.org/10.1177/0309364613506915
+42. Cagle, J. C., D'Silva, K. J., Hafner, B. J., Harrison, D. S., & Sanders, J. E. (2016). Amputee socks. *Prosthetics and Orthotics International*, 40(3), 329–335. https://doi.org/10.1177/0309364614568412
+43. Vasile, S., Georgievska, M., Copot, C., & De Raeve, A. (2023). Comparative analysis of elastic polyester sportswear fabrics with printed graphene patterns. *Materials*, 16(5), 2028. https://doi.org/10.3390/ma16052028
+
+All four were checked in Scite and Crossref on 17 December 2026: each exists, matches its DOI and has no retraction or editorial notice. Crossref registers the three sock papers under the short title "Amputee socks".
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.
