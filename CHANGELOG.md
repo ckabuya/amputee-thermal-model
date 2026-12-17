@@ -8,6 +8,14 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- VC1, reflex skin vasoconstriction over the Mathur session (gap G2(d); pre-registered, `docs/hypotheses/VC1_cold_vasoconstriction.md`; `scripts/vc1_cold_vasoconstriction.py` → `docs/changes/metrics/vc1_cold_vasoconstriction.json`).
+  - **New opt-in option.** `skin_reflex_gain_per_c` (default 0 = off) and `skin_reflex_min` (0.1) multiply skin perfusion by max(0.1, 1 − g·ΔT̄sk(t)). It is in both the lumped model and the finite-difference reference, and the diagnostics report `skin_reflex_multiplier`.
+  - **Sources.** ΔT̄sk(t) is the whole-body mean skin temperature fall of Inoue et al. 1992 (12 °C after 28 °C), digitised from Gulati et al. 2022 Fig. 5C, then scaled by (pre-session room − room)/16. The 17 °C panel confirms the linear scaling within 5 %. The gain is Yamazaki 2015's reflex CVC slope (calf 0.181/°C, range 0.125–0.205).
+  - **Tests.** `tests/test_skin_reflex_vasoconstriction.py` (7 tests) and `tests/test_vc1_cold_vasoconstriction.py` (3 tests). Ledger rows added.
+  - **Result.** At the central gain, skin perfusion falls to 0.20 by 35 min at 10 °C, but G2 moves only from −0.89 to −0.95 °C (measured −1.69 °C). The first rest cools further, from −0.91 to −0.96 °C (measured −0.02 °C). No cell reaches |z| ≤ 1 for either.
+  - **Post hoc (not pre-registered).** At IT'IS upper skin perfusion the reflex adds 0.03 °C to G2 and moves the shape contrast away from the measurement. The whole-body skin cools fastest early, so the reflex acts mainly in the first rest.
+  - **Decision D2.** The sourced reflex is ruled out as the explanation of G2 and the buffered first rest.
+  - **Predictions.** P1 falsified; P2, P3 and P4 confirmed. No default change. Gap register G2(d) updated; references 44–46 added.
 - SB1, skin buffering in the Mathur 10 °C session (pre-registered, `docs/hypotheses/SB1_skin_buffering.md`; `scripts/sb1_skin_buffering.py` → `docs/changes/metrics/sb1_skin_buffering.json`; `tests/test_sb1_skin_buffering.py`, 4 tests; model code unchanged).
   - **What it tests.** The levers G3b named, at the buffering ends of their sourced ranges, scored on the 10 °C first rest and G2 together. Stronger skin–core coupling: IT'IS upper skin and fat perfusion and conductivity. Weaker skin–liner coupling: subject 1's liner at the lowest measured conductivity, 0.085 W/mK (Klute 2007). Full factorial, plus a joint cell with W1's walking heat path.
   - **Result.** No cell brings the first rest within |z| ≤ 1: the closest is −0.76 °C against −0.02 °C measured. Upper-end perfusion moves G2 to −1.38/−1.48 °C (measured −1.69 °C) but warms the bare limb to 31.97 °C (z 5.15), with χ² 22.97 → 37. A post hoc diagnostic shows that most of that G2 gain comes from A1's arterial cooling, passed on through the stronger perfusion.
