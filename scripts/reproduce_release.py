@@ -89,6 +89,12 @@ def scrub_paths(text: str, root: Path, home: Path) -> str:
     return text
 
 
+def manifest_command(cmd: list[str], root: Path, home: Path) -> list[str]:
+    """Command as recorded in the manifest: the interpreter by name only, and
+    every argument with local paths replaced, as in the logs."""
+    return [Path(c).name if c == sys.executable else scrub_paths(c, root, home) for c in cmd]
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
@@ -141,7 +147,7 @@ def main():
         )
         dt = time.time() - t0
         manifest["steps"][name] = {
-            "command": [Path(c).name if c == sys.executable else c for c in cmd],
+            "command": manifest_command(cmd, ROOT, Path.home()),
             "exit_code": rc,
             "seconds": round(dt, 1),
             "commit": manifest["commit"],
