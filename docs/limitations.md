@@ -167,6 +167,11 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
   - G1 is therefore unexplained by the tissue and interface physics in the model.
   - The open explanations are the observation and the prosthesis side: socks over the liner (8 of 9 participants), sensor contact, the start state, and liner and socket heat exchange during gait.
   - *Evidence:* liner-surface temperature during walking, with and without socks, at a documented start state.
+- **Socks (SK1, 2026-12-17; [hypotheses/SK1_sock_layer.md](hypotheses/SK1_sock_layer.md))** [tested, ruled out alone]. Each participant's sock (Klute Table 1 ply) is a series resistance between liner and socket. Thickness comes from Sanders et al. 2012 and Cagle et al. 2014 and 2016; conductivity runs from still air to the textile-fibre range.
+  - The Klute walking rise reaches at most +1.21 °C (z −2.08) at the most insulating corner, and +1.09 °C at the central (used socks, cotton). The socks mainly lift the resting level.
+  - Decision D2: socks alone are ruled out.
+  - With every in-model mechanism at its generous end at once (socks at the still-air floor, exercise skin perfusion 3.9, friction 55 W/m²), the rise is +2.26 °C (z −0.93). That needs muscle hyperaemia fitted down to none, and it overshoots the Klute recovery.
+  - G1 therefore points to the observation side: sensor contact, start state and regional sampling.
 
 ### G2: Mathur 10 °C post-walk cooling
 
