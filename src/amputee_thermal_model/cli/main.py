@@ -73,7 +73,7 @@ def generate(
     seed: int,
     no_timeseries: bool,
     no_features: bool,
-    spec_path: str | None,
+    spec_path: str | None = None,
 ):
     """Generate synthetic dataset."""
     if spec_path is not None:

@@ -298,3 +298,13 @@ def test_cli_spec_refuses_other_generation_options(tmp_path):
     r = CliRunner().invoke(cli, ["generate", "--spec", str(spec_path), "-o", str(tmp_path / "x")])
     assert r.exit_code != 0
     assert "invalid spec" in r.output
+
+
+def test_quick_test_still_calls_generate(tmp_path):
+    # quick-test calls the generate callback directly; the --spec option must
+    # not break it (CI smoke step).
+    r = CliRunner().invoke(
+        cli, ["quick-test", "--n-per-condition", "2", "--output-dir", str(tmp_path / "qt")]
+    )
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / "qt" / "features.csv").exists()
