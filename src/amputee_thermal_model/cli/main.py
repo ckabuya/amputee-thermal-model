@@ -15,6 +15,7 @@ import pandas as pd
 from .. import __version__
 from ..data.features import get_feature_set
 from ..data.generator import DatasetConfig, DatasetGenerator
+from ..data.spec import SpecError
 from ..ml.classifier import ModelConfig, ThermalClassifier, compare_models
 from ..ml.evaluation import domain_shift_test, liner_generalization_test
 from ..validation.tests import VALIDATION_CHECK_NAMES, run_all_validations
@@ -51,7 +52,17 @@ def cli():
 @click.option("--seed", default=42, help="Random seed")
 @click.option("--no-timeseries", is_flag=True, help="Don't save time-series CSV")
 @click.option("--no-features", is_flag=True, help="Don't save features CSV")
+@click.option(
+    "--spec",
+    "spec_path",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="Dataset spec (JSON), or a bundle's metadata.json; writes the same bundle "
+    "as the web interface. Only --output-dir may be given with it.",
+)
+@click.pass_context
 def generate(
+    ctx: click.Context,
     n_per_condition: int,
     output_dir: str,
     ambient_temps: str,
@@ -62,8 +73,30 @@ def generate(
     seed: int,
     no_timeseries: bool,
     no_features: bool,
+    spec_path: str | None,
 ):
     """Generate synthetic dataset."""
+    if spec_path is not None:
+        others = [
+            name
+            for name in ctx.params
+            if name not in ("spec_path", "output_dir")
+            and ctx.get_parameter_source(name) != click.core.ParameterSource.DEFAULT
+        ]
+        if others:
+            raise click.UsageError(f"--spec cannot be combined with: {', '.join(others)}")
+        from ..data.bundle import build_dataset, spec_from_file
+
+        try:
+            built = build_dataset(spec_from_file(spec_path), output_dir)
+        except SpecError as e:
+            raise click.UsageError(f"invalid spec: {e}") from e
+        click.echo("\nDataset generation complete!")
+        click.echo(f"  Subjects: {built['metadata']['counts']['subjects']}")
+        click.echo(f"  Runs: {built['metadata']['counts']['runs']}")
+        click.echo(f"  Bundle: {built['paths']['bundle']}")
+        return
+
     config = DatasetConfig(
         n_per_condition=n_per_condition,
         ambient_temps=[float(x) for x in ambient_temps.split(",")],

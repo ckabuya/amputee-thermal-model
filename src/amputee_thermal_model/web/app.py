@@ -1,9 +1,11 @@
 """
 Flask web API for the amputee thermal model.
 
-Provides REST endpoints for dataset generation, simulation, and inference.
+Provides REST endpoints for dataset generation, simulation, and inference,
+and the browser pages for dataset generation at ``/`` (roadmap 3.6).
 """
 
+import math
 import os
 import threading
 import uuid
@@ -16,11 +18,27 @@ from jsonschema import ValidationError, validate
 from .. import __version__
 from ..core.model import SubjectSpec, create_default_simulator
 from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
+from ..core.presets import SOURCED_PARAMETERS, SOURCED_PROVENANCE
+from ..data.bundle import CONCEPT_DOI, RELEASE_DOIS, SYNTHETIC_STATEMENT, build_dataset
 from ..data.features import LINER_ONLY_FEATURES, SENSOR_ONLY_FEATURES, get_feature_set
-from ..data.generator import DatasetConfig, DatasetGenerator
+from ..data.spec import (
+    POPULATION_MEANS,
+    SOURCED_FIXED,
+    SPEC_DEFAULTS,
+    SPEC_SCHEMA,
+    SpecError,
+    n_runs,
+    resolve_spec,
+    session_minutes,
+)
+from ..ledger import read_ledger, status_tag
 from ..ml.classifier import ThermalClassifier
+from ..subjects.generator import CONDITION_PARAMS
 
 app = Flask(__name__)
+# Keep insertion order in JSON: the page lists conditions and liners in the
+# order the spec uses, so an untouched form sends the default spec.
+app.json.sort_keys = False
 # Where dataset jobs write their files, and the only tree from which model and
 # data directories may be read (/api/predict, /api/calibrate, /api/conformal).
 # Both default to the working directory at start-up; override with the
@@ -28,47 +46,16 @@ app = Flask(__name__)
 app.config.setdefault("OUTPUT_ROOT", os.environ.get("AMPUTEE_WEB_OUTPUT_ROOT", os.getcwd()))
 app.config.setdefault("FILE_ROOT", os.environ.get("AMPUTEE_WEB_FILE_ROOT", os.getcwd()))
 
-CONDITIONS = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
+CONDITIONS = list(CONDITION_PARAMS)
 
 # Global state for async jobs
 jobs = {}
+# Loaded time series and features of completed jobs, for the preview.
+_frames: dict[str, dict[str, pd.DataFrame]] = {}
+_jobs_lock = threading.Lock()
 
-# JSON schemas for input validation
-GENERATE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "n_per_condition": {"type": "integer", "minimum": 1, "maximum": 50},
-        "ambient_temps": {
-            "type": "array",
-            "items": {"type": "number", "minimum": -20, "maximum": 50},
-            "minItems": 1,
-            "maxItems": 10,
-        },
-        "humidities": {
-            "type": "array",
-            "items": {"type": "number", "minimum": 0, "maximum": 1},
-            "minItems": 1,
-            "maxItems": 10,
-        },
-        "conditions": {
-            "type": "array",
-            "items": {
-                "type": "string",
-                "enum": CONDITIONS,
-            },
-            "minItems": 1,
-            "maxItems": 4,
-        },
-        "activity": {
-            "type": "string",
-            "enum": ["rest_walk_rest", "continuous_walk", "intermittent"],
-        },
-        "t_eval_points": {"type": "integer", "minimum": 50, "maximum": 500},
-        "seed": {"type": "integer", "minimum": 0, "maximum": 2**32 - 1},
-        "export_parquet": {"type": "boolean"},
-    },
-    "additionalProperties": False,
-}
+# The dataset spec shared with the CLI and Python (data/spec.py).
+GENERATE_SCHEMA = SPEC_SCHEMA
 
 SIMULATE_SCHEMA = {
     "type": "object",
@@ -109,6 +96,35 @@ PREDICT_SCHEMA = {
 MAX_N_PER_CONDITION = 50
 MAX_TOTAL_SUBJECTS = 200
 MAX_T_EVAL_POINTS = 500
+MAX_TOTAL_RUNS = 2000  # subjects x rooms x humidities
+MAX_SESSION_MIN = 120.0
+MAX_RUNNING_JOBS = 2
+
+# Features shown in the preview summary: (column, label, unit). With the
+# interface signal the "skin_*" features are the interface sensor readings.
+SUMMARY_FEATURES = [
+    ("skin_t0_c", "Interface sensor at start", "°C"),
+    ("skin_max_c", "Interface sensor maximum", "°C"),
+    ("delta_total_c", "Interface change over the session", "°C"),
+    ("walk_ramp_c_per_min", "Rise rate while walking", "°C/min"),
+    ("rec_slope_c_per_min", "Slope in the final rest", "°C/min"),
+    ("mean_hotspot_diff_c", "Lesion-site minus intact site, mean", "°C"),
+]
+PREVIEW_SERIES = {
+    "interface": "T_interface_intact_c",
+    "skin": "T_skin_intact_c",
+    "liner": "T_liner_intact_c",
+}
+
+
+CONDITION_DESCRIPTIONS = {
+    "healthy": "Normal vascular and metabolic function",
+    "diabetic_vascular": "Reduced perfusion from diabetes/PAD",
+    "pre_ulcer_hotspot": "Localized inflammation/pre-ulcer hotspot",
+    "ulcer_wound": "Open wound/ulcer with altered thermal properties",
+    "diabetic_pre_ulcer": "Reduced perfusion with a pre-ulcer hotspot",
+    "diabetic_ulcer": "Reduced perfusion with an open wound",
+}
 
 
 def create_app():
@@ -168,91 +184,63 @@ def list_liners():
 @app.route("/api/conditions", methods=["GET"])
 def list_conditions():
     """List available pathology conditions."""
-    conditions = {
-        "healthy": "Normal vascular and metabolic function",
-        "diabetic_vascular": "Reduced perfusion from diabetes/PAD",
-        "pre_ulcer_hotspot": "Localized inflammation/pre-ulcer hotspot",
-        "ulcer_wound": "Open wound/ulcer with altered thermal properties",
-    }
-    return jsonify({"conditions": conditions})
+    return jsonify({"conditions": {c: CONDITION_DESCRIPTIONS.get(c, c) for c in CONDITIONS}})
+
+
+def check_caps(spec: dict) -> str | None:
+    """The guardrail a resolved spec breaks, or None."""
+    subjects = spec["n_per_condition"] * len(spec["conditions"])
+    if spec["n_per_condition"] > MAX_N_PER_CONDITION:
+        return f"n_per_condition ({spec['n_per_condition']}) exceeds limit ({MAX_N_PER_CONDITION})"
+    if subjects > MAX_TOTAL_SUBJECTS:
+        return f"Total subjects ({subjects}) exceeds limit ({MAX_TOTAL_SUBJECTS})"
+    if n_runs(spec) > MAX_TOTAL_RUNS:
+        return f"Total runs ({n_runs(spec)}) exceeds limit ({MAX_TOTAL_RUNS})"
+    if session_minutes(spec) > MAX_SESSION_MIN:
+        return f"Session length ({session_minutes(spec):g} min) exceeds limit ({MAX_SESSION_MIN:g})"
+    if spec["t_eval_points"] > MAX_T_EVAL_POINTS:
+        return f"t_eval_points exceeds limit ({MAX_T_EVAL_POINTS})"
+    return None
 
 
 @app.route("/api/generate", methods=["POST"])
 def generate_dataset():
-    """Generate synthetic dataset (async)."""
-    data = request.get_json() or {}
+    """Generate a synthetic dataset from a spec (async); see data/spec.py."""
+    data = request.get_json(silent=True)
+    data = {} if data is None else data
+    try:
+        spec = resolve_spec(data)
+    except SpecError as e:
+        return jsonify({"error": f"Invalid input: {e}"}), 400
 
-    # Validate input
-    error = validate_json(data, GENERATE_SCHEMA)
-    if error:
-        return jsonify({"error": f"Invalid input: {error}"}), 400
+    cap = check_caps(spec)
+    if cap:
+        return jsonify({"error": cap}), 400
 
-    # Parse parameters with security limits
-    n_per_condition = min(data.get("n_per_condition", 12), MAX_N_PER_CONDITION)
-    ambient_temps = data.get("ambient_temps", [10, 20, 25, 30])
-    humidities = data.get("humidities", [0.35, 0.60, 0.85])
-    conditions = data.get(
-        "conditions", ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
-    )
-    activity = data.get("activity", "rest_walk_rest")
-    t_eval_points = min(data.get("t_eval_points", 200), MAX_T_EVAL_POINTS)
-    seed = data.get("seed", 42)
-    export_parquet = data.get("export_parquet", False)
-
-    # Check total subjects limit
-    total_subjects = n_per_condition * len(conditions)
-    if total_subjects > MAX_TOTAL_SUBJECTS:
-        return (
-            jsonify(
-                {"error": f"Total subjects ({total_subjects}) exceeds limit ({MAX_TOTAL_SUBJECTS})"}
-            ),
-            400,
-        )
-
-    # Create job ID
-    job_id = str(uuid.uuid4())
-    jobs[job_id] = {"status": "running", "progress": 0, "result": None}
+    with _jobs_lock:
+        running = sum(1 for j in jobs.values() if j["status"] == "running")
+        if running >= MAX_RUNNING_JOBS:
+            return jsonify({"error": f"{running} jobs are running; try again later"}), 429
+        job_id = str(uuid.uuid4())
+        jobs[job_id] = {"status": "running", "progress": 0, "result": None}
 
     out_dir = Path(app.config["OUTPUT_ROOT"]).resolve() / f"data_{job_id}"
 
-    # Run in background thread
+    def on_progress(done: int, total: int):
+        # Simulation is most of the work; features and files take the rest.
+        jobs[job_id]["progress"] = int(95 * done / max(total, 1))
+
     def run_generation():
         try:
-            config = DatasetConfig(
-                n_per_condition=n_per_condition,
-                ambient_temps=ambient_temps,
-                humidities=humidities,
-                conditions=conditions,
-                activity_profile=activity,
-                t_eval_points=t_eval_points,
-                output_dir=str(out_dir),
-                save_timeseries=True,
-                save_features=True,
-            )
-            gen = DatasetGenerator(config=config, seed=seed)
-            ts_df, feat_df = gen.generate()
-
-            # Save to temp files
-            tmpdir = out_dir
-            tmpdir.mkdir(parents=True, exist_ok=True)
-            ts_path = tmpdir / "timeseries.csv"
-            feat_path = tmpdir / "features.csv"
-            ts_df.to_csv(ts_path, index=False)
-            feat_df.to_csv(feat_path, index=False)
-
-            # Optional Parquet export
-            if export_parquet:
-                try:
-                    ts_parquet = tmpdir / "timeseries.parquet"
-                    feat_parquet = tmpdir / "features.parquet"
-                    ts_df.to_parquet(ts_parquet, index=False)
-                    feat_df.to_parquet(feat_parquet, index=False)
-                    parquet_paths = {"timeseries": str(ts_parquet), "features": str(feat_parquet)}
-                except ImportError:
-                    parquet_paths = {}
-            else:
-                parquet_paths = {}
-
+            built = build_dataset(spec, out_dir, progress=on_progress)
+            paths = built["paths"]
+            ts_df, feat_df = built["timeseries"], built["features"]
+            _frames[job_id] = {"timeseries": ts_df, "features": feat_df}
+            parquet_paths = {
+                k: str(paths[f"{k}_parquet"])
+                for k in ("timeseries", "features")
+                if f"{k}_parquet" in paths
+            }
             jobs[job_id] = {
                 "status": "completed",
                 "progress": 100,
@@ -260,18 +248,23 @@ def generate_dataset():
                     "n_subjects": len(feat_df["subject_id"].unique()),
                     "n_runs": len(feat_df),
                     "n_timeseries_rows": len(ts_df),
-                    "timeseries_path": str(ts_path),
-                    "features_path": str(feat_path),
+                    "basis": spec["basis"],
+                    "seed": spec["seed"],
+                    "timeseries_path": str(paths["timeseries"]),
+                    "features_path": str(paths["features"]),
+                    "subjects_path": str(paths["subjects"]),
+                    "metadata_path": str(paths["metadata"]),
+                    "bundle_path": str(paths["bundle"]),
                     "parquet_paths": parquet_paths,
                 },
             }
         except Exception as e:
             jobs[job_id] = {"status": "failed", "progress": 0, "error": str(e)}
 
-    thread = threading.Thread(target=run_generation)
+    thread = threading.Thread(target=run_generation, daemon=True)
     thread.start()
 
-    return jsonify({"job_id": job_id, "status": "running"})
+    return jsonify({"job_id": job_id, "status": "running", "spec": spec})
 
 
 @app.route("/api/jobs/<job_id>", methods=["GET"])
@@ -280,6 +273,165 @@ def get_job(job_id: str):
     if job_id not in jobs:
         return jsonify({"error": "Job not found"}), 404
     return jsonify(jobs[job_id])
+
+
+def _completed_frames(job_id: str):
+    """The data frames of a completed job, or None."""
+    if job_id not in jobs or jobs[job_id]["status"] != "completed":
+        return None
+    if job_id not in _frames:
+        result = jobs[job_id]["result"]
+        _frames[job_id] = {
+            "timeseries": pd.read_csv(result["timeseries_path"]),
+            "features": pd.read_csv(result["features_path"]),
+        }
+    return _frames[job_id]
+
+
+def _finite(values) -> list:
+    return [None if not math.isfinite(float(v)) else round(float(v), 4) for v in values]
+
+
+@app.route("/api/jobs/<job_id>/preview", methods=["GET"])
+def preview_job(job_id: str):
+    """Runs of a completed job, and the time series of one run (``?run=<index>``)."""
+    frames = _completed_frames(job_id)
+    if frames is None:
+        return jsonify({"error": "Job not found or not completed"}), 404
+    feat = frames["features"]
+    runs = [
+        {"index": i, "subject_id": r.subject_id, "condition": r.condition,
+         "t_ambient_c": float(r.t_ambient_c), "rh": float(r.rh), "liner_type": r.liner_type}
+        for i, r in enumerate(feat.itertuples(index=False))
+    ]  # fmt: skip
+    try:
+        index = int(request.args.get("run", 0))
+    except ValueError:
+        return jsonify({"error": "run must be an integer"}), 400
+    if not 0 <= index < len(runs):
+        return jsonify({"error": f"run must be between 0 and {len(runs) - 1}"}), 400
+    run = runs[index]
+    ts = frames["timeseries"]
+    sel = ts[
+        (ts["subject_id"] == run["subject_id"])
+        & (ts["t_ambient_c"] == run["t_ambient_c"])
+        & (ts["rh"] == run["rh"])
+    ]
+    series = {name: _finite(sel[col]) for name, col in PREVIEW_SERIES.items() if col in sel}
+    return jsonify(
+        {
+            "runs": runs,
+            "run": run,
+            "time_min": _finite(sel["time_min"]),
+            "activity": _finite(sel["activity"]),
+            "series": series,
+        }
+    )
+
+
+@app.route("/api/jobs/<job_id>/summary", methods=["GET"])
+def summarize_job(job_id: str):
+    """Mean, SD and count of selected features per condition."""
+    frames = _completed_frames(job_id)
+    if frames is None:
+        return jsonify({"error": "Job not found or not completed"}), 404
+    feat = frames["features"]
+    rows = []
+    for column, label, unit in SUMMARY_FEATURES:
+        if column not in feat:
+            continue
+        by = feat.groupby("condition", sort=False)[column]
+        rows.append(
+            {
+                "feature": column,
+                "label": label,
+                "unit": unit,
+                "by_condition": {
+                    cond: {
+                        "mean": _finite([g.mean()])[0],
+                        "sd": _finite([g.std(ddof=1) if len(g) > 1 else 0.0])[0],
+                        "n": int(g.count()),
+                    }
+                    for cond, g in by
+                },
+            }
+        )
+    return jsonify({"conditions": list(dict.fromkeys(feat["condition"])), "features": rows})
+
+
+def _ledger_field(param_id: str) -> dict:
+    row = read_ledger()[param_id]
+    return {
+        "ledger_id": param_id,
+        "symbol": row["symbol"],
+        "description": row["description"],
+        "unit": row["unit"],
+        "status": status_tag(param_id),
+        "source": row["source"],
+    }
+
+
+@app.route("/api/form", methods=["GET"])
+def form_metadata():
+    """Everything the generation page needs: defaults, limits, ledger status tags."""
+    population = {}
+    for key, (ledger_id, _) in POPULATION_MEANS.items():
+        row = read_ledger()[ledger_id]
+        population[key] = {
+            **_ledger_field(ledger_id),
+            "default": float(row["pop_mean"]),
+            "sd": float(row["pop_sd"]),
+            "minimum": SPEC_SCHEMA["properties"][key]["minimum"],
+            "maximum": SPEC_SCHEMA["properties"][key]["maximum"],
+            "fixed_by_sourced": key in SOURCED_FIXED,
+        }
+    preset = {
+        name: {
+            "value": value,
+            "source": SOURCED_PROVENANCE.get(name, ""),
+            "status": "calibrated" if SOURCED_PROVENANCE.get(name, "").startswith("calibrated")
+            else "sourced",
+        }
+        for name, value in SOURCED_PARAMETERS.items()
+    }  # fmt: skip
+    for name in ("r_muscle_out", "fat_thickness", "skin_thickness"):
+        preset[name] = {"value": None, "source": SOURCED_PROVENANCE[name], "status": "sourced"}
+    return jsonify(
+        {
+            "version": __version__,
+            "doi_version": RELEASE_DOIS.get(__version__),
+            "doi_concept": CONCEPT_DOI,
+            "statement": SYNTHETIC_STATEMENT,
+            "defaults": SPEC_DEFAULTS,
+            "schema": SPEC_SCHEMA,
+            "population": population,
+            "room": {
+                "t_ambient": _ledger_field("t_ambient"),
+                "rh": _ledger_field("rh"),
+            },
+            "conditions": {c: CONDITION_DESCRIPTIONS.get(c, c) for c in CONDITIONS},
+            "liners": {
+                name: {"k": spec.k, "thickness_m": spec.thickness_m,
+                       "moisture_escape_factor": spec.moisture_escape_factor}
+                for name, spec in LINER_LIBRARY.items()
+            },  # fmt: skip
+            "sourced_preset": preset,
+            "caps": {
+                "n_per_condition": MAX_N_PER_CONDITION,
+                "total_subjects": MAX_TOTAL_SUBJECTS,
+                "total_runs": MAX_TOTAL_RUNS,
+                "session_min": MAX_SESSION_MIN,
+                "t_eval_points": MAX_T_EVAL_POINTS,
+                "running_jobs": MAX_RUNNING_JOBS,
+            },
+        }
+    )
+
+
+@app.route("/", methods=["GET"])
+def index():
+    """The dataset generation page."""
+    return app.send_static_file("index.html")
 
 
 @app.route("/api/simulate", methods=["POST"])
@@ -521,10 +673,15 @@ def download_file(job_id: str, file_type: str):
 
     result = jobs[job_id]["result"]
 
+    download_name = None
     if file_type == "timeseries":
         path = result["timeseries_path"]
     elif file_type == "features":
         path = result["features_path"]
+    elif file_type in ("subjects", "metadata", "bundle"):
+        path = result[f"{file_type}_path"]
+        if file_type == "bundle":
+            download_name = f"amputee_thermal_dataset_{job_id[:8]}.zip"
     elif file_type == "timeseries.parquet":
         path = result.get("parquet_paths", {}).get("timeseries")
         if not path:
@@ -540,7 +697,7 @@ def download_file(job_id: str, file_type: str):
         return jsonify({"error": "File not found"}), 404
 
     # Absolute path: Flask resolves a relative one against the package folder.
-    return send_file(Path(path).resolve(), as_attachment=True)
+    return send_file(Path(path).resolve(), as_attachment=True, download_name=download_name)
 
 
 def main():

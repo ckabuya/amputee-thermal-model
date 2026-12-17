@@ -5,15 +5,18 @@ Orchestrates simulation of cohorts across environmental conditions
 and extracts features for ML.
 """
 
+import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
 from ..core.model import SubjectSpec, create_default_simulator
-from ..subjects.generator import VirtualSubjectGenerator
+from ..subjects.generator import SubjectGenerationConfig, VirtualSubjectGenerator
 from .features import (
     SENSOR_ONLY_FEATURES,
     FeatureExtractor,
@@ -37,12 +40,21 @@ class DatasetConfig:
     # Simulation
     t_eval_points: int = 200
     activity_profile: str = "rest_walk_rest"  # or "continuous_walk", "intermittent"
+    # Phase minutes (rest, walk, rest) of a rest_walk_rest session (roadmap
+    # 3.6). None keeps the standard 10, 10, 15 min and the 35 min window. When
+    # set, the session ends with the last rest and the feature windows move
+    # with the phases; the feature names keep their 10/20/35 min labels and
+    # then mean walk onset, walk end and session end.
+    activity_minutes: tuple[float, float, float] | None = None
 
     # Sensors (v0.2.0 P2.4): features from the skin-liner interface seen through
     # a realistic sensor model. feature_signal="skin" with
     # sensor_model=SensorModel.ideal() restores the features used before P2.4.
     feature_signal: str = "interface"
     sensor_model: SensorModel | None = None
+
+    # Population and physics basis of the virtual subjects; None = defaults.
+    subject_config: SubjectGenerationConfig | None = None
 
     # Output
     output_dir: str = "./data"
@@ -56,6 +68,12 @@ class DatasetConfig:
             self.ambient_temps = [10.0, 20.0, 25.0, 30.0]
         if self.humidities is None:
             self.humidities = [0.35, 0.60, 0.85]
+        if self.activity_minutes is not None:
+            if self.activity_profile != "rest_walk_rest":
+                raise ValueError("activity_minutes needs activity_profile='rest_walk_rest'")
+            if len(self.activity_minutes) != 3 or min(self.activity_minutes) <= 0:
+                raise ValueError("activity_minutes must be three positive durations")
+            self.activity_minutes = tuple(float(m) for m in self.activity_minutes)
 
 
 class DatasetGenerator:
@@ -67,19 +85,38 @@ class DatasetGenerator:
         seed: int | None = None,
     ):
         self.config = config or DatasetConfig()
-        self.subject_gen = VirtualSubjectGenerator(seed=seed)
-        self.simulator = create_default_simulator(t_eval_points=self.config.t_eval_points)
+        self.subject_gen = VirtualSubjectGenerator(config=self.config.subject_config, seed=seed)
+        windows = {}
+        minutes = self.config.activity_minutes
+        if minutes is None:
+            self.simulator = create_default_simulator(t_eval_points=self.config.t_eval_points)
+        else:
+            end_s = sum(minutes) * 60.0
+            self.simulator = create_default_simulator(
+                t_eval_points=self.config.t_eval_points, t_span=(0.0, end_s)
+            )
+            self.simulator.t_eval = np.linspace(0.0, end_s, self.config.t_eval_points)
+            windows = {
+                "walk_start_min": minutes[0],
+                "walk_end_min": minutes[0] + minutes[1],
+                "recovery_end_min": sum(minutes),
+            }
         self.feature_extractor = FeatureExtractor(
             signal=self.config.feature_signal,
             sensor_model=self.config.sensor_model,
             seed=0 if seed is None else seed,
+            **windows,
         )
+        # The cohort of the last generate() call, one spec per subject.
+        self.subjects: list[SubjectSpec] = []
 
     def _create_activity(self) -> Any:
         """Create activity profile from config."""
         from ..core.parameters import ActivityProfile
 
         if self.config.activity_profile == "rest_walk_rest":
+            if self.config.activity_minutes is not None:
+                return ActivityProfile.rest_walk_rest(*self.config.activity_minutes)
             return ActivityProfile.rest_walk_rest()
         elif self.config.activity_profile == "continuous_walk":
             return ActivityProfile.continuous_walk()
@@ -95,9 +132,12 @@ class DatasetGenerator:
         humidities: list[float] | None = None,
         conditions: list[str] | None = None,
         output_dir: str | None = None,
+        progress: Callable[[int, int], None] | None = None,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """
         Generate full dataset.
+
+        ``progress(done, total)``, if given, is called after each simulated run.
 
         Returns:
             timeseries_df: Long-format time-series data
@@ -116,6 +156,7 @@ class DatasetGenerator:
             n_per_condition=n_per_condition,
             conditions=conditions,
         )
+        self.subjects = base_subjects
 
         # Create activity profile
         activity = self._create_activity()
@@ -134,8 +175,6 @@ class DatasetGenerator:
                 for rh in humidities:
                     # Create subject spec with specific ambient conditions
                     # Create a copy of params to avoid shared reference
-                    import dataclasses
-
                     params_copy = dataclasses.replace(subject.params)
                     spec = SubjectSpec(
                         subject_id=subject.subject_id,
@@ -157,6 +196,8 @@ class DatasetGenerator:
                         print(f"Warning: Failed for {spec.subject_id} at {t_amb}°C, RH={rh}: {e}")
 
                     pbar.update(1)
+                    if progress is not None:
+                        progress(pbar.n, total_runs)
 
         pbar.close()
 

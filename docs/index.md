@@ -187,10 +187,12 @@ results = clf.cross_validate(features, get_feature_set("sensor_only"), compute_p
 print(f"GroupKFold accuracy: {results.accuracy:.2f} (chance 0.25)")
 ```
 
-### Web API
+### Web interface and API
+
+`amputee-thermal-web` also serves a dataset generation page at http://127.0.0.1:5000/ (forms, progress, preview, zip with metadata). The dataset spec is described in [api_reference.md](api_reference.md#dataset-spec).
 
 ```bash
-# Start server
+# Start server (page at http://127.0.0.1:5000/)
 amputee-thermal-web
 
 # Generate dataset via API

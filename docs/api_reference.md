@@ -797,23 +797,51 @@ amputee-thermal quick-test [OPTIONS]
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
+| `/` | GET | Dataset generation page (forms, progress, preview, downloads) |
 | `/health` | GET | Health check |
 | `/api/liners` | GET | List liner materials |
 | `/api/conditions` | GET | List pathology conditions |
-| `/api/generate` | POST | Generate dataset (async) |
-| `/api/jobs/<job_id>` | GET | Check job status |
+| `/api/form` | GET | Spec defaults and limits, ledger status tags, sourced preset, caps |
+| `/api/generate` | POST | Generate a dataset from a spec (async) |
+| `/api/jobs/<job_id>` | GET | Job status and progress (0–100) |
+| `/api/jobs/<job_id>/preview` | GET | Runs of a completed job; `?run=<index>` gives its interface, skin and liner temperatures |
+| `/api/jobs/<job_id>/summary` | GET | Mean, SD and count of selected features per condition |
 | `/api/simulate` | POST | Run single simulation |
 | `/api/predict` | POST | Make prediction |
 | `/api/calibrate` | POST | Calibrate a saved classifier's probabilities |
 | `/api/conformal` | POST | Compute conformal prediction thresholds |
 | `/api/feature_sets` | GET | List feature sets |
-| `/api/download/<job_id>/<file_type>` | GET | Download generated files (`timeseries`, `features`, or their `.parquet` forms) |
+| `/api/download/<job_id>/<file_type>` | GET | Download generated files: `bundle` (zip), `timeseries`, `features`, `subjects`, `metadata`, or the `.parquet` forms |
 
-The server listens on 127.0.0.1 only. Inputs are checked against JSON schemas (`web/app.py`); a cohort is capped at 50 subjects per condition and 200 in total, and a time series at 500 points.
+The server listens on 127.0.0.1 only. Inputs are checked against JSON schemas (`data/spec.py`, `web/app.py`). Guardrails: at most 50 subjects per condition, 200 subjects and 2000 runs (subjects × temperatures × humidities) per dataset, a 120 min session, 500 time points, and two running jobs (further requests get 429).
 
 - **Where files go.** Dataset jobs write to `data_<job_id>/` under `AMPUTEE_WEB_OUTPUT_ROOT` (default: the directory the server starts in).
 - **Which files can be read.** `model_path` and `data_dir` (for `/api/predict`, `/api/calibrate` and `/api/conformal`) must be relative paths inside `AMPUTEE_WEB_FILE_ROOT` (same default). Absolute paths and paths that leave that tree are refused with 400. Model files are loaded with joblib (pickle), which can execute code, so the server must not load them from an arbitrary location.
+- **Same dataset everywhere.** The browser, `POST /api/generate`, `amputee-thermal generate --spec` and `data.bundle.build_dataset` read the same spec through one function, so they give identical data for the same spec (tested in `tests/test_web_pages.py`).
 - **Defaults.** `/api/simulate` uses the library defaults (`Geometry()`, `ThermalParameters()`) for any field not sent, so a simulation through the API equals one in Python with the same inputs.
+
+### Dataset spec
+
+A spec is a JSON object; every field is optional. `GET /api/form` returns the defaults, and every bundle stores its resolved spec in `metadata.json`.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `basis` | `"default"` | `"default"`: calibrated v0.3.0 code defaults. `"sourced"`: the sourced preset (`core.presets`) on every subject: Sherk composition at a 45 mm outer radius, 2.5 mm skin, dermis heat 1827 W/m³, hyperaemia 8, the A1 arterial cold response (inactive without a pre-session room), and the condition's sampled perfusion scale × 0.7. Length and socket thickness are still sampled |
+| `n_per_condition`, `conditions`, `seed` | 12, the four standard conditions, 42 | Cohort. `diabetic_pre_ulcer` and `diabetic_ulcer` are also available |
+| `ambient_temps`, `humidities` | [10, 20, 25, 30], [0.35, 0.60, 0.85] | Every subject runs in every combination |
+| `activity` | `"rest_walk_rest"` | Or `"continuous_walk"`, `"intermittent"` (35 min sessions) |
+| `activity_minutes` | null (10, 10, 15) | Rest, walk, rest minutes (each ≤ 60) for `rest_walk_rest`. The feature windows move with the phases; feature names keep their 10/20/35 min labels |
+| `t_eval_points` | 200 | Time points per run (50–500) |
+| `liners` | null (library mix 40/25/20/15 %) | A subset of the liner library, in equal shares |
+| `length_mean_m`, `r_muscle_out_mean_m`, `skin_thickness_mean_m`, `socket_thickness_mean_m` | null (ledger `pop_mean`) | Population means, limited to the ledger's `pop_min`–`pop_max`. The sourced basis fixes the muscle radius and the skin thickness |
+| `sensor` | realistic | `{"ideal": true}`, or any of `white_sd`, `offset_sd`, `drift_sd_c_per_h`, `resolution` |
+| `export_parquet` | false | Also write Parquet files |
+
+A bundle (`dataset.zip`) holds `timeseries.csv`, `features.csv`, `subjects.csv` (every geometry, liner and thermal parameter of each subject), `metadata.json` (model version and commit, basis and preset with sources, seed, resolved spec, sensor and population models, code defaults, DOI, and the statement that the data are synthetic, from a model with the gaps in [limitations.md](limitations.md) §6) and `README.txt`. To reproduce a bundle:
+
+```bash
+amputee-thermal generate --spec metadata.json --output-dir again
+```
 
 ---
 

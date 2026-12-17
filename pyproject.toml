@@ -74,6 +74,9 @@ amputee-thermal-web = "amputee_thermal_model.web.app:main"
 where = ["src"]
 include = ["amputee_thermal_model*"]
 
+[tool.setuptools.package-data]
+amputee_thermal_model = ["parameter_ledger.csv", "web/static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]

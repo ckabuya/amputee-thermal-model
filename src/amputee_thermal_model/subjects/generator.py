@@ -13,6 +13,9 @@ from numpy.random import default_rng
 
 from ..core.model import SubjectSpec
 from ..core.parameters import LINER_LIBRARY, Geometry, LinerSpec, ThermalParameters
+from ..core.presets import SOURCED_PARAMETERS, sourced_geometry
+
+BASES = ("default", "sourced")
 
 
 @dataclass
@@ -82,6 +85,20 @@ class SubjectGenerationConfig:
     # Sampled as N(1, sd) truncated to BENIGN_LOC_PERFUSION_BOUNDS, so healthy
     # and early pre-ulcer priors overlap. 0 restores the P1.2 priors exactly.
     benign_loc_perfusion_sd: float = 0.25
+
+    # Physics basis of each subject (roadmap 3.6). "default": the calibrated
+    # v0.3.0 code defaults, sampled as above. "sourced": the sourced preset
+    # (core.presets): Sherk composition at a 45 mm outer radius and 2.5 mm skin
+    # replace the sampled muscle radius and skin thickness (length and socket
+    # are still sampled); dermis heat generation, the arterial cold response
+    # and the hyperaemia factor take the preset values; the condition's
+    # sampled perfusion_scale is multiplied by the preset's resting 0.7, so
+    # the condition priors stay relative to a healthy limb.
+    basis: str = "default"
+
+    def __post_init__(self):
+        if self.basis not in BASES:
+            raise ValueError(f"basis must be one of {BASES}, got {self.basis!r}")
 
 
 # Condition-specific parameter priors (v0.2.0 P1.2): (mean, std), sampled from
@@ -369,6 +386,16 @@ class VirtualSubjectGenerator:
 
         return params
 
+    @staticmethod
+    def apply_sourced_basis(params: ThermalParameters) -> ThermalParameters:
+        """Put the sourced preset on a sampled subject (see ``basis``)."""
+        for name, value in SOURCED_PARAMETERS.items():
+            if name == "perfusion_scale":
+                params.perfusion_scale *= value
+            else:
+                setattr(params, name, value)
+        return params
+
     def generate_subject(
         self,
         subject_id: str,
@@ -378,11 +405,17 @@ class VirtualSubjectGenerator:
     ) -> SubjectSpec:
         """Generate a single virtual subject."""
         geometry = self.generate_geometry()
+        if self.config.basis == "sourced":
+            geometry = sourced_geometry(
+                length=geometry.length, socket_thickness=geometry.socket_thickness
+            )
         liner = self._sample_liner()
         # Set liner thickness in geometry
         geometry.r_liner_out = geometry.r_skin_out + liner.thickness_m
         params = self.generate_base_params()
         params = self.apply_condition_params(params, condition)
+        if self.config.basis == "sourced":
+            params = self.apply_sourced_basis(params)
 
         # Set ambient conditions (will be overridden during simulation sweep)
         if t_ambient is not None:

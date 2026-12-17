@@ -212,7 +212,9 @@ print(f"GroupKFold accuracy: {results.accuracy:.2f} (chance 0.25)")
 
 The snippet runs as shown and prints `GroupKFold accuracy: 0.50 (chance 0.25)` for this small 16-subject cohort.
 
-### Web API
+### Web interface and API
+
+`amputee-thermal-web` serves a page at http://127.0.0.1:5000/ for users who do not program. It has forms for the physics basis (default or sourced), cohort, limb, liner and socket, room, activity and sensor model; limits and status tags (*sourced*, *calibrated*, *assumed*) come from the parameter ledger. It shows job progress, a preview plot and a feature summary, and offers a zip with a metadata file. The page saves its spec as JSON, and `amputee-thermal generate --spec spec.json` gives the same dataset from the command line.
 
 ```bash
 amputee-thermal-web
@@ -220,7 +222,7 @@ curl -X POST http://localhost:5000/api/generate -H "Content-Type: application/js
   -d '{"n_per_condition": 12, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
 ```
 
-Endpoints: `/health`, `/api/liners`, `/api/conditions`, `/api/feature_sets`, `/api/generate`, `/api/jobs/<job_id>`, `/api/download/<job_id>/<file_type>`, `/api/simulate`, `/api/predict`, `/api/calibrate`, `/api/conformal`. The server listens on 127.0.0.1 only. Dataset jobs write under `AMPUTEE_WEB_OUTPUT_ROOT`, and model and data directories are read only from inside `AMPUTEE_WEB_FILE_ROOT`; both default to the directory the server starts in. See [docs/api_reference.md](docs/api_reference.md#web-api-endpoints).
+Endpoints: `/`, `/health`, `/api/form`, `/api/liners`, `/api/conditions`, `/api/feature_sets`, `/api/generate`, `/api/jobs/<job_id>` (with `/preview` and `/summary`), `/api/download/<job_id>/<file_type>`, `/api/simulate`, `/api/predict`, `/api/calibrate`, `/api/conformal`. The server listens on 127.0.0.1 only. Dataset jobs write under `AMPUTEE_WEB_OUTPUT_ROOT`, and model and data directories are read only from inside `AMPUTEE_WEB_FILE_ROOT`; both default to the directory the server starts in. See [docs/api_reference.md](docs/api_reference.md#web-api-endpoints).
 
 ## Reproducing the v0.2.0 numbers
 
