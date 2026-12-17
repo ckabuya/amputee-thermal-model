@@ -3,6 +3,7 @@ guardrails, and that a dataset made through the API equals one made in Python.""
 
 from __future__ import annotations
 
+import os
 import time
 
 import numpy as np
@@ -187,8 +188,13 @@ def test_predict_requires_features(client):
     assert client.post("/api/predict", json={}).status_code == 400
 
 
+# "C:/Windows" is an absolute path only on Windows; on POSIX it is a relative
+# folder name inside the root and is correctly allowed.
+OUTSIDE = ["/etc", "..", "../outside"] + (["C:/Windows"] if os.name == "nt" else [])
+
+
 @pytest.mark.parametrize("endpoint", ["/api/predict", "/api/calibrate", "/api/conformal"])
-@pytest.mark.parametrize("path", ["/etc", "..", "../outside", "C:/Windows"])
+@pytest.mark.parametrize("path", OUTSIDE)
 def test_model_and_data_paths_are_confined_to_the_file_root(client, endpoint, path):
     body = {"model_path": path}
     if endpoint == "/api/predict":
