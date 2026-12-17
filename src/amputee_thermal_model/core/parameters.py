@@ -246,6 +246,17 @@ class ThermalParameters:
     # in v0.3.0.
     skin_exercise_factor: float = 1.0
 
+    # VC1 (opt-in): reflex skin vasoconstriction over a session in a room
+    # colder than the pre-session room (docs/hypotheses/VC1_cold_vasoconstriction.md).
+    # Skin perfusion is multiplied by max(skin_reflex_min, 1 - g * dTsk(t)),
+    # where dTsk(t) is the whole-body mean skin temperature fall of Inoue et al.
+    # 1992 (12 °C after 28 °C, doi:10.1007/BF00602354, digitised from Gulati
+    # et al. 2022 Fig. 5C) scaled by (pre_ambient_c - t_ambient) / 16. The gain
+    # g (1/°C) is the reflex CVC slope of Yamazaki 2015 (calf 0.181,
+    # doi:10.1007/s12576-015-0378-3). 0 (default) = off.
+    skin_reflex_gain_per_c: float = 0.0
+    skin_reflex_min: float = 0.1
+
     # Gap G3: room temperature (°C) before the session. When set, the
     # "steady_state" and "donning" initial states are computed at this ambient
     # instead of t_ambient, so a session can start warm in a cold chamber

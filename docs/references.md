@@ -91,6 +91,14 @@ All seven were checked in Scite on 15 December 2026: each exists, matches its DO
 
 All four were checked in Scite and Crossref on 17 December 2026: each exists, matches its DOI and has no retraction or editorial notice. Crossref registers the three sock papers under the short title "Amputee socks".
 
+### Reflex skin vasoconstriction in the cold ([VC1](hypotheses/VC1_cold_vasoconstriction.md))
+
+44. Yamazaki, F. (2015). The cutaneous vasoconstrictor response in lower extremities during whole-body and local skin cooling in young women with a cold constitution. *The Journal of Physiological Sciences*, 65(5), 397–405. https://doi.org/10.1007/s12576-015-0378-3. Reflex CVC slope against mean skin temperature with local skin clamped at 35 °C: calf 18.1 %/°C, dorsal foot 12.5–20.5 %/°C; the range of `skin_reflex_gain_per_c`.
+45. Inoue, Y., Nakao, M., Araki, T., & Ueda, H. (1992). Thermoregulatory responses of young and older men to cold exposure. *European Journal of Applied Physiology and Occupational Physiology*, 65(6), 492–498. https://doi.org/10.1007/BF00602354. Mean skin temperature of young men in trunks over 60 min at 12 and 17 °C after 28 °C; digitised from the reproduction in Gulati et al. 2022 (entry 36), Fig. 5C and 5E.
+46. McGinn, R., Fujii, N., Swift, B., Lamarche, D. T., & Kenny, G. P. (2014). Adenosine receptor inhibition attenuates the suppression of postexercise cutaneous blood flow. *The Journal of Physiology*, 592(12), 2667–2678. https://doi.org/10.1113/jphysiol.2014.274068. Forearm CVC back to baseline within 20 min after exercise.
+
+All three were checked in Scite on 18 December 2026: each exists, matches its DOI and has no retraction or editorial notice.
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.

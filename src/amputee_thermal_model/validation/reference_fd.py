@@ -76,6 +76,7 @@ from ..core.solver import (
     moisture_film_derivative,
     muscle_flow_multiplier,
     skin_exercise_multiplier,
+    skin_reflex_multiplier,
 )
 
 # Layer indices. "bone" (B1) is listed last so that the other indices are
@@ -240,7 +241,7 @@ def _sources(m: FDModel, T, activity, a_perf, core_offset, t=None):
     """Metabolic + perfusion heat per cell (W)."""
     p = m.params
     F = muscle_flow_multiplier(a_perf, p)
-    F_s = skin_exercise_multiplier(a_perf, p)
+    F_s = skin_exercise_multiplier(a_perf, p) * skin_reflex_multiplier(p, t)  # H2.2b, VC1
     T_art = arterial_temperature(F, p, core_offset, t)
     rho_cb = MATERIAL_PROPERTIES["blood"].rho * MATERIAL_PROPERTIES["blood"].cp
     q = np.zeros_like(T)

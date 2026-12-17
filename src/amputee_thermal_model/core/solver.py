@@ -670,6 +670,35 @@ def skin_exercise_multiplier(a_perf: float, params: ThermalParameters) -> float:
     return 1.0 + (params.skin_exercise_factor - 1.0) * min(max(a_perf, 0.0), 1.0)
 
 
+# VC1: whole-body mean skin temperature fall (°C) after a step from 28 to 12 °C
+# room, young men in trunks, sitting (Inoue et al. 1992, doi:10.1007/BF00602354),
+# digitised from Gulati et al. 2022 Fig. 5C (doi:10.1152/japplphysiol.00089.2022).
+# Times in min; held at the 60-min value beyond 60 min.
+SKIN_REFLEX_TIMES_MIN = (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
+SKIN_REFLEX_DROP_C = (0.0, 2.53, 3.40, 3.93, 4.38, 4.80, 5.11, 5.46, 5.73, 5.99, 6.23, 6.45, 6.68)
+SKIN_REFLEX_STEP_C = 16.0  # 28 - 12 °C, the step of the tabulated drop
+
+
+def skin_reflex_multiplier(params: ThermalParameters, t: float | None = None) -> float:
+    """Reflex skin vasoconstriction factor at time ``t`` (s) (VC1, opt-in).
+
+    ``max(skin_reflex_min, 1 − g·ΔT̄sk(t))`` with ΔT̄sk the tabulated mean skin
+    temperature fall scaled by ``(pre_ambient_c − t_ambient) / 16``. Returns 1
+    when ``skin_reflex_gain_per_c`` is 0, in steady state (``t`` None), without
+    a pre-session room, or when the room is not colder than the pre-session room.
+    """
+    g = params.skin_reflex_gain_per_c
+    if t is None or g == 0.0 or params.pre_ambient_c is None:
+        return 1.0
+    step = params.pre_ambient_c - params.t_ambient
+    if step <= 0.0:
+        return 1.0
+    drop = (step / SKIN_REFLEX_STEP_C) * float(
+        np.interp(max(t, 0.0) / 60.0, SKIN_REFLEX_TIMES_MIN, SKIN_REFLEX_DROP_C)
+    )
+    return max(params.skin_reflex_min, 1.0 - g * drop)
+
+
 CORE_MODELS = ("exercise", "fixed")
 
 
@@ -1188,7 +1217,9 @@ def create_ode_system(
             v_i, v_l = v_eq_i, v_eq_l
         # Exercise skin perfusion (H2.2b); 1 when skin_exercise_factor is 1.
         F_s = skin_exercise_multiplier(a_perf, params)
-        s_i, s_l = v_i * F_s, v_l * F_s
+        # Reflex vasoconstriction in a cold session (VC1); 1 when off.
+        R_s = skin_reflex_multiplier(params, t)
+        s_i, s_l = v_i * F_s * R_s, v_l * F_s * R_s
         Q_perf_si = perfusion_heat_rate(
             T_si, params.perfusion_skin * s_i, conductances.V_skin_intact, params, T_art
         )
@@ -1416,6 +1447,7 @@ def create_ode_system(
             "skin_vasomotor_loc": v_l,
             "muscle_flow_multiplier": F_m,
             "skin_exercise_multiplier": F_s,
+            "skin_reflex_multiplier": R_s,
             # Skin-liner interface while worn; skin surface while doffed (P1.3/P1.4)
             "T_interface_intact": T_surf_i,
             "T_interface_loc": T_surf_l,

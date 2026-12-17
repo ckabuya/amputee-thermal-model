@@ -140,6 +140,60 @@ LOSO is run for RC and RJ.
   - lower perfusion cools skin that is warmer than arterial blood.
 - Script `scripts/vc1_cold_vasoconstriction.py` writes `docs/changes/metrics/vc1_cold_vasoconstriction.json`.
 
+## Result (added 2026-12-18, after the pre-registered run)
+
+The sections above are unchanged since the pre-registration was committed (94b32c5).
+
+`scripts/vc1_cold_vasoconstriction.py` → `docs/changes/metrics/vc1_cold_vasoconstriction.json`. `hyperemia_factor` stays at its bound of 8 in every cell.
+
+| Cell | r at 10 / 20 / 35 min | χ² | 10 °C first rest (z) | G2 (z) | Shape, 10 °C | 25 °C first rest / final rest | Klute walk | Bare limb |
+|---|---|---|---|---|---|---|---|---|
+| **Measured** | | | **−0.02** | **−1.69** | **−1.67** | **+0.45 / +0.48** | **+3.10** | **27.70** |
+| R0 | 1 / 1 / 1 | 22.97 | −0.91 (−1.77) | −0.89 (+1.61) | +0.02 | +0.14 / +0.28 | +1.01 | 29.81 |
+| RL | 0.65 / 0.56 / 0.45 | 23.10 | −0.95 (−1.85) | −0.93 (+1.53) | +0.02 | +0.14 / +0.28 | +1.01 | 29.81 |
+| **RC** | 0.50 / 0.36 / 0.20 | 23.17 | −0.96 (−1.89) | −0.95 (+1.48) | +0.02 | +0.14 / +0.28 | +1.01 | 29.81 |
+| RH | 0.43 / 0.27 / 0.10 | 23.20 | −0.97 (−1.90) | −0.96 (+1.46) | +0.01 | +0.14 / +0.28 | +1.01 | 29.81 |
+| RG | 0.31 / 0.11 / 0.10 | 23.48 | −0.99 (−1.93) | −0.94 (+1.50) | +0.05 | +0.14 / +0.28 | +1.01 | 29.81 |
+| RJ | 0.50 / 0.36 / 0.20 | 20.86 | −0.96 (−1.89) | −0.98 (+1.42) | −0.02 | +0.14 / +0.22 | +1.15 | 29.81 |
+
+LOSO Σz² for RC is 23.2 and for RJ 20.9. These equal the in-sample χ² because hyperaemia sits at its bound in every fold, as in SK1 and SB1.
+
+**Decision D2.** No reflex cell has |z| ≤ 1 for either the first rest or G2. The reflex with a sourced gain and time course is ruled out as the joint explanation. Its reach for G2 alone is −0.98 °C (RJ) against −1.69 °C measured. No cell brings G2 within |z| ≤ 1, even when skin perfusion is cut to near the 0.1 floor by 20 min (RG).
+
+**Predictions:**
+- **P1 falsified.** RC moves G2 by 0.06 °C, not by the predicted 0.2 °C or more.
+- **P2 confirmed.** RC cools the first rest further, from −0.91 to −0.96 °C, so 0.94 °C from the measurement against 0.89.
+- **P3 confirmed.** The 25 °C changes move by less than 0.01 °C.
+- **P4 confirmed.** No cell reaches a shape contrast of −0.5 °C.
+
+**Why the effect is small.** On the sourced basis, skin perfusion is the ledger's assumed 4.0 × 10⁻⁴ 1/s times `perfusion_scale` 0.7. That is below the IT'IS skin range. The reflex can only remove that perfusion, so even a fall to 10 % changes the skin heat balance little. This is the same result H2.2 found as a bound at default perfusion: cutting skin perfusion to 0.1× moved the steady interface by about 1.2 °C at most. Here, over 35 min, it moves by about 0.1 °C.
+
+**RJ's lower χ²** (20.86) comes from W1's walking skin perfusion E 1.4, which raises the Klute rise to +1.15 °C. It does not come from the reflex, as RC against R0 shows.
+
+### Post hoc diagnostic (not pre-registered)
+
+Is the null result only a consequence of the low assumed skin perfusion? RC was run on top of SB1's F1, with skin and fat perfusion at the IT'IS V5.0 upper ends (3.23 × 10⁻³ and 9.60 × 10⁻⁴ 1/s). The rows are in the JSON under `post_hoc_not_preregistered`.
+
+| Cell | χ² | 10 °C first rest (z) | G2 (z) | Shape, 10 °C |
+|---|---|---|---|---|
+| F1 (SB1) | 36.99 | −0.90 (−1.75) | −1.38 (+0.62) | −0.49 |
+| F1 + RC | 37.93 | −1.10 (−2.16) | −1.41 (+0.55) | −0.31 |
+
+Even with eight times more skin perfusion for it to act on, the reflex adds only 0.03 °C to G2. It cools the first rest by a further 0.20 °C, so the shape contrast moves *away* from the measurement (−0.49 → −0.31 °C). The reason is the time course: the whole-body mean skin temperature falls fastest in the first minutes in the cold (Inoue 1992: 2.53 of the 5.46 °C fall by 35 min comes within the first 5 min), so the reflex cuts perfusion mostly during the first rest. The measurement needs the opposite: skin held in the first rest and cooled after the walk.
+
+## What it means
+
+- **A sourced reflex does not explain G2,** and it works against the buffered first rest. Its time course is the wrong shape for the signature, not just too small. This holds at the low assumed perfusion and at the IT'IS upper end.
+- **Two of the three G2 candidates named by SB1 remain:**
+  - (ii) a pre-session history the warm start does not capture;
+  - (iii) a change of thermistor contact or a sweat film after walking.
+
+  The reflex in its sourced form was the main candidate under (i), perfusion falling in the cold.
+
+  A post-walk perfusion fall *below* the pre-walk level is not supported by McGinn et al. 2014: flow returns to baseline, not below it.
+- **Deciding measurements** (unchanged): laser Doppler skin blood flow and whole-body mean skin temperature through a cold session, and a session with documented pre-conditioning.
+- **The option stays in the code,** opt-in and off by default (`skin_reflex_gain_per_c` = 0).
+
 ## References
 
 - Alvarez, G. E., Zhao, K., Kosiba, W. A., et al. (2006). Relative roles of local and reflex components in cutaneous vasoconstriction during skin cooling in humans. *Journal of Applied Physiology*, 100(6), 2083–2088. https://doi.org/10.1152/japplphysiol.01265.2005

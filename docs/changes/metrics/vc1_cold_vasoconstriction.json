@@ -1,0 +1,1376 @@
+{
+  "pre_registration": "docs/hypotheses/VC1_cold_vasoconstriction.md",
+  "cells": [
+    {
+      "cell": "R0",
+      "gain_per_c": 0.0,
+      "extra": {},
+      "loso": false
+    },
+    {
+      "cell": "RL",
+      "gain_per_c": 0.125,
+      "extra": {},
+      "loso": false
+    },
+    {
+      "cell": "RC",
+      "gain_per_c": 0.181,
+      "extra": {},
+      "loso": true
+    },
+    {
+      "cell": "RH",
+      "gain_per_c": 0.205,
+      "extra": {},
+      "loso": false
+    },
+    {
+      "cell": "RG",
+      "gain_per_c": 0.25,
+      "extra": {},
+      "loso": false
+    },
+    {
+      "cell": "RJ",
+      "gain_per_c": 0.181,
+      "extra": {
+        "skin_exercise_factor": 1.4
+      },
+      "loso": true
+    }
+  ],
+  "targets": {
+    "rest1_10c": [
+      -0.02,
+      0.5
+    ],
+    "rest1_25c": [
+      0.45,
+      0.5
+    ]
+  },
+  "g2_measured": -1.69,
+  "shape_10c_measured": -1.67,
+  "rows": [
+    {
+      "scenario": "R0",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.0,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.0
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999941977
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.5520431346781947,
+      "liner_10c": [
+        29.37562484386232,
+        26.345284045604917,
+        24.16455753620793,
+        24.13503019101376
+      ],
+      "liner_10c_phases": [
+        -3.030340798257402,
+        -2.1807265093969868,
+        -0.02952734519416822
+      ],
+      "liner_rmse_10c": 1.5002774388899707,
+      "liner_rmse_25c": 0.810075543447516,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.0052259509825703,
+          "z": -2.300261408111521
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.26648765668813823,
+          "z": 1.3913137749306226
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 0.9940788162462653,
+          "z": 0.18815763249253048
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -0.8174351344464714,
+          "z": -1.4045199137453572
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.8853263413897849,
+          "z": 1.60934731722043
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.4224415594321833,
+          "z": -2.0151168811356333
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.2810934513702712,
+          "z": -0.26520873150630503
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 22.96838821210375,
+      "loso_sum_z2": null,
+      "cell": "R0",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.0
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            31.034842238372235,
+            30.217407103925765,
+            29.33208076253598
+          ],
+          "liner": [
+            29.37562484386232,
+            26.345284045604917,
+            24.16455753620793,
+            24.13503019101376
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.50887175328549,
+            32.789965204655765
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.853546163118324,
+            30.430944858271708
+          ]
+        }
+      },
+      "rest1_10c": -0.906700286345199,
+      "rest1_10c_z": -1.7734005726903979,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.8853263413897849,
+      "shape_10c": 0.021373944955414004,
+      "gain_per_c": 0.0,
+      "reflex_10c": {
+        "10_min": 1.0,
+        "20_min": 1.0,
+        "35_min": 1.0
+      }
+    },
+    {
+      "scenario": "RL",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.0,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.125
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999936108
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.566857409217181,
+      "liner_10c": [
+        29.37562484386232,
+        26.33187590010667,
+        24.102088053628982,
+        24.021562699404377
+      ],
+      "liner_10c_phases": [
+        -3.0437489437556486,
+        -2.229787846477688,
+        -0.08052535422460494
+      ],
+      "liner_rmse_10c": 1.551291666108367,
+      "liner_rmse_25c": 0.8100755434475234,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.0052259509823855,
+          "z": -2.300261408111724
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.2664876566879961,
+          "z": 1.3913137749309346
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 0.9940788162461835,
+          "z": 0.18815763249236706
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -0.9193080284111783,
+          "z": -1.5385631952778662
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.9269753050299183,
+          "z": 1.5260493899401633
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.42244155943211226,
+          "z": -2.0151168811357754
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.2810934513702037,
+          "z": -0.26520873150639507
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 23.10171668295463,
+      "loso_sum_z2": null,
+      "cell": "RL",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.125
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            30.995130847984733,
+            30.075822819573553,
+            29.148847514543636
+          ],
+          "liner": [
+            29.37562484386232,
+            26.33187590010667,
+            24.102088053628982,
+            24.021562699404377
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.50887175328542,
+            32.78996520465563
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.853546163118303,
+            30.430944858271623
+          ]
+        }
+      },
+      "rest1_10c": -0.9464116767327013,
+      "rest1_10c_z": -1.8528233534654026,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.9269753050299165,
+      "shape_10c": 0.019436371702784783,
+      "gain_per_c": 0.125,
+      "reflex_10c": {
+        "10_min": 0.6546875000000001,
+        "20_min": 0.55515625,
+        "35_min": 0.44546874999999997
+      }
+    },
+    {
+      "scenario": "RC",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.0,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.181
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999933293
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.5742201254847616,
+      "liner_10c": [
+        29.37562484386232,
+        26.325804613512837,
+        24.073478425835148,
+        23.968412391941996
+      ],
+      "liner_10c_phases": [
+        -3.049820230349482,
+        -2.2523261876776886,
+        -0.10506603389315217
+      ],
+      "liner_rmse_10c": 1.5752449347285382,
+      "liner_rmse_25c": 0.8100755434475269,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.005225950982286,
+          "z": -2.300261408111833
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.26648765668792507,
+          "z": 1.3913137749310907
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 0.9940788162461374,
+          "z": 0.18815763249227468
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -0.966386355286371,
+          "z": -1.6005083622189091
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.9482721396504825,
+          "z": 1.4834557206990349
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.4224415594320696,
+          "z": -2.0151168811358606
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.2810934513701895,
+          "z": -0.265208731506414
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 23.167981129362854,
+      "loso_sum_z2": 23.16798112984438,
+      "cell": "RC",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.181
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            30.97709218302537,
+            30.010705827739,
+            29.062433688088518
+          ],
+          "liner": [
+            29.37562484386232,
+            26.325804613512837,
+            24.073478425835148,
+            23.968412391941996
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.508871753285376,
+            32.78996520465557
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.853546163118292,
+            30.430944858271584
+          ]
+        }
+      },
+      "rest1_10c": -0.9644503416920642,
+      "rest1_10c_z": -1.8889006833841284,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.9482721396504807,
+      "shape_10c": 0.01617820204158349,
+      "gain_per_c": 0.181,
+      "reflex_10c": {
+        "10_min": 0.49998750000000003,
+        "20_min": 0.35586625000000005,
+        "35_min": 0.19703874999999993
+      }
+    },
+    {
+      "scenario": "RH",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.0,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.205
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999932057
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.577687362693367,
+      "liner_10c": [
+        29.37562484386232,
+        26.323190301261377,
+        24.061096511804777,
+        23.945186074547287
+      ],
+      "liner_10c_phases": [
+        -3.052434542600942,
+        -2.2620937894566,
+        -0.11591043725749017
+      ],
+      "liner_rmse_10c": 1.5857256524087702,
+      "liner_rmse_25c": 0.8100755434475286,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.0052259509822434,
+          "z": -2.30026140811188
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.26648765668788954,
+          "z": 1.3913137749311686
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 0.9940788162461232,
+          "z": 0.18815763249224626
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -0.9868428353112559,
+          "z": -1.627424783304284
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.9577156286026582,
+          "z": 1.4645687427946834
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.4224415594320483,
+          "z": -2.0151168811359033
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.2810934513701788,
+          "z": -0.2652087315064282
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 23.199186264240304,
+      "loso_sum_z2": null,
+      "cell": "RH",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.205
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            30.9693137669703,
+            29.982470931659044,
+            29.024755303056384
+          ],
+          "liner": [
+            29.37562484386232,
+            26.323190301261377,
+            24.061096511804777,
+            23.945186074547287
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.50887175328536,
+            32.78996520465554
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.85354616311828,
+            30.430944858271566
+          ]
+        }
+      },
+      "rest1_10c": -0.9722287577471356,
+      "rest1_10c_z": -1.9044575154942711,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.95771562860266,
+      "shape_10c": 0.014513129144475556,
+      "gain_per_c": 0.205,
+      "reflex_10c": {
+        "10_min": 0.4336875000000001,
+        "20_min": 0.27045625000000006,
+        "35_min": 0.1
+      }
+    },
+    {
+      "scenario": "RG",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.0,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.25
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999928675
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.609032905962154,
+      "liner_10c": [
+        29.37562484386232,
+        26.318268396273176,
+        24.037682715925328,
+        23.91564841295861
+      ],
+      "liner_10c_phases": [
+        -3.057356447589143,
+        -2.2805856803478477,
+        -0.12203430296671769
+      ],
+      "liner_rmse_10c": 1.6024530580815093,
+      "liner_rmse_25c": 0.8100755434475329,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.005225950982144,
+          "z": -2.3002614081119894
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.2664876566878185,
+          "z": 1.3913137749313247
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 0.9940788162460699,
+          "z": 0.18815763249213968
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -1.0256591565444921,
+          "z": -1.6784988901901212
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.9386305181981793,
+          "z": 1.5027389636036412
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.4224415594320057,
+          "z": -2.0151168811359885
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.28109345137014685,
+          "z": -0.26520873150647084
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 23.481296153659386,
+      "loso_sum_z2": null,
+      "cell": "RG",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.25
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            30.95465173507543,
+            29.928992578530938,
+            28.990362060332757
+          ],
+          "liner": [
+            29.37562484386232,
+            26.318268396273176,
+            24.037682715925328,
+            23.91564841295861
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.50887175328532,
+            32.78996520465546
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.853546163118267,
+            30.43094485827152
+          ]
+        }
+      },
+      "rest1_10c": -0.986890789642004,
+      "rest1_10c_z": -1.933781579284008,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.9386305181981811,
+      "shape_10c": 0.048260271443822944,
+      "gain_per_c": 0.25,
+      "reflex_10c": {
+        "10_min": 0.30937500000000007,
+        "20_min": 0.11031250000000004,
+        "35_min": 0.1
+      }
+    },
+    {
+      "scenario": "RJ",
+      "fixed": {
+        "perfusion_scale": 0.7,
+        "arterial_cold_coeff": 0.15,
+        "arterial_cold_tau_s": 1800.0,
+        "q_basal_skin_vol": 1827.0,
+        "skin_exercise_factor": 1.4,
+        "interface_friction_w_m2": 0.0,
+        "skin_reflex_gain_per_c": 0.181
+      },
+      "mathur_wall_offset_k": 0.0,
+      "mathur_pre_ambient_c": 23.0,
+      "fit": {
+        "hyperemia_factor": 7.999999999792449
+      },
+      "at_bound": {
+        "hyperemia_factor": true
+      },
+      "chi2_dof": 2.31779909975951,
+      "liner_10c": [
+        29.37562484386232,
+        26.325804613512837,
+        24.094943525680208,
+        23.985437956187152
+      ],
+      "liner_10c_phases": [
+        -3.049820230349482,
+        -2.230861087832629,
+        -0.10950556949305579
+      ],
+      "liner_rmse_10c": 1.5630772268952762,
+      "liner_rmse_25c": 0.8068077265955018,
+      "observations": [
+        {
+          "study": "klute_2014",
+          "key": "rest_end_c",
+          "measured": 31.0,
+          "model": 31.252720627358258,
+          "z": 0.16848041823883855
+        },
+        {
+          "study": "klute_2014",
+          "key": "walk_change_c",
+          "measured": 3.1,
+          "model": 1.1506271046157863,
+          "z": -2.1405970936933323
+        },
+        {
+          "study": "klute_2014",
+          "key": "recovery_change_c",
+          "measured": -0.9,
+          "model": -0.39918546518968867,
+          "z": 1.0998841116881697
+        },
+        {
+          "study": "peery_2005",
+          "key": "rest_change_c",
+          "measured": 0.8,
+          "model": 0.4438962167001641,
+          "z": -0.7122075665996719
+        },
+        {
+          "study": "peery_2005",
+          "key": "walk_change_c",
+          "measured": 0.9,
+          "model": 1.1112433814240497,
+          "z": 0.4224867628480993
+        },
+        {
+          "study": "ghoseiri_2021",
+          "key": "bare_limb_surface_c",
+          "measured": 27.7,
+          "model": 29.81229641471129,
+          "z": 2.544935439411195
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_10c",
+          "measured": 0.25,
+          "model": -0.9158868968696279,
+          "z": -1.5340617064074051
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_10c",
+          "measured": -1.69,
+          "model": -0.9805828273782513,
+          "z": 1.4188343452434973
+        },
+        {
+          "study": "mathur_2016",
+          "key": "walk_change_25c",
+          "measured": 1.43,
+          "model": 0.5088588703985693,
+          "z": -1.8422822592028614
+        },
+        {
+          "study": "mathur_2016",
+          "key": "recovery_change_25c",
+          "measured": 0.48,
+          "model": 0.22342319628291563,
+          "z": -0.3421024049561125
+        }
+      ],
+      "geometry_mm": {
+        "muscle_radius": 28.991393002148758,
+        "fat": 13.508606997851242,
+        "skin": 2.5
+      },
+      "chi2": 20.86019189783559,
+      "loso_sum_z2": 20.860191899880803,
+      "cell": "RJ",
+      "levers": {
+        "F1": false,
+        "F2": false,
+        "F3": false,
+        "walk": {
+          "skin_reflex_gain_per_c": 0.181,
+          "skin_exercise_factor": 1.4
+        }
+      },
+      "trajectory": {
+        "10": {
+          "skin": [
+            31.941542524717434,
+            30.97709218302537,
+            30.06120528615574,
+            29.08062245877749
+          ],
+          "liner": [
+            29.37562484386232,
+            26.325804613512837,
+            24.094943525680208,
+            23.985437956187152
+          ]
+        },
+        "25": {
+          "skin": [
+            31.941542524717434,
+            32.08643019385331,
+            32.59528906425188,
+            32.818712260534795
+          ],
+          "liner": [
+            29.37562484386232,
+            29.860050994164872,
+            29.889806713151756,
+            30.458387501704223
+          ]
+        }
+      },
+      "rest1_10c": -0.9644503416920642,
+      "rest1_10c_z": -1.8889006833841284,
+      "rest1_25c": 0.14488766913587625,
+      "rest1_25c_z": -0.6102246617282475,
+      "rest2_10c_trajectory": -0.9805828273782495,
+      "shape_10c": -0.016132485686185305,
+      "gain_per_c": 0.181,
+      "reflex_10c": {
+        "10_min": 0.49998750000000003,
+        "20_min": 0.35586625000000005,
+        "35_min": 0.19703874999999993
+      }
+    }
+  ],
+  "predictions": {
+    "P1_RC_moves_G2_toward_by_0.2": false,
+    "P2_RC_rest1_10c_more_negative": true,
+    "P3_RC_25c_changes_below_0.1": true,
+    "P4_no_cell_shape_at_or_below_-0.5": true
+  },
+  "decision": "D2",
+  "best_g2": -0.9805828273782513,
+  "g2_within_1_alone": [],
+  "post_hoc_not_preregistered": {
+    "question": "RC on top of F1 (IT'IS upper skin and fat perfusion)",
+    "rows": [
+      {
+        "scenario": "F1",
+        "fixed": {
+          "perfusion_scale": 0.7,
+          "arterial_cold_coeff": 0.15,
+          "arterial_cold_tau_s": 1800.0,
+          "q_basal_skin_vol": 1827.0,
+          "skin_exercise_factor": 1.0,
+          "interface_friction_w_m2": 0.0,
+          "perfusion_skin": 0.00323,
+          "perfusion_fat": 0.00096,
+          "skin_reflex_gain_per_c": 0.0
+        },
+        "mathur_wall_offset_k": 0.0,
+        "mathur_pre_ambient_c": 23.0,
+        "fit": {
+          "hyperemia_factor": 7.999999999999942
+        },
+        "at_bound": {
+          "hyperemia_factor": true
+        },
+        "chi2_dof": 4.109669377299788,
+        "liner_10c": [
+          30.414143520232535,
+          27.3834128983474,
+          25.5449837572444,
+          25.5497264242075
+        ],
+        "liner_10c_phases": [
+          -3.0307306218851338,
+          -1.8384291411030027,
+          0.004742666963100106
+        ],
+        "liner_rmse_10c": 0.5985123808530013,
+        "liner_rmse_25c": 1.6659790353676571,
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "model": 33.18263111308085,
+            "z": 1.455087408720568
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "model": 1.2493033946051995,
+            "z": -2.032241129543053
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "model": -1.09685725789857,
+            "z": -0.43233603496581197
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "model": 0.9474140972346881,
+            "z": 0.294828194469376
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "model": 1.4481150941140726,
+            "z": 1.096230188228145
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "model": 31.973184761037732,
+            "z": 5.148415374744257
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "model": 0.13691325947094768,
+            "z": -0.14879834280138463
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "model": -1.381800606877075,
+            "z": 0.61639878624585
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "model": 0.8962041337152122,
+            "z": -1.0675917325695754
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "model": -0.34709763813864214,
+            "z": -1.102796850851523
+          }
+        ],
+        "geometry_mm": {
+          "muscle_radius": 28.991393002148758,
+          "fat": 13.508606997851242,
+          "skin": 2.5
+        },
+        "chi2": 36.98702439569809,
+        "loso_sum_z2": null,
+        "cell": "F1",
+        "levers": {
+          "F1": true,
+          "F2": false,
+          "F3": false,
+          "walk": {
+            "skin_reflex_gain_per_c": 0.0
+          }
+        },
+        "trajectory": {
+          "10": {
+            "skin": [
+              33.40027395602569,
+              32.50475208711781,
+              32.64166534658876,
+              31.259864739711684
+            ],
+            "liner": [
+              30.414143520232535,
+              27.3834128983474,
+              25.5449837572444,
+              25.5497264242075
+            ]
+          },
+          "25": {
+            "skin": [
+              33.40027395602569,
+              33.54106925818799,
+              34.437273391903204,
+              34.090175753764555
+            ],
+            "liner": [
+              30.414143520232535,
+              30.897679309411664,
+              31.04164991870057,
+              31.45556232321014
+            ]
+          }
+        },
+        "rest1_10c": -0.8955218689078848,
+        "rest1_10c_z": -1.7510437378157695,
+        "rest1_25c": 0.14079530216229585,
+        "rest1_25c_z": -0.6184093956754083,
+        "rest2_10c_trajectory": -1.381800606877075,
+        "shape_10c": -0.4862787379691902
+      },
+      {
+        "scenario": "F1+RC",
+        "fixed": {
+          "perfusion_scale": 0.7,
+          "arterial_cold_coeff": 0.15,
+          "arterial_cold_tau_s": 1800.0,
+          "q_basal_skin_vol": 1827.0,
+          "skin_exercise_factor": 1.0,
+          "interface_friction_w_m2": 0.0,
+          "perfusion_skin": 0.00323,
+          "perfusion_fat": 0.00096,
+          "skin_reflex_gain_per_c": 0.181
+        },
+        "mathur_wall_offset_k": 0.0,
+        "mathur_pre_ambient_c": 23.0,
+        "fit": {
+          "hyperemia_factor": 7.999999992698749
+        },
+        "at_bound": {
+          "hyperemia_factor": true
+        },
+        "chi2_dof": 4.214354204037052,
+        "liner_10c": [
+          30.414143520232535,
+          27.31427616857264,
+          25.157515541253673,
+          24.982491871565827
+        ],
+        "liner_10c_phases": [
+          -3.0998673516598956,
+          -2.156760627318967,
+          -0.175023669687846
+        ],
+        "liner_rmse_10c": 0.7882954645260294,
+        "liner_rmse_25c": 1.6659790353509096,
+        "observations": [
+          {
+            "study": "klute_2014",
+            "key": "rest_end_c",
+            "measured": 31.0,
+            "model": 33.18263111308085,
+            "z": 1.455087408720568
+          },
+          {
+            "study": "klute_2014",
+            "key": "walk_change_c",
+            "measured": 3.1,
+            "model": 1.2493033944082654,
+            "z": -2.0322411297593055
+          },
+          {
+            "study": "klute_2014",
+            "key": "recovery_change_c",
+            "measured": -0.9,
+            "model": -1.0968572577094164,
+            "z": -0.43233603455039465
+          },
+          {
+            "study": "peery_2005",
+            "key": "rest_change_c",
+            "measured": 0.8,
+            "model": 0.9474140972346881,
+            "z": 0.294828194469376
+          },
+          {
+            "study": "peery_2005",
+            "key": "walk_change_c",
+            "measured": 0.9,
+            "model": 1.448115093973719,
+            "z": 1.096230187947438
+          },
+          {
+            "study": "ghoseiri_2021",
+            "key": "bare_limb_surface_c",
+            "measured": 27.7,
+            "model": 31.973184761037732,
+            "z": 5.148415374744257
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_10c",
+            "measured": 0.25,
+            "model": -0.5239271348218217,
+            "z": -1.0183251773971338
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_10c",
+            "measured": -1.69,
+            "model": -1.41284224533144,
+            "z": 0.5543155093371199
+          },
+          {
+            "study": "mathur_2016",
+            "key": "walk_change_25c",
+            "measured": 1.43,
+            "model": 0.8962041335775446,
+            "z": -1.0675917328449107
+          },
+          {
+            "study": "mathur_2016",
+            "key": "recovery_change_25c",
+            "measured": 0.48,
+            "model": -0.34709763808300664,
+            "z": -1.1027968507773422
+          }
+        ],
+        "geometry_mm": {
+          "muscle_radius": 28.991393002148758,
+          "fat": 13.508606997851242,
+          "skin": 2.5
+        },
+        "chi2": 37.92918783633347,
+        "loso_sum_z2": null,
+        "cell": "F1+RC",
+        "levers": {
+          "F1": true,
+          "F2": false,
+          "F3": false,
+          "walk": {
+            "skin_reflex_gain_per_c": 0.181
+          }
+        },
+        "trajectory": {
+          "10": {
+            "skin": [
+              33.40027395602569,
+              32.29851348941605,
+              31.774586354594234,
+              30.361744109262794
+            ],
+            "liner": [
+              30.414143520232535,
+              27.31427616857264,
+              25.157515541253673,
+              24.982491871565827
+            ]
+          },
+          "25": {
+            "skin": [
+              33.40027395602569,
+              33.54106925818799,
+              34.43727339176553,
+              34.09017575368253
+            ],
+            "liner": [
+              30.414143520232535,
+              30.897679309411664,
+              31.0416499186463,
+              31.455562323140178
+            ]
+          }
+        },
+        "rest1_10c": -1.1017604666096403,
+        "rest1_10c_z": -2.1635209332192806,
+        "rest1_25c": 0.14079530216229585,
+        "rest1_25c_z": -0.6184093956754083,
+        "rest2_10c_trajectory": -1.41284224533144,
+        "shape_10c": -0.31108177872179965
+      }
+    ]
+  }
+}

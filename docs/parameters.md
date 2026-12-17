@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-95 parameters: 38 sourced (S), 2 calibrated (C), 49 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+97 parameters: 39 sourced (S), 2 calibrated (C), 50 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -155,6 +155,8 @@ verified reference.
 | `vasomotor_max`: Upper limit of the skin vasomotor multiplier (H2.2a) | v_max | 5 | - | fixed | – | A | – | to source; Assumed |
 | `interface_friction_w_m2`: Liner-socket friction heat at full activity per skin area (hypothesis 2.4; 0 = off) | q_f | 0 | W/m² | scenario | – | S | 2–55 | doi:10.1007/s11517-017-1758-z; Shear x slip under load x gait frequency: 0.4-7.7 kPa (instrumented gel-liner socket, 2019), 5-7 mm bone-socket displacement under static load (Darter et al. 2016, Tucker et al. 2012; upper bound on liner-socket slip), 0.9 Hz assumed. Sanders et al. 1992 stance-peak shear 5-41 kPa (pre-gel-liner sockets) |
 | `skin_exercise_factor`: Skin perfusion at full activity relative to rest (hypothesis 2.2b; 1 = off) | E_s | 1 | - | scenario | – | S | 1.4–3.9 | doi:10.1007/s00421-010-1596-2; Thigh skin CVC 9 to 13 %CVCpeak in the first 3 min of knee-extension exercise without heating (Tew et al. 2010); calf skin reactive hyperaemia 3.9x after a 3-min arterial occlusion as a generous ceiling (Hoffmann et al. 1995, doi:10.1159/000178950). No measurement of calf skin blood flow during walking was found |
+| `skin_reflex_gain_per_c`: Reflex skin vasoconstriction gain per °C fall in whole-body mean skin temperature (VC1; 0 = off) | g_r | 0 | 1/K | scenario | – | S | 0.181 (0.125–0.205) | doi:10.1007/s12576-015-0378-3; Yamazaki 2015 protocol 1: reflex CVC slope against mean skin temperature with local skin clamped at 35 °C; calf 18.1 %/°C (normal group), dorsal foot 12.5-20.5 %/°C. Time course from Inoue et al. 1992 (doi:10.1007/BF00602354) digitised from Gulati et al. 2022 Fig. 5C; tested and ruled out in VC1 |
+| `skin_reflex_min`: Lower limit of the reflex skin vasoconstriction multiplier (VC1) | r_min | 0.1 | - | fixed | – | A | – | to source; Assumed, as vasomotor_min |
 
 ## Surface exchange
 
