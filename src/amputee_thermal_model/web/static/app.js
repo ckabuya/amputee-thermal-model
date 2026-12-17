@@ -257,6 +257,53 @@ function saveSpec() {
 
 // --- job -------------------------------------------------------------------------
 
+// --- ready-made datasets ----------------------------------------------------------
+
+async function loadCatalog() {
+  const r = await fetch("/api/catalog");
+  const cat = await r.json();
+  const list = $("#catalog-list");
+  list.replaceChildren();
+  for (const d of cat.datasets) {
+    const card = el("div", { class: "card" });
+    card.append(
+      el("h3", {}, d.title),
+      el("p", {}, d.description),
+      el("p", { class: "caveat" }, `Caveat: ${d.caveat}`),
+      el("p", { class: "meta" },
+        `${d.subjects} subjects, ${d.runs} runs, seed ${d.spec.seed} · ` +
+          (d.cached ? `ready (v${cat.version})` : "built on first use")),
+    );
+    const open = el("button", { type: "button" }, "Open");
+    open.addEventListener("click", () => openCatalog(d.name, open));
+    card.append(open);
+    list.append(card);
+  }
+}
+
+async function openCatalog(name, button) {
+  button.disabled = true;
+  const r = await fetch(`/api/catalog/${encodeURIComponent(name)}`, { method: "POST" });
+  const body = await r.json();
+  button.disabled = false;
+  if (!r.ok) {
+    alert(body.error || `Request failed (${r.status})`);
+    return;
+  }
+  startJob(body.job_id);
+}
+
+function startJob(id) {
+  jobId = id;
+  $("#job").hidden = false;
+  $("#downloads").hidden = true;
+  $("#preview").hidden = true;
+  $("#bar").style.width = "0%";
+  $("#job-status").textContent = "Running…";
+  $("#job").scrollIntoView({ behavior: "smooth" });
+  poll();
+}
+
 async function submit(event) {
   event.preventDefault();
   let spec;
@@ -279,13 +326,7 @@ async function submit(event) {
     $("#go").disabled = false;
     return;
   }
-  jobId = body.job_id;
-  $("#job").hidden = false;
-  $("#downloads").hidden = true;
-  $("#preview").hidden = true;
-  $("#bar").style.width = "0%";
-  $("#job-status").textContent = "Running…";
-  poll();
+  startJob(body.job_id);
 }
 
 async function poll() {
@@ -304,7 +345,9 @@ async function poll() {
   }
   const res = job.result;
   $("#job-status").textContent =
+    (res.catalog ? `${res.catalog.title}: ` : "") +
     `${res.n_subjects} subjects, ${res.n_runs} runs, ${res.basis} basis, seed ${res.seed}.`;
+  if (res.catalog) loadCatalog();
   for (const kind of ["bundle", "features", "timeseries", "subjects", "metadata"])
     $(`#dl-${kind}`).href = `/api/download/${jobId}/${kind}`;
   $("#downloads").hidden = false;
@@ -554,3 +597,4 @@ fetch("/api/form")
     meta = m;
     fillForm();
   });
+loadCatalog();

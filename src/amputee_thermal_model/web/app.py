@@ -5,6 +5,7 @@ Provides REST endpoints for dataset generation, simulation, and inference,
 and the browser pages for dataset generation at ``/`` (roadmap 3.6).
 """
 
+import json
 import math
 import os
 import threading
@@ -19,6 +20,7 @@ from .. import __version__
 from ..core.model import SubjectSpec, create_default_simulator
 from ..core.parameters import LINER_LIBRARY, Geometry, ThermalParameters
 from ..core.presets import SOURCED_PARAMETERS, SOURCED_PROVENANCE
+from ..data import catalog
 from ..data.bundle import CONCEPT_DOI, RELEASE_DOIS, SYNTHETIC_STATEMENT, build_dataset
 from ..data.features import LINER_ONLY_FEATURES, SENSOR_ONLY_FEATURES, get_feature_set
 from ..data.spec import (
@@ -53,6 +55,8 @@ jobs = {}
 # Loaded time series and features of completed jobs, for the preview.
 _frames: dict[str, dict[str, pd.DataFrame]] = {}
 _jobs_lock = threading.Lock()
+# Catalogue entry name -> id of the job building it, so a dataset is built once.
+_catalog_jobs: dict[str, str] = {}
 
 # The dataset spec shared with the CLI and Python (data/spec.py).
 GENERATE_SCHEMA = SPEC_SCHEMA
@@ -265,6 +269,78 @@ def generate_dataset():
     thread.start()
 
     return jsonify({"job_id": job_id, "status": "running", "spec": spec})
+
+
+def _folder_result(folder: Path) -> dict:
+    """The job result of a finished bundle folder, from its metadata."""
+    meta = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    return {
+        "n_subjects": meta["counts"]["subjects"],
+        "n_runs": meta["counts"]["runs"],
+        "n_timeseries_rows": meta["counts"]["timeseries_rows"],
+        "basis": meta["basis"],
+        "seed": meta["seed"],
+        "catalog": meta.get("catalog"),
+        "timeseries_path": str(folder / "timeseries.csv"),
+        "features_path": str(folder / "features.csv"),
+        "subjects_path": str(folder / "subjects.csv"),
+        "metadata_path": str(folder / "metadata.json"),
+        "bundle_path": str(folder / "dataset.zip"),
+        "parquet_paths": {},
+    }
+
+
+@app.route("/api/catalog", methods=["GET"])
+def list_catalog():
+    """Ready-made datasets, with whether this model version has them cached."""
+    root = Path(app.config["OUTPUT_ROOT"]).resolve()
+    items = []
+    for name in catalog.CATALOG:
+        item = catalog.entry(name)
+        item["cached"] = catalog.cached(root, name) is not None
+        items.append(item)
+    return jsonify({"version": __version__, "datasets": items})
+
+
+@app.route("/api/catalog/<name>", methods=["POST"])
+def open_catalog(name: str):
+    """A job for a ready-made dataset: completed at once if cached, else built."""
+    if name not in catalog.CATALOG:
+        return jsonify({"error": f"Unknown dataset: {name}"}), 404
+    root = Path(app.config["OUTPUT_ROOT"]).resolve()
+    spec = catalog.entry(name)["spec"]
+
+    with _jobs_lock:
+        building = _catalog_jobs.get(name)
+        if building in jobs and jobs[building]["status"] == "running":
+            return jsonify({"job_id": building, "status": "running", "spec": spec})
+        hit = catalog.cached(root, name)
+        job_id = str(uuid.uuid4())
+        if hit is not None:
+            jobs[job_id] = {"status": "completed", "progress": 100, "result": _folder_result(hit)}
+            return jsonify({"job_id": job_id, "status": "completed", "cached": True, "spec": spec})
+        running = sum(1 for j in jobs.values() if j["status"] == "running")
+        if running >= MAX_RUNNING_JOBS:
+            return jsonify({"error": f"{running} jobs are running; try again later"}), 429
+        jobs[job_id] = {"status": "running", "progress": 0, "result": None}
+        _catalog_jobs[name] = job_id
+
+    def on_progress(done: int, total: int):
+        jobs[job_id]["progress"] = int(95 * done / max(total, 1))
+
+    def run_build():
+        try:
+            folder = catalog.build(root, name, progress=on_progress)
+            jobs[job_id] = {
+                "status": "completed",
+                "progress": 100,
+                "result": _folder_result(folder),
+            }
+        except Exception as e:
+            jobs[job_id] = {"status": "failed", "progress": 0, "error": str(e)}
+
+    threading.Thread(target=run_build, daemon=True).start()
+    return jsonify({"job_id": job_id, "status": "running", "cached": False, "spec": spec})
 
 
 @app.route("/api/jobs/<job_id>", methods=["GET"])

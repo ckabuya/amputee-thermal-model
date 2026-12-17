@@ -158,3 +158,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   white-space: nowrap;
 }
 .tooltip i { width: 10px; height: 2px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card h3 { margin: 0; font-size: 1rem; }
+.card p { margin: 0; font-size: 0.9rem; }
+.card .caveat { color: var(--text-secondary); font-size: 0.85rem; }
+.card .meta { color: var(--text-secondary); font-size: 0.8rem; }
+.card button { align-self: flex-start; margin-top: auto; }
