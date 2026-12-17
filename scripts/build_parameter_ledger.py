@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "docs" / "parameters.csv"
+PACKAGE_COPY = ROOT / "src" / "amputee_thermal_model" / "parameter_ledger.csv"
 MD_PATH = ROOT / "docs" / "parameters.md"
 
 GROUP_TITLES = {
@@ -229,6 +230,11 @@ def render(rows: list[dict]) -> str:
 def main() -> int:
     MD_PATH.write_text(render(read_rows()), encoding="utf-8", newline="\n")
     print(f"wrote {MD_PATH.relative_to(ROOT)}")
+    # The package ships a copy, so an installed web interface can show the
+    # status tags and limits (roadmap 3.6).
+    text = CSV_PATH.read_text(encoding="utf-8")
+    PACKAGE_COPY.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {PACKAGE_COPY.relative_to(ROOT)}")
     return 0
 
 

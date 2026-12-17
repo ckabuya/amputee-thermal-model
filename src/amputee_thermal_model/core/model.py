@@ -204,6 +204,11 @@ class ThermalSimulator:
                     "loc_perfusion_scale": spec.params.loc_perfusion_scale,
                     "localized_fraction": spec.params.localized_fraction,
                 }
+                # Skin-liner interface (the sensor signal since v0.2.0 P2.4).
+                if result.T_interface_intact is not None:
+                    row["T_interface_intact_c"] = result.T_interface_intact[i]
+                if result.T_interface_loc is not None:
+                    row["T_interface_loc_c"] = result.T_interface_loc[i]
                 rows.append(row)
         return pd.DataFrame(rows)
 

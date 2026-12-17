@@ -24,6 +24,7 @@ Thumbs.db
 # Generated data and outputs
 *.csv
 !docs/parameters.csv
+!src/amputee_thermal_model/parameter_ledger.csv
 *.pkl
 *.png
 *.json

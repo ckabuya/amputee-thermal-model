@@ -19,6 +19,7 @@ from amputee_thermal_model.core.parameters import (  # noqa: E402
     ThermalParameters,
 )
 from amputee_thermal_model.data.generator import DatasetConfig, DatasetGenerator  # noqa: E402
+from amputee_thermal_model.subjects.generator import CONDITION_PARAMS  # noqa: E402
 from amputee_thermal_model.web import app as web  # noqa: E402
 
 SMALL = {
@@ -74,7 +75,8 @@ def test_liners_match_library(client):
 
 def test_conditions_and_feature_sets(client):
     conds = client.get("/api/conditions").get_json()["conditions"]
-    assert set(conds) == {"healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"}
+    # Every condition the subject generator has priors for, comorbid ones included.
+    assert set(conds) == set(CONDITION_PARAMS)
     sets = client.get("/api/feature_sets").get_json()["feature_sets"]
     assert {"sensor_only", "liner_only", "all"} <= set(sets)
 
@@ -138,8 +140,10 @@ def test_generate_job_completes_and_equals_python(client, tmp_path):
     api_feat = pd.read_csv(pd.io.common.BytesIO(feat.data))
     feat.close()
 
+    # Floats, as the CLI and the spec pass them: the sensor-noise stream is keyed
+    # on str(t_ambient), so 20 and 20.0 draw different noise (known issue).
     cfg = DatasetConfig(
-        n_per_condition=1, conditions=["healthy"], ambient_temps=[20], humidities=[0.5],
+        n_per_condition=1, conditions=["healthy"], ambient_temps=[20.0], humidities=[0.5],
         t_eval_points=50, output_dir=str(tmp_path / "py"),
     )  # fmt: skip
     _, py_feat = DatasetGenerator(config=cfg, seed=7).generate()
@@ -154,9 +158,11 @@ def test_generate_job_completes_and_equals_python(client, tmp_path):
 
 
 def test_generate_rejects_too_many_subjects(client, monkeypatch):
-    # With the shipped limits the schema (50 per condition, 4 conditions) already
-    # caps a cohort at MAX_TOTAL_SUBJECTS; the check guards a lower configured cap.
-    assert web.MAX_N_PER_CONDITION * 4 <= web.MAX_TOTAL_SUBJECTS
+    # 50 per condition is allowed, but not across all six conditions.
+    body = {"n_per_condition": 50, "conditions": list(CONDITION_PARAMS)}
+    r = client.post("/api/generate", json=body)
+    assert r.status_code == 400
+    assert "Total subjects (300) exceeds limit (200)" in r.get_json()["error"]
     monkeypatch.setattr(web, "MAX_TOTAL_SUBJECTS", 1)
     body = {**SMALL, "conditions": ["healthy", "diabetic_vascular"]}
     r = client.post("/api/generate", json=body)

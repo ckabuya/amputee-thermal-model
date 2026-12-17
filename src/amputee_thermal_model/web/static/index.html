@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic residual-limb temperature data</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="page-head">
+  <h1>Synthetic residual-limb temperature data</h1>
+  <p class="sub">amputee-thermal-model <span id="version"></span> · <span id="doi"></span></p>
+  <p class="notice" id="statement" role="note"></p>
+</header>
+
+<main>
+<form id="spec-form" novalidate>
+  <fieldset>
+    <legend>Physics basis</legend>
+    <label class="choice"><input type="radio" name="basis" value="default" checked>
+      <span><b>Default</b>: the calibrated code defaults (v0.3.0), with population variability in every sampled value.</span></label>
+    <label class="choice"><input type="radio" name="basis" value="sourced">
+      <span><b>Sourced</b>: the model basis since v0.4.0. Limb composition, skin, perfusion and dermis heat come from sources; only the hyperaemia factor is fitted.</span></label>
+    <div id="preset" class="preset" hidden>
+      <table class="small"><caption>Values the sourced preset fixes</caption>
+        <thead><tr><th>Parameter</th><th>Value</th><th>Status</th><th>Source</th></tr></thead>
+        <tbody></tbody></table>
+      <p class="hint">Each subject's sampled perfusion scale is multiplied by 0.7, so the condition priors stay relative to a healthy limb. Length and socket thickness are still sampled.</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cohort</legend>
+    <div class="row">
+      <label>Subjects per condition <input type="number" name="n_per_condition" min="1" step="1" required></label>
+      <label>Random seed <input type="number" name="seed" min="0" step="1" required></label>
+    </div>
+    <div id="conditions" class="checks" role="group" aria-label="Conditions"></div>
+    <p class="hint">Condition differences come from assumed priors, not from patient data.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Limb (population means)</legend>
+    <div id="limb" class="row"></div>
+    <p class="hint">Each subject is drawn from a normal distribution around the mean, truncated to the ledger's population range. Limits and status tags come from the parameter ledger.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Prosthesis</legend>
+    <div id="liners" class="checks" role="group" aria-label="Liners"></div>
+    <p class="hint">All liners ticked: the library mix (40 / 25 / 20 / 15 %). A subset: equal shares.</p>
+    <div id="socket" class="row"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Room</legend>
+    <div class="row">
+      <label>Air temperatures, °C <input type="text" name="ambient_temps" inputmode="decimal" required>
+        <small>comma-separated, −20 to 50, at most 10</small></label>
+      <label>Relative humidities, % <input type="text" name="humidities" inputmode="decimal" required>
+        <small>comma-separated, 0 to 100, at most 10</small></label>
+    </div>
+    <p class="hint">Each subject is simulated in every combination of temperature and humidity. The session starts at the resting steady state with the prosthesis on.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Activity</legend>
+    <div class="row">
+      <label>Protocol
+        <select name="activity">
+          <option value="rest_walk_rest">Rest, walk, rest</option>
+          <option value="continuous_walk">Continuous walking (35 min)</option>
+          <option value="intermittent">Intermittent: 3 × (5 min rest, 5 min walk), then rest to 35 min</option>
+        </select></label>
+      <label>Time points per run <input type="number" name="t_eval_points" min="50" max="500" step="1" required></label>
+    </div>
+    <div id="phases" class="row">
+      <label>Rest, min <input type="number" name="rest1" min="1" max="60" step="any"></label>
+      <label>Walk, min <input type="number" name="walk" min="1" max="60" step="any"></label>
+      <label>Rest, min <input type="number" name="rest2" min="1" max="60" step="any"></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Sensor model</legend>
+    <label class="choice"><input type="radio" name="sensor_mode" value="realistic" checked>
+      <span><b>Realistic</b>: noise, per-session offset and drift, 0.0625 °C resolution, partial overlap with the lesion.</span></label>
+    <label class="choice"><input type="radio" name="sensor_mode" value="ideal">
+      <span><b>Ideal</b>: perfect sensors exactly on the lesion.</span></label>
+    <label class="choice"><input type="radio" name="sensor_mode" value="custom">
+      <span><b>Custom</b> error terms:</span></label>
+    <div id="sensor-custom" class="row" hidden>
+      <label>Noise SD, °C <input type="number" name="white_sd" min="0" max="1" step="any"></label>
+      <label>Offset SD, °C <input type="number" name="offset_sd" min="0" max="2" step="any"></label>
+      <label>Drift SD, °C/h <input type="number" name="drift_sd_c_per_h" min="0" max="2" step="any"></label>
+      <label>Resolution, °C <input type="number" name="resolution" min="0" max="0.5" step="any"></label>
+    </div>
+    <p class="hint">The sensor model applies to the features. The time series are the model's true temperatures.</p>
+  </fieldset>
+
+  <div class="actions">
+    <p id="size" class="size" aria-live="polite"></p>
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <button type="submit" id="go">Generate dataset</button>
+    <button type="button" id="save-spec" class="secondary">Save spec (JSON)</button>
+  </div>
+  <p class="hint">The same spec gives the same dataset from the command line:
+    <code>amputee-thermal generate --spec spec.json --output-dir data</code></p>
+</form>
+
+<section id="job" hidden aria-live="polite">
+  <h2>Dataset</h2>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <p id="job-status"></p>
+  <div id="downloads" class="downloads" hidden>
+    <a class="button" id="dl-bundle">Download zip (data and metadata)</a>
+    <a id="dl-features">features.csv</a>
+    <a id="dl-timeseries">timeseries.csv</a>
+    <a id="dl-subjects">subjects.csv</a>
+    <a id="dl-metadata">metadata.json</a>
+  </div>
+</section>
+
+<section id="preview" hidden>
+  <h2>Preview</h2>
+  <label>Run <select id="run"></select></label>
+  <div class="viz-root">
+    <figure class="chart">
+      <figcaption id="chart-title"></figcaption>
+      <div id="legend" class="legend"></div>
+      <div class="plot-wrap">
+        <svg id="chart" role="img" aria-labelledby="chart-title"></svg>
+        <div id="tooltip" class="tooltip" hidden></div>
+      </div>
+      <p class="hint">Model temperatures at the intact site, without sensor error. The shaded band is walking.</p>
+      <button type="button" id="toggle-table" class="secondary" aria-expanded="false">Show table</button>
+      <div id="series-table" class="table-wrap" hidden></div>
+    </figure>
+  </div>
+  <h3>Feature summary</h3>
+  <p class="hint">Mean ± SD (n runs) per condition, from the interface sensor through the sensor model.</p>
+  <div id="summary" class="table-wrap"></div>
+</section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
