@@ -8,6 +8,13 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- SB1, skin buffering in the Mathur 10 °C session (pre-registered, `docs/hypotheses/SB1_skin_buffering.md`; `scripts/sb1_skin_buffering.py` → `docs/changes/metrics/sb1_skin_buffering.json`; `tests/test_sb1_skin_buffering.py`, 4 tests; model code unchanged).
+  - **What it tests.** The levers G3b named, at the buffering ends of their sourced ranges, scored on the 10 °C first rest and G2 together. Stronger skin–core coupling: IT'IS upper skin and fat perfusion and conductivity. Weaker skin–liner coupling: subject 1's liner at the lowest measured conductivity, 0.085 W/mK (Klute 2007). Full factorial, plus a joint cell with W1's walking heat path.
+  - **Result.** No cell brings the first rest within |z| ≤ 1: the closest is −0.76 °C against −0.02 °C measured. Upper-end perfusion moves G2 to −1.38/−1.48 °C (measured −1.69 °C) but warms the bare limb to 31.97 °C (z 5.15), with χ² 22.97 → 37. A post hoc diagnostic shows that most of that G2 gain comes from A1's arterial cooling, passed on through the stronger perfusion.
+  - **Decision D2.** Constant skin coupling is ruled out as the explanation of the buffered first rest together with the post-walk cooling.
+  - **Predictions.** P1, P2 and P4 falsified; P3 confirmed. No default change. Gap register G2 updated.
+
+### Added
 - Zenodo DOI for v0.4.0 (10.5281/zenodo.25308924) in `CITATION.cff` (`doi` and `identifiers`) and the README and `docs/index.md` BibTeX.
 
 ## [0.4.0] - 2026-12-16 (physics-first Phase 2)

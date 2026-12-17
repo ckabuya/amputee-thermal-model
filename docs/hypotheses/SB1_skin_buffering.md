@@ -79,3 +79,61 @@ These use the calibration rule for Mathur changes: SD of the two subjects, floor
 **Conditional on the warm start.** Every statement here is conditional on the warm start (pre-ambient 23 °C, G3). The first rest may partly reflect a pre-session history that Mathur did not report.
 
 Nothing is adopted by this pre-registration.
+
+## Result (2026-12-18)
+
+Run with `scripts/sb1_skin_buffering.py`. Metrics: `docs/changes/metrics/sb1_skin_buffering.json`. The baseline reproduces the W1 re-run (χ² 22.97) and the quoted first rest (−0.91 °C). In every cell, the trajectory's final rest equals the calibration's G2 value.
+
+| Cell | χ² | 10 °C first rest (z) | G2 (z) | Shape 10 °C | Bare limb (z) |
+|---|---|---|---|---|---|
+| Baseline | 22.97 | −0.91 (−1.77) | −0.89 (+1.61) | +0.02 | 29.81 (+2.54) |
+| F3 (liner k 0.085) | 22.13 | −0.79 (−1.54) | −0.92 (+1.53) | −0.13 | 29.81 (+2.54) |
+| F2 (conduction) | 23.26 | −0.87 (−1.70) | −0.85 (+1.67) | +0.02 | 29.96 (+2.73) |
+| F2+F3 | 22.46 | −0.76 (−1.47) | −0.89 (+1.60) | −0.13 | 29.96 (+2.73) |
+| F1 (perfusion) | 36.99 | −0.90 (−1.75) | −1.38 (+0.62) | −0.49 | 31.97 (+5.15) |
+| F1+F3 | 36.72 | −0.80 (−1.56) | −1.48 (+0.42) | −0.68 | 31.97 (+5.15) |
+| F1+F2 | 38.14 | −0.86 (−1.69) | −1.37 (+0.63) | −0.51 | 32.07 (+5.27) |
+| F1+F2+F3 (all-buffering corner) | 37.90 | −0.77 (−1.50) | −1.47 (+0.44) | −0.70 | 32.07 (+5.27) |
+| J: corner + E 1.4, q 20 | 38.73 | −0.77 (−1.50) | −1.53 (+0.32) | −0.76 | 32.07 (+5.27) |
+
+Measured: first rest −0.02 °C; G2 −1.69 °C; shape −1.67 °C.
+
+- **Hyperaemia.** The refitted muscle hyperaemia is 8 (upper bound) in every coupling cell, and 2.04 in J.
+- **LOSO.** Corner 38.2; J 40.0.
+- **The 25 °C first rest** stays at +0.12 to +0.14 °C (measured +0.45 °C).
+
+**Predictions.**
+- **P1 falsified.** Perfusion at the IT'IS upper end leaves the first rest where it was: −0.90 against −0.91 °C.
+- **P2 falsified.** Perfusion cells reach a shape contrast of −0.49 to −0.70 °C.
+- **P3 confirmed.** Perfusion warms the bare limb to 31.97 °C (z 5.15).
+- **P4 falsified.** J's shape is only 0.06 °C more negative than the corner's.
+
+**Decision: D2.** No coupling cell brings the first rest within |z| ≤ 1; the closest is −0.76 °C (z −1.47). Constant skin coupling is ruled out as the explanation of the buffered first rest together with the post-walk cooling. J does not have both either. No change.
+
+## Post hoc diagnostic (not part of the decision)
+
+Why does perfusion deepen the post-walk cooling without buffering the first rest? The same baseline and F1 cells were run with the A1 arterial cooling switched off (`arterial_cold_coeff` 0). Hyperaemia was refitted as before.
+
+| A1 | Cell | First rest | G2 | Shape |
+|---|---|---|---|---|
+| Central (0.15) | Baseline | −0.91 | −0.89 | +0.02 |
+| Central (0.15) | F1 | −0.90 | −1.38 | −0.49 |
+| Off | Baseline | −0.86 | −0.63 | +0.23 |
+| Off | F1 | −0.72 | −0.76 | −0.03 |
+
+- **With A1 off, perfusion adds only 0.13 °C** of post-walk cooling, against 0.49 °C with A1 on. Most of F1's G2 gain is the arterial blood cooling with time in the cold room, carried to the skin by the stronger perfusion.
+- **Coupling passes on a time-varying input; it does not create one.** The model's only time-varying input of that kind, A1's slow arterial cooling, acts on every phase, so it cannot hold the first rest level.
+
+## What it means
+
+- **Neither lever buffers the first rest within sourced ranges.**
+  - Stronger skin–core coupling (perfusion, conduction) does not.
+  - Weaker skin–liner coupling (the lowest measured liner conductivity) moves it by at most 0.15 °C.
+  - The measured first rest stays 0.75 °C or more above every cell.
+- **Perfusion at the IT'IS upper end moves G2 within |z| ≤ 1.** But it warms the bare limb by 2.2 °C (G4 z 2.5 → 5.2) and raises χ² from 23 to 37. G2 and G4 again pull perfusion in opposite directions, as A1 found.
+- **The gap register records** that the buffered first rest and the post-walk cooling at 10 °C need a process that changes during the session. The candidates:
+  - (i) skin or limb perfusion that falls after exercise in the cold;
+  - (ii) a pre-session history the warm start does not capture. The first rest may still include re-warming after donning; Mathur did not report the history.
+  - (iii) the thermistor's contact or a sweat film that changes after walking.
+
+  Each needs a measurement the published data do not have: skin blood flow (laser Doppler) through a cold session, or a session with documented pre-conditioning.
