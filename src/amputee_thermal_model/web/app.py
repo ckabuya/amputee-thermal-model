@@ -21,6 +21,14 @@ from ..data.generator import DatasetConfig, DatasetGenerator
 from ..ml.classifier import ThermalClassifier
 
 app = Flask(__name__)
+# Where dataset jobs write their files, and the only tree from which model and
+# data directories may be read (/api/predict, /api/calibrate, /api/conformal).
+# Both default to the working directory at start-up; override with the
+# environment variables or app.config.
+app.config.setdefault("OUTPUT_ROOT", os.environ.get("AMPUTEE_WEB_OUTPUT_ROOT", os.getcwd()))
+app.config.setdefault("FILE_ROOT", os.environ.get("AMPUTEE_WEB_FILE_ROOT", os.getcwd()))
+
+CONDITIONS = ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"]
 
 # Global state for async jobs
 jobs = {}
@@ -46,7 +54,7 @@ GENERATE_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "string",
-                "enum": ["healthy", "diabetic_vascular", "pre_ulcer_hotspot", "ulcer_wound"],
+                "enum": CONDITIONS,
             },
             "minItems": 1,
             "maxItems": 4,
@@ -79,6 +87,8 @@ SIMULATE_SCHEMA = {
         "loc_gap_resistance": {"type": "number", "minimum": 0, "maximum": 10},
         "localized_fraction": {"type": "number", "minimum": 0, "maximum": 0.5},
         "t_eval_points": {"type": "integer", "minimum": 50, "maximum": 500},
+        "condition": {"type": "string", "enum": CONDITIONS},
+        "subject_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
     },
     "additionalProperties": False,
 }
@@ -104,6 +114,25 @@ MAX_T_EVAL_POINTS = 500
 def create_app():
     """Create and configure the Flask app."""
     return app
+
+
+class OutsideRootError(ValueError):
+    """A client-supplied path that resolves outside the configured file root."""
+
+
+def confined_path(path: str, root_key: str = "FILE_ROOT") -> Path:
+    """Resolve ``path`` against the configured root and refuse anything outside it.
+
+    Model directories are loaded with joblib (pickle), which can execute code,
+    so a client must not be able to point the server at an arbitrary directory.
+    """
+    root = Path(app.config[root_key]).resolve()
+    if Path(path).is_absolute() or Path(path).drive:
+        raise OutsideRootError(f"path {path!r} is outside the server's file root")
+    full = (root / path).resolve()
+    if full != root and root not in full.parents:
+        raise OutsideRootError(f"path {path!r} is outside the server's file root")
+    return full
 
 
 def validate_json(data: dict, schema: dict):
@@ -184,6 +213,8 @@ def generate_dataset():
     job_id = str(uuid.uuid4())
     jobs[job_id] = {"status": "running", "progress": 0, "result": None}
 
+    out_dir = Path(app.config["OUTPUT_ROOT"]).resolve() / f"data_{job_id}"
+
     # Run in background thread
     def run_generation():
         try:
@@ -194,7 +225,7 @@ def generate_dataset():
                 conditions=conditions,
                 activity_profile=activity,
                 t_eval_points=t_eval_points,
-                output_dir=f"./data_{job_id}",
+                output_dir=str(out_dir),
                 save_timeseries=True,
                 save_features=True,
             )
@@ -202,7 +233,7 @@ def generate_dataset():
             ts_df, feat_df = gen.generate()
 
             # Save to temp files
-            tmpdir = Path(f"./data_{job_id}")
+            tmpdir = out_dir
             tmpdir.mkdir(parents=True, exist_ok=True)
             ts_path = tmpdir / "timeseries.csv"
             feat_path = tmpdir / "features.csv"
@@ -262,28 +293,20 @@ def simulate_subject():
         return jsonify({"error": f"Invalid input: {error}"}), 400
 
     try:
-        geometry = Geometry(
-            length=data.get("length", 0.14),
-            r_muscle_out=data.get("r_muscle_out", 0.040),
-            skin_thickness=data.get("skin_thickness", 0.005),
-            socket_thickness=data.get("socket_thickness", 0.004),
-        )
+        # Unset fields keep the library defaults, so the API cannot drift from them.
+        geo_keys = ("length", "r_muscle_out", "skin_thickness", "socket_thickness")
+        geometry = Geometry(**{k: data[k] for k in geo_keys if k in data})
 
         liner_name = data.get("liner", "silicone_standard")
         if liner_name not in LINER_LIBRARY:
             return jsonify({"error": f"Unknown liner: {liner_name}"}), 400
         liner = LINER_LIBRARY[liner_name]
 
-        params = ThermalParameters(
-            t_ambient=data.get("t_ambient", 25.0),
-            rh=data.get("rh", 0.5),
-            q_basal_muscle_vol=data.get("q_basal_muscle_vol", 700.0),
-            q_walk_muscle_vol=data.get("q_walk_muscle_vol", 2800.0),
-            perfusion_scale=data.get("perfusion_scale", 1.0),
-            hotspot_heat_w=data.get("hotspot_heat_w", 0.0),
-            loc_gap_resistance=data.get("loc_gap_resistance", 0.0),
-            localized_fraction=data.get("localized_fraction", 0.15),
-        )
+        param_keys = (
+            "t_ambient", "rh", "q_basal_muscle_vol", "q_walk_muscle_vol", "perfusion_scale",
+            "hotspot_heat_w", "loc_gap_resistance", "localized_fraction",
+        )  # fmt: skip
+        params = ThermalParameters(**{k: data[k] for k in param_keys if k in data})
 
         # Create subject spec
         spec = SubjectSpec(
@@ -332,7 +355,10 @@ def predict():
     if error:
         return jsonify({"error": f"Invalid input: {error}"}), 400
 
-    model_path = data.get("model_path", "./models")
+    try:
+        model_path = str(confined_path(data.get("model_path", "./models")))
+    except OutsideRootError as e:
+        return jsonify({"error": str(e)}), 400
     features = data.get("features")
     return_proba = data.get("return_proba", False)
     conformal_alpha = data.get("conformal_alpha", None)
@@ -397,8 +423,11 @@ def calibrate_model():
     """Calibrate model probabilities using held-out data."""
     data = request.get_json() or {}
 
-    model_path = data.get("model_path", "./models")
-    data_dir = data.get("data_dir", "./data")
+    try:
+        model_path = str(confined_path(data.get("model_path", "./models")))
+        data_dir = str(confined_path(data.get("data_dir", "./data")))
+    except OutsideRootError as e:
+        return jsonify({"error": str(e)}), 400
     feature_set = data.get("feature_set", "sensor_only")
     method = data.get("method", "isotonic")
     cv_folds = data.get("cv_folds", 3)
@@ -440,8 +469,11 @@ def compute_conformal():
     """Compute conformal prediction thresholds."""
     data = request.get_json() or {}
 
-    model_path = data.get("model_path", "./models")
-    data_dir = data.get("data_dir", "./data")
+    try:
+        model_path = str(confined_path(data.get("model_path", "./models")))
+        data_dir = str(confined_path(data.get("data_dir", "./data")))
+    except OutsideRootError as e:
+        return jsonify({"error": str(e)}), 400
     feature_set = data.get("feature_set", "sensor_only")
     calibration_fraction = data.get("calibration_fraction", 0.2)
     alpha = data.get("alpha", 0.1)
@@ -507,7 +539,8 @@ def download_file(job_id: str, file_type: str):
     if not os.path.exists(path):
         return jsonify({"error": "File not found"}), 404
 
-    return send_file(path, as_attachment=True)
+    # Absolute path: Flask resolves a relative one against the package folder.
+    return send_file(Path(path).resolve(), as_attachment=True)
 
 
 def main():

@@ -8,6 +8,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- Web API tests (roadmap 3.6, step 1): `tests/test_web_api.py` (32 tests) covers every endpoint. It checks input validation and limits, job status and downloads, and that `/api/simulate` with no inputs equals the library defaults. It also checks that a dataset generated through the API equals one generated in Python with the same configuration and seed. Model and data paths are checked to stay inside the file root, and every `curl` body in the README and docs is validated against the live schemas. CI now installs the `web` extra so these tests run there.
 - DE1, a 2-D reference with a distal end (gap G4(b); pre-registered, `docs/hypotheses/DE1_distal_end_reference.md`; `scripts/de1_distal_end_reference.py` → `docs/changes/metrics/de1_distal_end_reference.json`).
   - **New verification module** `validation/reference_2d.py`: a steady axisymmetric (r, z) finite-volume model of the bare limb with an adiabatic knee end and a flat distal face. The face has the same layers as the side wall and the same surface loss. Model code is unchanged.
   - **Tests.** `tests/test_reference_2d.py` (7 tests): with the end insulated it reproduces the 1-D reference at mid-limb to 0.002 °C; energy balance; grid convergence; end-area effect. `tests/test_de1_distal_end_reference.py` (2 tests).
@@ -36,9 +37,13 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Zenodo DOI for v0.4.0 (10.5281/zenodo.25308924) in `CITATION.cff` (`doi` and `identifiers`) and the README and `docs/index.md` BibTeX.
 
 ### Changed
+- Web API: `model_path` and `data_dir` for `/api/predict`, `/api/calibrate` and `/api/conformal` must be relative paths inside the server's file root (`AMPUTEE_WEB_FILE_ROOT`, default the start-up directory). Absolute paths and paths that leave the tree are refused with 400. The model files are loaded with joblib (pickle), which can execute code. Dataset jobs write under `AMPUTEE_WEB_OUTPUT_ROOT` (same default) with absolute paths.
 - Roadmap status updated to 18 December 2026: the v0.4.0 Zenodo DOI in the archived-releases row, SK1 and SB1 in the open-gaps row, and the physics paper marked as in draft.
 
 ### Fixed
+- Web API downloads never worked: the job stored a relative path, which Flask's `send_file` resolves against the package folder, so every download of a finished job failed. Paths are now absolute.
+- `/api/simulate` rejected `condition` and `subject_id` (the schema did not list them, although the handler read them), so every simulation was "healthy". Both are now accepted and validated. Its defaults are now taken from `Geometry()` and `ThermalParameters()` instead of repeated literals, so they cannot drift from the library.
+- README and `docs/index.md` showed a `/api/generate` request with `n_subjects`, which the schema rejects (400). The README also listed endpoints that do not exist (`/api/validate`, `/api/feature-sets`, `/api/health`). The API reference now lists `/api/calibrate` and `/api/conformal` and documents the limits and file roots.
 - **Local paths in release manifests.** `scripts/reproduce_release.py` already replaced the repository and home paths in step logs, but not in `manifest.json`, whose step commands carry the output paths. The manifest commands now go through the same replacement (`manifest_command`; test added). The archived `release_v0.3.0/manifest.json` is corrected in place: eight path strings become `<repo>`, and nothing else changes. The v0.4.0 manifest was already corrected by hand at release.
 
 ## [0.4.0] - 2026-12-16 (physics-first Phase 2)
