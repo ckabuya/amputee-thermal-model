@@ -8,6 +8,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- DE1, a 2-D reference with a distal end (gap G4(b); pre-registered, `docs/hypotheses/DE1_distal_end_reference.md`; `scripts/de1_distal_end_reference.py` → `docs/changes/metrics/de1_distal_end_reference.json`).
+  - **New verification module** `validation/reference_2d.py`: a steady axisymmetric (r, z) finite-volume model of the bare limb with an adiabatic knee end and a flat distal face. The face has the same layers as the side wall and the same surface loss. Model code is unchanged.
+  - **Tests.** `tests/test_reference_2d.py` (7 tests): with the end insulated it reproduces the 1-D reference at mid-limb to 0.002 °C; energy balance; grid convergence; end-area effect. `tests/test_de1_distal_end_reference.py` (2 tests).
+  - **Data.** Ghoseiri et al. 2021 row means (Table 3): proximal 28.3, middle 28.0, distal 26.9 °C, against a 12-site mean of 27.7 °C. Read in the original PDF.
+  - **Result.** The end cools the skin only within about 4 cm of it. The distal row is 0.02 °C below mid-limb on a 25 cm limb (Ghoseiri's minimum) and 0.16 °C on a 13 cm limb (OpenLimbTT median tibia), against 1.1 °C measured. The three-row mean stays within 0.07 °C of 1-D, so G4 keeps z ≈ 2.5. The 1-D value is valid for a mid-limb sensor (within 0.02 °C).
+  - **Decision D2.** Distal geometry is ruled out as the cause of G4 and of the measured distal cooling, which needs distal physiology (deferred to Phase 4 data). All four predictions confirmed. No default change. Gap register G4(b), the formulation's assumption table and the verification notes updated; reference 47 added.
 - VC1, reflex skin vasoconstriction over the Mathur session (gap G2(d); pre-registered, `docs/hypotheses/VC1_cold_vasoconstriction.md`; `scripts/vc1_cold_vasoconstriction.py` → `docs/changes/metrics/vc1_cold_vasoconstriction.json`).
   - **New opt-in option.** `skin_reflex_gain_per_c` (default 0 = off) and `skin_reflex_min` (0.1) multiply skin perfusion by max(0.1, 1 − g·ΔT̄sk(t)). It is in both the lumped model and the finite-difference reference, and the diagnostics report `skin_reflex_multiplier`.
   - **Sources.** ΔT̄sk(t) is the whole-body mean skin temperature fall of Inoue et al. 1992 (12 °C after 28 °C), digitised from Gulati et al. 2022 Fig. 5C, then scaled by (pre-session room − room)/16. The 17 °C panel confirms the linear scaling within 5 %. The gain is Yamazaki 2015's reflex CVC slope (calf 0.181/°C, range 0.125–0.205).

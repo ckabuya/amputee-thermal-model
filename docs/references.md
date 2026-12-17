@@ -99,6 +99,12 @@ All four were checked in Scite and Crossref on 17 December 2026: each exists, ma
 
 All three were checked in Scite on 18 December 2026: each exists, matches its DOI and has no retraction or editorial notice.
 
+### Residual-limb anatomy ([DE1](hypotheses/DE1_distal_end_reference.md))
+
+47. Sunderland, F., Sobey, A., Bramley, J., Steer, J., Al-Dirini, R., Metcalf, C., Toderita, D., Bull, A., Ding, Z., Henson, D., the OpenLimb Group, Worsley, P., & Dickinson, A. (2025). OpenLimbTT, a transtibial residual limb shape model for prosthetics simulation and design: creating a statistical anatomic model using sparse data. *Data-Centric Engineering*, 6, e39. https://doi.org/10.1017/dce.2025.10019. Measured residual tibia length, median 130 mm (77–213 mm, n = 33; Appendix Table A1); the short-limb cell of DE1.
+
+Checked in Scite on 18 December 2026: it exists, matches its DOI and has no retraction or editorial notice. Ghoseiri et al. 2021 (entry 11) was read in the original PDF for DE1 (Tables 2 and 3).
+
 ### Textbooks (not DOI-checked)
 - Incropera, F. P., DeWitt, D. P., Bergman, T. L., & Lavine, A. S. (2017). *Fundamentals of Heat and Mass Transfer* (7th ed.). Wiley.
 - Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I: Nonstiff Problems*. Springer.

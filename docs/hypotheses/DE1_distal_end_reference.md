@@ -83,6 +83,46 @@ These are reasoned in advance. In perfused tissue a disturbance decays over roug
 - **Steady bare limb only.** The worn prosthesis (liner and socket around the end) and transients are not included. The in-socket observables come from sensors at unreported positions (Mathur) or averaged over 16 sites (Klute), so a site-specific comparison is not possible.
 - **No taper, no bone, no circumferential variation.** Ghoseiri's anterior–posterior difference (28.4 against about 27.0 °C) is outside an axisymmetric model.
 
+## Result (added 2026-12-18, after the pre-registered run)
+
+The sections above are unchanged since the pre-registration was committed (7a8debc).
+
+`scripts/de1_distal_end_reference.py` → `docs/changes/metrics/de1_distal_end_reference.json`. The JSON holds the full skin profile along each limb.
+
+**Verification first:**
+- **1-D agreement.** With the distal face insulated, the 2-D model matches the 1-D reference at mid-limb to within 0.00001 °C (29.8037 °C).
+- **Energy.** The heat balance closes to 10⁻⁶.
+- **Grid.** Doubling the grid changes the row values by less than 0.005 °C.
+- **Basis.** The lumped calibration value on the same basis is 29.81 °C. The 1-D reference gives 29.80 °C.
+
+| Cell | Rows ¼ / ½ / ¾ L, °C | Three-row mean (z vs 27.7) | Distal deficit | ½ L minus 1-D | Penetration | End face, centre / edge |
+|---|---|---|---|---|---|---|
+| **Measured** | **28.3 / 28.0 / 26.9** | **27.7** | **1.1** | | | |
+| E0 (0.25 m) | 29.80 / 29.80 / 29.78 | 29.80 (+2.53) | 0.02 | −0.0004 | 3.9 cm | 29.97 / 27.59 |
+| ES (0.13 m) | 29.80 / 29.79 / 29.62 | 29.74 (+2.45) | 0.16 | −0.018 | 3.9 cm | 29.97 / 27.59 |
+| ER (end ×2) | 29.80 / 29.80 / 29.77 | 29.79 (+2.52) | 0.03 | −0.0005 | 4.5 cm | 27.98 / 26.41 |
+
+**Decision D2.** With the same tissue physics as mid-limb, the distal geometry is ruled out as the cause of G4 and of the measured distal-row cooling.
+- The distal end cools the skin only within about 4 cm of the end.
+- Ghoseiri's distal row lies 6.25 cm from the end on the shortest limb they admitted. There the model is 0.02 °C below mid-limb, against 1.1 °C measured.
+- Even on a 13 cm limb, the distal row is only 0.16 °C below mid-limb.
+- The three-row mean stays within 0.07 °C of the 1-D value in every cell, so G4 keeps z ≈ 2.5.
+
+**Predictions:** all four confirmed.
+- **P1:** penetration 3.9 cm, below 6 cm.
+- **P2:** deficit 0.02 °C, below 0.5 °C.
+- **P3:** mean 0.007 °C below 1-D, inside the 0.3 °C allowed.
+- **P4:** the short limb's deficit (0.16 °C) is larger than E0's (0.02 °C).
+
+**The 1-D model is a valid stand-in for a mid-limb sensor.** At ½ L the 2-D value is within 0.02 °C of the 1-D value in every cell.
+
+## What it means
+
+- **The 1-D assumption costs almost nothing at mid-limb.** The adiabatic-end idealisation is confirmed for the bare limb. The end region it misses is the last 4 cm, and the end face itself, whose edge is 2.2 °C colder.
+- **Distal cooling is not geometry.** The measured distal-row cooling (1.1 °C, per subject −0.2 to 2.4 °C) is about fifty times the geometric effect at that row on a 25 cm limb, and seven times on a 13 cm limb. If real, it needs distal *physiology* that this model gives the same values as mid-limb: lower perfusion, more fat, damaged vessels. Ghoseiri's discussion names these. They are untested, and they fit the owner's decision to defer the distal end to Phase 4 data.
+- **G4 is a mid-limb gap.** The measured middle row (28.0 °C) is already 1.8 °C below the model. Site averaging explains about 0.3 °C of the 2.1 °C gap, and only if the distal cooling is real physiology. Candidate G4(b) therefore moves from "supported" to "explains at most 0.3 °C". The remaining candidates are (a) low resting perfusion and (c) room conditions.
+- **No model default changes.** The 2-D module is a verification tool: `validation/reference_2d.py`, steady bare limb only.
+
 ## References
 
 - Ghoseiri, K., Allami, M., Murphy, J. R., Page, P., & Button, D. C. (2021). Investigation of localized skin temperature distribution across the transtibial residual limb. *Canadian Prosthetics & Orthotics Journal*, 4(1). https://doi.org/10.33137/cpoj.v4i1.35070
