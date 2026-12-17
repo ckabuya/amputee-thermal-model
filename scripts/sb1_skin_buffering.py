@@ -164,12 +164,12 @@ def main() -> None:
         "P1_F1_moves_rest1_toward_by_0.3": (
             abs(base["rest1_10c"] - TARGETS["rest1_10c"][0])
             - abs(f1["rest1_10c"] - TARGETS["rest1_10c"][0])
-        ) >= 0.3,
+        )
+        >= 0.3,
         "P2_no_coupling_cell_shape_below_-0.5": all(r["shape_10c"] >= -0.5 for r in coupling),
         "P3_F1_warms_bare_limb": obs(f1, "bare_limb_surface_c")["z"]
         > obs(base, "bare_limb_surface_c")["z"],
-        "P4_J_shape_0.3_more_negative_than_corner": joint["shape_10c"]
-        <= corner["shape_10c"] - 0.3,
+        "P4_J_shape_0.3_more_negative_than_corner": joint["shape_10c"] <= corner["shape_10c"] - 0.3,
     }
     decision = "D1" if any(both(r) for r in coupling) else "D2"
     joint_both = both(joint)
