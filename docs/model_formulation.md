@@ -981,7 +981,7 @@ Left free, the sourced perfusion posterior is 0.87 [0.39, 1.66] and contains the
 
 | # | Assumption | Justification | Valid when | Consequence if violated |
 |--|--------------|--------------|-----------|--------------|
-| 1 | Radial heat flow only; adiabatic ends | Limb length ≫ layer thickness; proximal tissue at a similar temperature | Mid-limb behaviour; not the distal end | Distal cooling missed (gap G4); a central bone core is bounded at ≤ 0.025 °C (section 1.4) |
+| 1 | Radial heat flow only; adiabatic ends | Limb length ≫ layer thickness; proximal tissue at a similar temperature | Mid-limb behaviour; not the distal end | A 2-D reference with a flat distal end (DE1) agrees with 1-D at mid-limb within 0.02 °C for the bare limb; the end cools the skin only within about 4 cm of it. A central bone core is bounded at ≤ 0.025 °C (section 1.4) |
 | 2 | Axisymmetry apart from one lesion sector | Socket and liner wrap the limb | Circumferential mean | Site-to-site differences (3.5 °C measured around one limb) not represented |
 | 3 | One node per layer (lumping); two for the fat ring | Skin: Fo > 1, Bi ≈ 0.1. Liner and socket: Bi ≈ 0.3–0.4. Muscle: perfusion number ≫ 1, handled exactly by (4.6). Fat: exact T-network (4.13) in steady state | After the first ~10 min of a donning transient | Lumping error measured against the resolved model. Without fat: ≤ 0.03 °C on walking responses, ≤ 0.17 °C after 10 min. Sourced configuration with fat: ≤ 0.03 °C and ≤ 0.08 °C. In both, up to 0.7–1.2 °C in the first 1–2 min after donning, from the step contact between warm skin and a cold liner |
 | 4 | Quasi-steady profile inside each layer for the flux closure | Same dimensionless groups | As 3 | As 3 |

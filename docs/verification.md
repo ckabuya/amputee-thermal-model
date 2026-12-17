@@ -274,7 +274,7 @@ The pre-registration is in [hypotheses/H2.2_skin_vasomotor.md](hypotheses/H2.2_s
 
 ### 4.1 Lumped model vs. 1-D radial finite-volume reference (done, v0.2.0 P2.3)
 
-`validation.reference_fd` resolves every layer radially with the same physics (see §1.5a). The lumped model agrees within 0.03 °C on the walking observables and within 0.17 °C after the first 10 min. A 3-D finite-element comparison (bone, proximal-distal gradients) remains future work.
+`validation.reference_fd` resolves every layer radially with the same physics (see §1.5a). The lumped model agrees within 0.03 °C on the walking observables and within 0.17 °C after the first 10 min. A steady 2-D axisymmetric bare-limb reference with a distal end (`validation.reference_2d`, DE1) reproduces the 1-D reference at mid-limb to 0.00001 °C with the end insulated, closes its energy balance to 10⁻⁶, and shows that the open end changes the skin by less than 0.1 °C beyond about 4 cm from it. A 3-D finite-element comparison (bone, circumferential variation, the worn socket around the end) remains future work.
 
 ## 5. ML Pipeline Validation (v0.2.0)
 
