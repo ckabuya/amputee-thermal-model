@@ -804,8 +804,16 @@ amputee-thermal quick-test [OPTIONS]
 | `/api/jobs/<job_id>` | GET | Check job status |
 | `/api/simulate` | POST | Run single simulation |
 | `/api/predict` | POST | Make prediction |
+| `/api/calibrate` | POST | Calibrate a saved classifier's probabilities |
+| `/api/conformal` | POST | Compute conformal prediction thresholds |
 | `/api/feature_sets` | GET | List feature sets |
-| `/api/download/<job_id>/<file_type>` | GET | Download generated files |
+| `/api/download/<job_id>/<file_type>` | GET | Download generated files (`timeseries`, `features`, or their `.parquet` forms) |
+
+The server listens on 127.0.0.1 only. Inputs are checked against JSON schemas (`web/app.py`); a cohort is capped at 50 subjects per condition and 200 in total, and a time series at 500 points.
+
+- **Where files go.** Dataset jobs write to `data_<job_id>/` under `AMPUTEE_WEB_OUTPUT_ROOT` (default: the directory the server starts in).
+- **Which files can be read.** `model_path` and `data_dir` (for `/api/predict`, `/api/calibrate` and `/api/conformal`) must be relative paths inside `AMPUTEE_WEB_FILE_ROOT` (same default). Absolute paths and paths that leave that tree are refused with 400. Model files are loaded with joblib (pickle), which can execute code, so the server must not load them from an arbitrary location.
+- **Defaults.** `/api/simulate` uses the library defaults (`Geometry()`, `ThermalParameters()`) for any field not sent, so a simulation through the API equals one in Python with the same inputs.
 
 ---
 

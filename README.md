@@ -217,10 +217,10 @@ The snippet runs as shown and prints `GroupKFold accuracy: 0.50 (chance 0.25)` f
 ```bash
 amputee-thermal-web
 curl -X POST http://localhost:5000/api/generate -H "Content-Type: application/json" \
-  -d '{"n_subjects": 48, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
+  -d '{"n_per_condition": 12, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
 ```
 
-Endpoints: `/api/generate`, `/api/predict`, `/api/validate`, `/api/feature-sets`, `/api/health`.
+Endpoints: `/health`, `/api/liners`, `/api/conditions`, `/api/feature_sets`, `/api/generate`, `/api/jobs/<job_id>`, `/api/download/<job_id>/<file_type>`, `/api/simulate`, `/api/predict`, `/api/calibrate`, `/api/conformal`. The server listens on 127.0.0.1 only. Dataset jobs write under `AMPUTEE_WEB_OUTPUT_ROOT`, and model and data directories are read only from inside `AMPUTEE_WEB_FILE_ROOT`; both default to the directory the server starts in. See [docs/api_reference.md](docs/api_reference.md#web-api-endpoints).
 
 ## Reproducing the v0.2.0 numbers
 

@@ -196,7 +196,7 @@ amputee-thermal-web
 # Generate dataset via API
 curl -X POST http://localhost:5000/api/generate \
   -H "Content-Type: application/json" \
-  -d '{"n_subjects": 48, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
+  -d '{"n_per_condition": 12, "ambient_temps": [10,20,25,30], "humidities": [0.35,0.6,0.85]}'
 
 # Get predictions
 curl -X POST http://localhost:5000/api/predict \
