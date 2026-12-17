@@ -21,7 +21,7 @@
         "from amputee_thermal_model.cli.main import cli; cli()",
         "validate",
         "--output",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\validation_results.json",
+        "<repo>\\validation_results.json",
         "--allow-fail",
         "cv_beats_permutation",
         "--allow-fail",
@@ -37,7 +37,7 @@
         "python.exe",
         "scripts/physics_baseline.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\physics_baseline.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\physics_baseline.json"
       ],
       "exit_code": 0,
       "seconds": 3.7,
@@ -49,7 +49,7 @@
         "python.exe",
         "scripts/calibration_report.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\calibration.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\calibration.json"
       ],
       "exit_code": 0,
       "seconds": 54.9,
@@ -61,7 +61,7 @@
         "python.exe",
         "scripts/lumping_error_report.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\lumping.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\lumping.json"
       ],
       "exit_code": 0,
       "seconds": 10.1,
@@ -73,7 +73,7 @@
         "python.exe",
         "scripts/derive_mathur_targets.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\mathur_targets.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\mathur_targets.json"
       ],
       "exit_code": 0,
       "seconds": 0.3,
@@ -85,7 +85,7 @@
         "python.exe",
         "scripts/mathur_trajectory_report.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\mathur_trajectories.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\mathur_trajectories.json"
       ],
       "exit_code": 0,
       "seconds": 2.5,
@@ -97,7 +97,7 @@
         "python.exe",
         "scripts/ml_holdout_report.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\ml_holdout.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\ml_holdout.json"
       ],
       "exit_code": 0,
       "seconds": 875.9,
@@ -109,7 +109,7 @@
         "python.exe",
         "scripts/sensitivity_report.py",
         "--json",
-        "C:\\Users\\chris\\Documents\\amputee_data_modelling\\docs\\changes\\metrics\\release_v0.3.0\\sensitivity.json"
+        "<repo>\\docs\\changes\\metrics\\release_v0.3.0\\sensitivity.json"
       ],
       "exit_code": 0,
       "seconds": 670.3,

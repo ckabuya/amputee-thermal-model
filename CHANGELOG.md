@@ -21,6 +21,12 @@ evidence for each entry are in [docs/changes/](docs/changes/).
   - All four predictions confirmed. No default change. Gap register G1 updated.
 - Zenodo DOI for v0.4.0 (10.5281/zenodo.25308924) in `CITATION.cff` (`doi` and `identifiers`) and the README and `docs/index.md` BibTeX.
 
+### Changed
+- Roadmap status updated to 18 December 2026: the v0.4.0 Zenodo DOI in the archived-releases row, SK1 and SB1 in the open-gaps row, and the physics paper marked as in draft.
+
+### Fixed
+- **Local paths in release manifests.** `scripts/reproduce_release.py` already replaced the repository and home paths in step logs, but not in `manifest.json`, whose step commands carry the output paths. The manifest commands now go through the same replacement (`manifest_command`; test added). The archived `release_v0.3.0/manifest.json` is corrected in place: eight path strings become `<repo>`, and nothing else changes. The v0.4.0 manifest was already corrected by hand at release.
+
 ## [0.4.0] - 2026-12-16 (physics-first Phase 2)
 
 Phase 2 of the roadmap: each candidate explanation of the open gaps was pre-registered, then tested, and adopted only by its own rule. New physics is opt-in: the subcutaneous fat node with its exact perfused ring, the split fat node, the sourced preset (`core.presets.sourced()`), arterial cooling, skin vasomotor and exercise-perfusion options, interface friction and the warm start. Bayesian calibration, the SA1 global sensitivity and reach analysis, and the source audit are also new.

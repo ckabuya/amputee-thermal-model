@@ -1,6 +1,6 @@
 # Roadmap: v0.2.0 → v1.0 (December 2026 – December 2027)
 
-*Revised 12 December 2026: physics first. Status updated 14 December 2026.*
+*Revised 12 December 2026: physics first. Status updated 18 December 2026.*
 
 ## Goal
 
@@ -13,7 +13,7 @@ The emphasis shifts:
 
 Sensor and ML work continues, but only on top of a physics model whose error is known.
 
-## Where we stand (14 December 2026)
+## Where we stand (18 December 2026)
 
 The model basis is the **sourced configuration**: every value that the calibration had freed is taken from a source, and only the hyperaemia factor is fitted ([model_formulation.md](model_formulation.md) §13.6). It is an opt-in preset (`core.presets.sourced()`). The calibrated v0.3.0 defaults are kept as the comparison, so archived releases reproduce.
 
@@ -26,14 +26,14 @@ The model basis is the **sourced configuration**: every value that the calibrati
 | Dimensionless justification of lumping | **Done** | Fourier, Biot and perfusion numbers per layer ([mathematics.md](mathematics.md), "Dimensionless Groups") |
 | Global sensitivity (Morris, Sobol) and model reach | **Done** | Default basis: 13 factors (P2.2, P2.3). Sourced basis: 19 factors, 10 observations ([SA1](hypotheses/SA1_sourced_sensitivity.md)). Every measurement is within reach, but not jointly: the bare limb only with perfusion below every source. The walking responses are controlled by friction, exercise skin perfusion and the arterial inflow, not by muscle hyperaemia |
 | Calibration with leave-one-study-out | **Done** | Default basis: leave-one-study-out covers 8 of 10. Sourced basis: 7 of 10 (the misses are the bare limb, the Klute walking rise and the Mathur 25 °C walking change). Gaps recorded, not tuned away ([bayesian_calibration.md](bayesian_calibration.md)) |
-| Reproducible numbers, archived releases | **Done** | `scripts/reproduce_release.py`; Zenodo doi:10.5281/zenodo.25097431 (v0.2.0), doi:10.5281/zenodo.25129903 (v0.3.0) |
+| Reproducible numbers, archived releases | **Done** | `scripts/reproduce_release.py`; Zenodo doi:10.5281/zenodo.25097431 (v0.2.0), doi:10.5281/zenodo.25129903 (v0.3.0), doi:10.5281/zenodo.25308924 (v0.4.0) |
 | **A standalone document of the physics and mathematics, without code** | **Done** (1.1) | [model_formulation.md](model_formulation.md) and its PDF: governing equations, derivations, assumptions, initial and boundary conditions, all variables and parameters |
 | **A parameter ledger with sources and status** | **Done** (1.2); sources still open for many values | [parameters.md](parameters.md) and [parameters.csv](parameters.csv), checked against the code by the test suite. Tissue properties, muscle perfusion and metabolism, skin emissivity and convection now have verified ranges. Geometry, liner and socket properties other than conductivity, core and arterial temperature, walking metabolism, moisture constants and lesion parameters remain assumed and are flagged |
 | **Anatomical layers** | **Done within the 1-D scope** | Muscle, subcutaneous fat (a perfused ring with two nodes, within 0.08 °C of a resolved reference after 10 min; [S1](hypotheses/S1_split_fat_node.md)), skin, liner and socket. Bone is bounded and dropped: at most 0.025 °C ([B1](hypotheses/B1_bone_bound.md)). The distal end is outside the 1-D model. |
 | **Thermoregulatory control** | **Tested** | Perfusion follows activity. Local skin vasomotor control was tested and rejected; exercise-driven skin perfusion is bounded and opt-in; centrally driven sweating is ruled out by a bound; arterial inflow cooling in a cold room (A1) is part of the sourced basis. |
 | **Trajectory-level validation** | **Done** (1.5, 1.6) | Full Mathur time series compared phase by phase: bias, RMSE, max error, shape RMSE, slopes, site spread ([verification.md](verification.md) §3.1a). Level error dominates; the model has no recovery dynamics in the final rest (G2); time constants are not identifiable from 10–15 min phases. Pre-specified acceptance criteria, uncertainty rules and missing-mechanism signatures in [validation_protocol.md](validation_protocol.md), v1.0 |
 | **Pre-specified acceptance criteria** | **Done** (1.6) | [validation_protocol.md](validation_protocol.md) v1.0 fixes, before new data arrive, what counts as agreement and what counts as a missing mechanism. Every physics item since has been pre-registered in [hypotheses/](hypotheses/). |
-| **Open gaps on the sourced basis** | **Recorded** | The bare limb is 2.1 °C too warm (G4); the Klute walking rise is about a third of the measured value (G1); the 10 °C post-walk cooling is too small (G2). See [limitations.md](limitations.md) §6. |
+| **Open gaps on the sourced basis** | **Recorded** | The bare limb is 2.1 °C too warm (G4); the Klute walking rise is about a third of the measured value (G1); the 10 °C post-walk cooling is too small (G2). Since v0.4.0, the socks Klute's participants wore are ruled out alone as the explanation of G1 ([SK1](hypotheses/SK1_sock_layer.md)). Constant skin coupling is ruled out for G2 together with the buffered first rest ([SB1](hypotheses/SB1_skin_buffering.md)). G1 now points to the observation side; G2 to a process that changes during the session. See [limitations.md](limitations.md) §6. |
 | **Experimental data collected to test this model** | **Missing** | All validation uses published or reused data. |
 
 ### Inconsistencies found during this review (fixed in 1.3)
@@ -69,7 +69,7 @@ Maintenance carried over from the previous plan: fix the demo 03 panels; make `t
 
 ## Phase 2 (Mar – Jun 2027): physics refinement as tested hypotheses, with uncertainty
 
-**Status:** items 2.1–2.5 were completed in December 2026, ahead of plan. 2.6, the physics paper, is next. It will be written on the sourced basis.
+**Status:** items 2.1–2.5 were completed in December 2026, ahead of plan. 2.6, the physics paper, is in draft on the sourced basis, with numbers from release v0.4.0. SK1 and SB1 (December 2026) followed up gaps G1 and G2 after the release; both ruled their candidates out.
 
 Each item is a physical hypothesis. It is added as an option, verified against an extended resolved reference, and kept as the default only if it has a source-backed mechanism and improves agreement across studies without breaking another. The parameter ledger is updated for every new parameter.
 
