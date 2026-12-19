@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from amputee_thermal_model.validation import calibration as cal
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 _spec = importlib.util.spec_from_file_location(
@@ -42,11 +44,27 @@ def test_reflex_course_matches_preregistered_arithmetic():
     assert vc1.reflex_course(0.0) == {"10_min": 1.0, "20_min": 1.0, "35_min": 1.0}
 
 
+def _chi2_with_current_sds(ref):
+    """χ² of a committed reference row, re-weighted with the registry's current SDs.
+
+    The model values are pinned; χ² depends on the SDs, which changed when the
+    Peery SDs were derived from the paper's Table 2 (#74).
+    """
+    sd = {(o.study, o.key): o.sd for o in cal.OBSERVATIONS}
+    return sum(
+        ((o["model"] - o["measured"]) / sd[(o["study"], o["key"])]) ** 2
+        for o in ref["observations"]
+    )
+
+
 def test_r0_equals_sb1_baseline(monkeypatch):
     monkeypatch.chdir(ROOT)
     ref = json.loads(SB1_METRICS.read_text(encoding="utf-8"))["rows"][0]
     assert ref["cell"] == "baseline"
     r = vc1.run_cell("R0", 0.0, {}, False)
-    assert r["chi2"] == pytest.approx(ref["chi2"], abs=1e-6)
+    assert r["chi2"] == pytest.approx(_chi2_with_current_sds(ref), abs=1e-6)
+    want = {(o["study"], o["key"]): o["model"] for o in ref["observations"]}
+    for o in r["observations"]:
+        assert o["model"] == pytest.approx(want[(o["study"], o["key"])], abs=1e-6)
     assert r["rest1_10c"] == pytest.approx(ref["rest1_10c"], abs=1e-9)
     assert r["shape_10c"] == pytest.approx(ref["shape_10c"], abs=1e-9)

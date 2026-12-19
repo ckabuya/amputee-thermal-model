@@ -29,8 +29,12 @@ def _ledger() -> dict[str, dict]:
 
 def test_levers_are_upper_ends_of_ledger_ranges():
     led = _ledger()
-    assert sb1.F1_PERFUSION["perfusion_skin"] == pytest.approx(float(led["perfusion_skin"]["lit_high"]))
-    assert sb1.F1_PERFUSION["perfusion_fat"] == pytest.approx(float(led["perfusion_fat"]["lit_high"]))
+    assert sb1.F1_PERFUSION["perfusion_skin"] == pytest.approx(
+        float(led["perfusion_skin"]["lit_high"])
+    )
+    assert sb1.F1_PERFUSION["perfusion_fat"] == pytest.approx(
+        float(led["perfusion_fat"]["lit_high"])
+    )
     assert sb1.F2_CONDUCTION["skin"] == pytest.approx(float(led["skin_k"]["lit_high"]))
     assert sb1.F2_CONDUCTION["fat"] == pytest.approx(float(led["fat_k"]["lit_high"]))
     assert sb1.F3_LINER_K == pytest.approx(float(led["liner_pelite_foam_fabric_k"]["lit_low"]))
@@ -38,7 +42,9 @@ def test_levers_are_upper_ends_of_ledger_ranges():
 
 def test_targets_match_mathur_derivation():
     ses = json.loads(
-        (ROOT / "docs" / "changes" / "metrics" / "mathur_2016_targets.json").read_text(encoding="utf-8")
+        (ROOT / "docs" / "changes" / "metrics" / "mathur_2016_targets.json").read_text(
+            encoding="utf-8"
+        )
     )["sessions"]
     for amb in (10, 25):
         mean = (ses[f"s1_{amb}c"]["rest_change_c"] + ses[f"s2_{amb}c"]["rest_change_c"]) / 2
@@ -58,11 +64,27 @@ def test_levers_restore_module_state():
     assert cal.MATHUR_PROSTHESIS[1] is subj1
 
 
+def _chi2_with_current_sds(ref):
+    """χ² of a committed reference row, re-weighted with the registry's current SDs.
+
+    The model values are pinned; χ² depends on the SDs, which changed when the
+    Peery SDs were derived from the paper's Table 2 (#74).
+    """
+    sd = {(o.study, o.key): o.sd for o in cal.OBSERVATIONS}
+    return sum(
+        ((o["model"] - o["measured"]) / sd[(o["study"], o["key"])]) ** 2
+        for o in ref["observations"]
+    )
+
+
 def test_baseline_reproduces_w1_rerun(monkeypatch):
     monkeypatch.chdir(ROOT)
     ref = json.loads(W1_RERUN.read_text(encoding="utf-8"))["rows"][0]
     r = sb1.run_cell("baseline", False, False, False)
-    assert r["chi2"] == pytest.approx(ref["chi2"], abs=1e-6)
+    assert r["chi2"] == pytest.approx(_chi2_with_current_sds(ref), abs=1e-6)
+    want = {(o["study"], o["key"]): o["model"] for o in ref["observations"]}
+    for o in r["observations"]:
+        assert o["model"] == pytest.approx(want[(o["study"], o["key"])], abs=1e-6)
     g2 = sb1.obs(r, "recovery_change_10c")["model"]
     assert r["rest2_10c_trajectory"] == pytest.approx(g2, abs=1e-6)
     assert r["rest1_10c"] == pytest.approx(-0.907, abs=0.005)  # quoted in the pre-registration
