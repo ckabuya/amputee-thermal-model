@@ -12,7 +12,9 @@ import pytest
 from amputee_thermal_model.validation import calibration as cal
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("sk1_sock_layer", ROOT / "scripts" / "sk1_sock_layer.py")
+_spec = importlib.util.spec_from_file_location(
+    "sk1_sock_layer", ROOT / "scripts" / "sk1_sock_layer.py"
+)
 sk1 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sk1)
 
@@ -63,12 +65,25 @@ def test_participant_average_is_exact():
     assert len(calls) == len(set(round(r, 12) for r in R))  # duplicates simulated once
 
 
+def _chi2_with_current_sds(ref):
+    """χ² of a committed reference row, re-weighted with the registry's current SDs.
+
+    The model values are pinned; χ² depends on the SDs, which changed when the
+    Peery SDs were derived from the paper's Table 2 (#74).
+    """
+    sd = {(o.study, o.key): o.sd for o in cal.OBSERVATIONS}
+    return sum(
+        ((o["model"] - o["measured"]) / sd[(o["study"], o["key"])]) ** 2
+        for o in ref["observations"]
+    )
+
+
 def test_baseline_reproduces_w1_rerun_and_restores_state(monkeypatch):
     monkeypatch.chdir(ROOT)
     ref = json.loads(W1_RERUN.read_text(encoding="utf-8"))["rows"][0]
     orig = cal.STUDY_MODELS["klute_2014"]
     r = sk1.run_cell("baseline", None)
-    assert r["chi2"] == pytest.approx(ref["chi2"], abs=1e-6)
+    assert r["chi2"] == pytest.approx(_chi2_with_current_sds(ref), abs=1e-6)
     want = {(o["study"], o["key"]): o["model"] for o in ref["observations"]}
     for o in r["observations"]:
         assert o["model"] == pytest.approx(want[(o["study"], o["key"])], abs=1e-6)

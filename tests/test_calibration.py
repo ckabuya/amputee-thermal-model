@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from amputee_thermal_model.validation import calibration as cal
 from amputee_thermal_model.validation.benchmarks import fit_to_benchmark
 from amputee_thermal_model.validation.calibration import (
     OBSERVATIONS,
@@ -39,10 +40,23 @@ def test_registry_is_verified_and_documented():
         "recovery_change_25c",
     }
     assert all(o.sd >= 0.5 and o.n == 2 for o in mathur)
-    # Assumed SDs are labelled as such.
+    # Every SD says where it comes from; none is assumed any more.
     for o in OBSERVATIONS:
-        if o.study == "peery_2005":
-            assert o.sd_derivation.startswith("ASSUMED")
+        assert not o.sd_derivation.startswith("ASSUMED")
+
+
+def test_peery_sd_derived_from_table_2():
+    """Peery 2005 Table 2 per-subject means give the SDs of the two changes."""
+    peery = {o.key: o for o in OBSERVATIONS if o.study == "peery_2005"}
+    # Donning -> rest end: 0.2, 0.9, 0.6, 1.3, 0.7 °C.
+    assert peery["rest_change_c"].sd == pytest.approx(0.40, abs=1e-9)
+    # Rest end -> walk end: 1.3, 0.6, 0.5, 1.8, 0.6 °C.
+    assert peery["walk_change_c"].sd == pytest.approx(0.57, abs=1e-9)
+    # The table's per-subject changes agree with the published means (rounding).
+    rest = np.subtract(cal._PEERY_REST_END, cal._PEERY_DONNING).mean()
+    walk = np.subtract(cal._PEERY_WALK_END, cal._PEERY_REST_END).mean()
+    assert rest == pytest.approx(peery["rest_change_c"].value, abs=0.1)
+    assert walk == pytest.approx(peery["walk_change_c"].value, abs=0.1)
 
 
 def test_klute_sd_derived_from_confidence_interval():

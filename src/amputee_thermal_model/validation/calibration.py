@@ -56,6 +56,22 @@ class Observation:
 # Klute 2014: the SDs of the changes are derived from the reported 95 % CIs of
 # the mean change, SD = sqrt(n) * half-width / t(0.975, n-1), n = 9, t = 2.306.
 _T_8 = 2.306
+
+# Peery 2005 Table 2: per-subject mean skin temperature (°C, mean of the 14
+# sites) in the first minute after donning, the last minute of the 15-min rest
+# and the last minute of the 10-min walk, subjects 1-5. The SDs of the two
+# changes are the between-subject SDs of the per-subject differences (n = 5).
+# Until v0.4.0 they were assumed (0.5 °C), because the abstract gives none.
+_PEERY_DONNING = (30.5, 31.1, 32.6, 32.6, 30.0)
+_PEERY_REST_END = (30.7, 32.0, 33.2, 33.9, 30.7)
+_PEERY_WALK_END = (32.0, 32.6, 33.7, 35.7, 31.3)
+
+
+def _sd_of_change(before: Sequence[float], after: Sequence[float]) -> float:
+    """Sample SD of per-subject changes, rounded to 0.01 °C."""
+    return round(float(np.std(np.subtract(after, before), ddof=1)), 2)
+
+
 OBSERVATIONS: tuple[Observation, ...] = (
     Observation(
         "klute_2014", "rest_end_c", 31.0, 1.5, 9,
@@ -76,17 +92,18 @@ OBSERVATIONS: tuple[Observation, ...] = (
         sd_derivation="from 95 % CI of the mean change (t, n = 9)",
     ),
     Observation(
-        "peery_2005", "rest_change_c", 0.8, 0.5, 5,
-        "Peery et al. 2005, doi:10.1682/jrrd.2004.01.0013, abstract: +0.8 °C after donning "
-        "and 15-min seated rest (14 sites, n = 5)",
+        "peery_2005", "rest_change_c", 0.8, _sd_of_change(_PEERY_DONNING, _PEERY_REST_END), 5,
+        "Peery et al. 2005, doi:10.1682/jrrd.2004.01.0013, abstract and Table 2: +0.8 °C "
+        "after donning and 15-min seated rest (14 sites, n = 5)",
         doi="10.1682/jrrd.2004.01.0013",
-        sd_derivation="ASSUMED (no SD in the abstract): 0.5 °C",
+        sd_derivation="from Table 2 per-subject means: SD of the 5 changes, donning to rest end",
     ),
     Observation(
-        "peery_2005", "walk_change_c", 0.9, 0.5, 5,
-        "Peery 2005 abstract: total +1.7 °C after a further 10-min walk, so +0.9 °C for the walk",
+        "peery_2005", "walk_change_c", 0.9, _sd_of_change(_PEERY_REST_END, _PEERY_WALK_END), 5,
+        "Peery 2005 abstract: total +1.7 °C after a further 10-min walk, so +0.9 °C from the "
+        "rest end to the walk end (Table 2: 32.2 to 33.1 °C, including the 3-min transfer)",
         doi="10.1682/jrrd.2004.01.0013",
-        sd_derivation="ASSUMED (no SD in the abstract): 0.5 °C",
+        sd_derivation="from Table 2 per-subject means: SD of the 5 changes, rest end to walk end",
     ),
     Observation(
         "ghoseiri_2021", "bare_limb_surface_c", 27.7, 0.83, 8,
@@ -120,8 +137,8 @@ OBSERVATIONS: tuple[Observation, ...] = (
     ),
 )  # fmt: skip
 
-# Study conditions. Peery's room temperature is not in the abstract (full text
-# not accessible here); 23 °C is assumed, the same as Klute's laboratory.
+# Study conditions. Peery 2005 does not report the room temperature or humidity
+# (checked in the full text); 23 °C is assumed, the same as Klute's laboratory.
 STUDY_CONDITIONS = {
     "klute_2014": {"t_ambient": 23.0, "rh": 0.50, "assumed": ()},
     "peery_2005": {"t_ambient": 23.0, "rh": 0.50, "assumed": ("t_ambient", "rh")},

@@ -59,8 +59,8 @@ The Klute walking rise (G1) is covered in both set-ups, in and out of sample.
 
 - **Independent observations.** The likelihood treats the observations as independent. They are not: the three Klute changes come from the same 9 people, and the four Mathur changes from the same 2. The intervals are therefore somewhat too narrow on the parameters.
 - **The predictive scatter uses each observation's SD.** That is the between-subject SD, not the standard error of the study mean. It is the same weighting as the least-squares calibration and is conservative for predicting a study mean. It is the right scale for predicting one person.
-- **Several SDs are assumed or floored:**
-  - Peery: 0.5 °C, assumed, because the abstract gives none;
+- **Several SDs are derived or floored:**
+  - Peery: from the per-subject means of the paper's Table 2 (0.40 and 0.57 °C; until v0.4.0, 0.5 °C assumed, see the Peery SD refresh below);
   - Mathur: the SD of 2 people, floored at 0.5 °C;
   - Klute changes: derived from the reported 95 % CIs.
 - **The prior is a hard box.** Posterior mass at the perfusion_scale lower bound (10–24 %) means the bound, a physiological judgement, shapes the interval.
@@ -148,3 +148,27 @@ Re-run with the verified fat node (perfused ring, two nodes), as pre-registered 
 - The warmer bare limb pulls the perfusion posterior down in both set-ups.
 - Both 95 % intervals still contain the sourced 0.7. The conclusion above holds with a qualification: on sourced anatomy most of the posterior lies inside the sourced range, but in D the interval now reaches the 0.3 bound (4 % of the mass there, against 11–24 % with the calibrated defaults).
 - The bare limb remains the one gap that every set-up misses. It is missed by more now that the fat node is verified.
+
+### Peery SD refresh (2026-12-19)
+
+Until now, Peery's two SDs were assumed (0.5 °C), because the abstract gives none. The full paper (Table 2) lists per-subject means at donning, rest end and walk end. The between-subject SDs of the two changes follow from them: **0.40 °C** (donning to rest end: 0.2, 0.9, 0.6, 1.3, 0.7 °C) and **0.57 °C** (rest end to walk end: 1.3, 0.6, 0.5, 1.8, 0.6 °C). The registry now derives both from the table (`validation/calibration.py`). The measured values are unchanged. This replaces an assumed input with the source's own data; it was not chosen for its effect.
+
+Before the change, the scripts were re-run on `main` and reproduced the committed RS1 metrics exactly, so the differences below come from the SDs alone. Metrics: `docs/changes/metrics/peery_sd/` (`g4c_dermis_skin.json`, `bayes_calibration.json`).
+
+| Result | Before (SD 0.5) | After (Table 2) |
+|---|---|---|
+| Sourced central fit: χ² (χ²/dof) | 22.97 (2.55) | 23.25 (2.58) |
+| Sourced central fit: leave-one-study-out Σz² | 23.0 | 23.2 |
+| Peery donning rise z / walk rise z | −0.71 / +0.19 | −0.89 / +0.17 |
+| Hyperaemia factor (central fit) | 8.0, at its bound | 8.0, at its bound |
+| C. sourced: perfusion_scale mean [95 %] | 0.87 [0.39, 1.66] | 0.89 [0.39, 1.70] |
+| C. sourced: hyperemia_factor mean [95 %] | 6.19 [3.1, 8] | 6.19 [3.1, 8] |
+| C. sourced: LOSO coverage | 7/10 | 7/10 (same misses) |
+| D. sourced + E 1.4, q 20: perfusion_scale mean [95 %] | 0.56 [0.30, 1.02] | 0.58 [0.30, 1.06] |
+| D: LOSO coverage | 9/10 | 9/10 (bare limb) |
+
+A and B move slightly (perfusion 0.461 → 0.457 and 0.390 → 0.390; LOSO coverage unchanged, 8/10).
+
+**One edge case.** In C, with all studies in the likelihood, the Mathur 25 °C walking change (+1.43 °C) now lies on the upper edge of the 95 % predictive interval ([−0.55, 1.43]; before, [−0.56, 1.42]). It counts as inside, but this is a rounding-level shift, not an improvement: the out-of-sample prediction still misses it.
+
+**Reading.** No conclusion changes. The narrower donning SD makes the Peery donning rise a slightly larger miss, which nudges perfusion up by 0.02–0.03. The tables above this section are kept as they were computed.
