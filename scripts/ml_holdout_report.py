@@ -7,6 +7,8 @@ observation settings, adding one change at a time:
   B  interface   interface temperature, ideal sensors, P1.2 priors
   C  + sensors   interface temperature, SensorModel(), P1.2 priors
   D  + overlap   interface temperature, SensorModel(), overlapping priors (default)
+  E  + zeroing   D with a 2-min pre-donning zeroing (roadmap 4.2 Z1, opt-in;
+                 docs/hypotheses/Z1_predonning_zeroing.md)
 
 For each setting and feature set it reports:
 - GroupKFold accuracy and a subject-label permutation p-value;
@@ -51,6 +53,11 @@ SETTINGS = {
     "B_interface": {"signal": "interface", "sensor": SensorModel.ideal(), "benign_sd": 0.0},
     "C_sensors": {"signal": "interface", "sensor": SensorModel(), "benign_sd": 0.0},
     "D_overlap": {"signal": "interface", "sensor": SensorModel(), "benign_sd": 0.25},
+    "E_zeroing": {
+        "signal": "interface",
+        "sensor": SensorModel(zeroing_window_min=2.0),
+        "benign_sd": 0.25,
+    },
 }
 
 

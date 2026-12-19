@@ -83,6 +83,55 @@ The primary metric is the mean over seeds 42–44.
 - P2–P6 are reported whatever D1–D3 decide.
 - Nothing about the physics changes. No default changes.
 
-## Result
+## Result (2026-12-19, provisional)
 
-*To be filled in after the run.*
+Run with `scripts/z1_predonning_zeroing.py` on the configuration fixed above (pre-registration commit 93e544c; code commit 7bb7719). Metrics: [`docs/changes/metrics/z1_predonning_zeroing.json`](../changes/metrics/z1_predonning_zeroing.json). Run time 25 min.
+
+**Guard.** D at seed 42 reproduces v0.4.0 exactly: GroupKFold 0.518 and subject + climate holdout 0.448.
+
+**Disclosure.** Before the full run, a smoke test of the script ran on a smaller cohort (4 subjects per condition, 2 permutations, guard skipped) to check that every code path works. It ran after the pre-registration was committed and changed nothing in it.
+
+### Default basis, sensor_only features (mean over sensor seeds 42–44, range in brackets)
+
+| Setting | Subject + climate holdout | GroupKFold | Liner holdout | Healthy hotspot SD (°C) | Permutation p (seed 42) |
+|---|---|---|---|---|---|
+| D (baseline) | 0.434 [0.419, 0.448] | 0.515 | 0.468 | 0.208 | 0.025 |
+| Z0 (no offset; ceiling) | 0.523 [0.513, 0.531] | 0.591 | 0.542 | 0.061 | 0.025 |
+| **Z2 (zeroing, 2 min)** | **0.518 [0.505, 0.544]** | **0.590** | **0.542** | **0.063** | 0.025 |
+| Z5 (zeroing, 5 min) | 0.527 [0.510, 0.536] | 0.597 | 0.545 | 0.061 | 0.025 |
+| Z2g (2 min, bench gradient SD 0.1 °C) | 0.443 [0.419, 0.461] | 0.535 | 0.452 | 0.155 | 0.025 |
+| F (offset-invariant features) | 0.352 [0.331, 0.391] | 0.379 | 0.329 | (not used) | 0.075 |
+
+The healthy-hotspot SD of F is the same as D's, because F uses the same readings and drops that feature.
+
+**Secondary (seed 42).**
+- liner_only features, subject + climate holdout: D 0.357, Z0 0.557, Z2 0.523.
+- Sourced basis, sensor_only: D 0.438 → Z2 0.539; healthy hotspot SD 0.200 → 0.051 °C.
+
+### Predictions
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| P1 | Z2 − D ≥ 0.05 | +0.084 | confirmed |
+| P2 | \|Z0 − Z2\| ≤ 0.03 | 0.005 | confirmed |
+| P3 | F gains less than Z2 | F −0.082, Z2 +0.084 | confirmed |
+| P4 | Z2 healthy hotspot SD < 0.10 °C | 0.063 °C | confirmed |
+| P5 | \|Z5 − Z2\| < 0.02 | 0.009 | confirmed |
+| P6 | sourced gain same sign, ≥ half the default gain | +0.102 against +0.084 | confirmed |
+
+### Decision: D1
+
+On the current model, a 2-minute pre-donning zeroing on an isothermal bench recovers the whole accuracy cost of the per-session offset. Held out over climates and subjects, accuracy rises from 0.43 to 0.52, the same as sensors with no offset at all. Zeroing is recommended as a measurement procedure. It stays opt-in in `SensorModel`, so the default sensor model and existing datasets are unchanged. Row E "+ pre-donning zeroing (2 min)" is added to `scripts/ml_holdout_report.py`.
+
+### What the result also shows
+
+- **The bench must be isothermal, well below 0.1 °C.** With a sensor-to-sensor spread of 0.1 °C on the bench (Z2g), the residual offset difference has SD 0.14 °C, and almost all the gain is lost (0.443 against 0.434). The procedure is only worth doing if the sensors really share one temperature: for example, the liner left in still room air long enough to equilibrate, away from hands, sunlight and the wearer's body. How long that takes, and how isothermal a liner on a bench gets, is a question for the bench phantom, not for this model.
+- **Dropping the offset-sensitive features is worse than doing nothing.** F loses 0.08 against D and its permutation test is not significant (p = 0.075). The cross-sensor levels carry most of the lesion signal, even through the offset.
+- **The offset is about a third of the realistic-sensor loss.** On sensor_only features, Z0 recovers about 0.08 of the 0.22 in subject-wise CV between ideal interface sensors (row B, 0.74) and row D (0.52). The remainder is drift, noise and quantisation, partial lesion overlap and benign regional variation, which zeroing does not touch. The decomposition of that remainder is for PL1 and MA1.
+- **Limitations.**
+  - All values are synthetic, on a model with open gaps (limitations §6).
+  - The sensor error magnitudes are assumed.
+  - The offset is taken as independent of temperature; a gain error would leave a residual proportional to the difference between skin and bench temperature (about 10 °C), which this study does not model.
+  - The zeroing window, rate and the isothermal bench are assumptions.
+
+**Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.

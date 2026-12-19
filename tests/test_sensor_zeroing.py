@@ -152,3 +152,18 @@ def test_zeroing_needs_the_room_temperature():
 def test_zeroing_sample_count():
     assert SensorModel(zeroing_window_min=2.0).zeroing_samples == 60
     assert SensorModel(zeroing_window_min=5.0, zeroing_rate_hz=1.0).zeroing_samples == 300
+
+
+def test_ablation_has_zeroing_row_e():
+    import dataclasses
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "ml_holdout_report.py"
+    spec = importlib.util.spec_from_file_location("ml_holdout_report", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    d, e = mod.SETTINGS["D_overlap"], mod.SETTINGS["E_zeroing"]
+    assert list(mod.SETTINGS)[-1] == "E_zeroing"
+    assert e["signal"] == d["signal"] and e["benign_sd"] == d["benign_sd"]
+    assert e["sensor"] == dataclasses.replace(d["sensor"], zeroing_window_min=2.0)
