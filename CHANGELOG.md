@@ -8,6 +8,10 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- JOSS groundwork (roadmap 3.5, #75).
+  - **Runtime benchmark** `scripts/runtime_benchmark.py`: median and interquartile range of one 35-min session (`simulate_subject`) on the default and sourced bases, with the processor name and core count but no host name or path. `scripts/reproduce_release.py` now runs it (step `runtime`), so the performance statement in the docs and paper comes from the release run. Tests: `tests/test_runtime_benchmark.py` (3).
+  - **Issue templates** (`.github/ISSUE_TEMPLATE/`): bug report, feature request, and a pointer to measurements or sources.
+  - **CONTRIBUTING.md**: link pull requests to issues; agree larger changes in an issue first; rule 7, hypotheses are pre-registered; a security section (report by email, not in a public issue; the web server is for localhost).
 - Blind prediction pipeline (roadmap 3.3; `validation/blind.py`, `docs/blind_prediction.md`). It applies the validation protocol v1.0 to a new experiment, without knowing anything about the test article: the experiment is described in a JSON file kept with the data, not in the repository.
   - **`amputee-thermal blind freeze`** computes the central prediction and a parameter-sampled envelope, the predicted observables O1–O6 per phase with u_model, and writes a sealed record: model version and commit, protocol version, the description and its SHA-256, every parameter value with its ledger status, the initial state, traces, and a SHA-256 manifest. It refuses a checkout with uncommitted changes and never overwrites a record.
   - **`amputee-thermal blind score`** checks the manifest (any change to the record stops it), reads the measured CSV (time, repeat, sensor, temperature), checks the data requirements of protocol section 5, and gives every observable in every phase a verdict for each repeat and for the mean, with the classification of each disagreement (noise, parameter uncertainty, missing mechanism M1–M3). The report gives counts, no combined score.

@@ -72,6 +72,7 @@ def steps(out: Path) -> list[tuple[str, list[str]]]:
         ),
         ("ml_holdout", [py, "scripts/ml_holdout_report.py", "--json", j("ml_holdout")]),
         ("sensitivity", [py, "scripts/sensitivity_report.py", "--json", j("sensitivity")]),
+        ("runtime", [py, "scripts/runtime_benchmark.py", "--json", j("runtime")]),
         ("basic_simulation", [py, "examples/basic_simulation.py"]),
         ("generate_virtual_cohort", [py, "examples/generate_virtual_cohort.py"]),
         ("train_and_evaluate", [py, "examples/train_and_evaluate.py"]),
