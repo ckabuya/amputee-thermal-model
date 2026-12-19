@@ -58,4 +58,4 @@ Do not report security problems in a public issue. Email the maintainer at ckabu
 
 ## Code of conduct
 
-Be respectful and constructive. Harassment or personal attacks are not tolerated; the maintainer may remove such content and block those responsible.
+This project follows the [Contributor Covenant 2.1](CODE_OF_CONDUCT.md). Be respectful and constructive. Report unacceptable behaviour by email to ckabuya@uj.ac.za, not in a public issue.
