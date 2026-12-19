@@ -56,3 +56,6 @@ build/
 # Private working files (drafts, unpublished results): never commit
 /papers/
 /results_private/
+# Output of a web server started in the repository root (amputee-thermal-web)
+/catalog/
+/data_*/

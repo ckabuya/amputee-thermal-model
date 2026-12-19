@@ -784,6 +784,13 @@ amputee-thermal validate-liner [OPTIONS]
 # Run all validation tests
 amputee-thermal validate [OPTIONS]
 
+# Blind prediction (docs/blind_prediction.md)
+amputee-thermal blind freeze DESCRIPTION.json -o RECORD_DIR
+amputee-thermal blind score RECORD_DIR MEASURED.csv -o REPORT_DIR
+
+# Ready-made datasets
+amputee-thermal catalog [NAME] [-o DIR]
+
 # Start web server
 amputee-thermal-web [OPTIONS]
 
