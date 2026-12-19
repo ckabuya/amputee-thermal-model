@@ -8,6 +8,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- `CODE_OF_CONDUCT.md`: the Contributor Covenant 2.1, unchanged except the contact (ckabuya@uj.ac.za), taken from the covenant's official repository. CONTRIBUTING and the README link to it (part of #75).
 - JOSS groundwork (roadmap 3.5, #75).
   - **Runtime benchmark** `scripts/runtime_benchmark.py`: median and interquartile range of one 35-min session (`simulate_subject`) on the default and sourced bases, with the processor name and core count but no host name or path. `scripts/reproduce_release.py` now runs it (step `runtime`), so the performance statement in the docs and paper comes from the release run. Tests: `tests/test_runtime_benchmark.py` (3).
   - **Issue templates** (`.github/ISSUE_TEMPLATE/`): bug report, feature request, and a pointer to measurements or sources.

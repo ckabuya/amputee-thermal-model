@@ -389,7 +389,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report problems, the development setup, the checks to run before a pull request, the project rules and how the project is maintained.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report problems, the development setup, the checks to run before a pull request, the project rules and how the project is maintained. Everyone taking part agrees to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Citation
 
