@@ -31,6 +31,17 @@ overlap_max)``, drawn once per session.
 ``SensorModel.ideal()`` (no error, full overlap) reproduces exact simulated
 temperatures.
 
+Pre-donning zeroing (opt-in, roadmap 4.2 Z1)
+--------------------------------------------
+With ``zeroing_window_min > 0`` the four sensors first rest together at room
+temperature for that many minutes, sampled at ``zeroing_rate_hz``:
+``r_i = q(T_room + g_i + b_i + e)``, with ``g_i ~ N(0, zeroing_gradient_sd)``
+the departure of sensor i from a common temperature. Each session channel is
+then corrected by ``mean(r_i) - mean_j mean(r_j)`` (relative zeroing, no
+reference thermometer). The common offset remains; it cancels in features that
+are differences or slopes. The zeroing draws come after every other draw of
+the session, so the settings without zeroing are unchanged.
+
 The defaults are ASSUMED values for wearable thermistor arrays. The ranges and
 their reasoning are in docs/changes/v0.2.0_physics_revision.md#p24.
 """
@@ -55,13 +66,32 @@ class SensorModel:
     resolution: float = 0.0625  # °C, quantisation step (0 = none)
     overlap_min: float = 0.5  # fraction of the lesion seen by the localized sensor
     overlap_max: float = 1.0
+    zeroing_window_min: float = 0.0  # pre-donning zeroing window (0 = off)
+    zeroing_rate_hz: float = 0.5  # sample rate during the zeroing window
+    zeroing_gradient_sd: float = 0.0  # °C, sensor-to-sensor departure on the bench
 
     def __post_init__(self):
-        for name in ("white_sd", "offset_sd", "drift_sd_c_per_h", "resolution"):
+        for name in (
+            "white_sd",
+            "offset_sd",
+            "drift_sd_c_per_h",
+            "resolution",
+            "zeroing_window_min",
+            "zeroing_gradient_sd",
+        ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
         if not 0.0 <= self.overlap_min <= self.overlap_max <= 1.0:
             raise ValueError("need 0 <= overlap_min <= overlap_max <= 1")
+        if self.zeroing_rate_hz <= 0:
+            raise ValueError("zeroing_rate_hz must be > 0")
+        if self.zeroing_window_min > 0 and self.zeroing_samples < 1:
+            raise ValueError("zeroing window too short for one sample")
+
+    @property
+    def zeroing_samples(self) -> int:
+        """Number of samples in the zeroing window."""
+        return int(round(self.zeroing_window_min * 60.0 * self.zeroing_rate_hz))
 
     @classmethod
     def ideal(cls) -> SensorModel:
@@ -101,11 +131,14 @@ def observe(
     model: SensorModel,
     rng: np.random.Generator | None = None,
     signal: str = "interface",
+    t_room: float | None = None,
 ) -> dict[str, np.ndarray]:
     """Return the measured channels for one simulated session.
 
     ``signal="skin"`` reads the skin node instead of the interface (the
-    behaviour before P2.4) for the two skin-side channels.
+    behaviour before P2.4) for the two skin-side channels. ``t_room`` (°C) is
+    the bench temperature of the pre-donning zeroing window; it is required
+    only when the model zeroes.
     """
     true = _source_arrays(result, signal)
     if model.is_ideal:
@@ -121,15 +154,50 @@ def observe(
 
     t_h = (np.asarray(result.time_min, float) - float(result.time_min[0])) / 60.0
     out = {}
+    offsets = {}
     for name in CHANNELS:
+        b = rng.normal(0.0, model.offset_sd)
+        offsets[name] = b
         y = (
             true[name]
-            + rng.normal(0.0, model.offset_sd)
+            + b
             + rng.normal(0.0, model.drift_sd_c_per_h) * t_h
             + rng.normal(0.0, model.white_sd, size=t_h.shape)
         )
-        if model.resolution > 0:
-            y = np.round(y / model.resolution) * model.resolution
-        out[name] = y
+        out[name] = _quantise(y, model.resolution)
     out["_overlap"] = np.array(overlap)
+    if model.zeroing_window_min > 0:
+        if t_room is None:
+            raise ValueError("t_room is needed for pre-donning zeroing")
+        b_hat = zeroing_estimates(offsets, model, rng, float(t_room))
+        for name in CHANNELS:
+            out[name] = out[name] - b_hat[name]
+        out["_zeroing_estimate"] = np.array([b_hat[n] for n in CHANNELS])
     return out
+
+
+def _quantise(y, resolution: float):
+    if resolution > 0:
+        return np.round(np.asarray(y) / resolution) * resolution
+    return y
+
+
+def zeroing_estimates(
+    offsets: dict[str, float],
+    model: SensorModel,
+    rng: np.random.Generator,
+    t_room: float,
+) -> dict[str, float]:
+    """Relative offset estimates from a pre-donning zeroing window.
+
+    Returns ``mean(r_i) - mean_j mean(r_j)`` for each channel, where ``r_i`` are
+    the window readings of sensor i (see the module docstring).
+    """
+    n = model.zeroing_samples
+    means = {}
+    for name in CHANNELS:
+        g = rng.normal(0.0, model.zeroing_gradient_sd)
+        r = t_room + g + offsets[name] + rng.normal(0.0, model.white_sd, size=n)
+        means[name] = float(np.mean(_quantise(r, model.resolution)))
+    common = float(np.mean(list(means.values())))
+    return {name: means[name] - common for name in CHANNELS}
