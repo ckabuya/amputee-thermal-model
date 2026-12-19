@@ -1,0 +1,22 @@
+{
+  "name": "example_limb_rest_walk_rest",
+  "description": "Illustration of the description format only: a residual limb on the code defaults in a 23 degC room, donning at time 0, then rest, walk and rest. Not a test article and not a prediction of any experiment.",
+  "geometry": {},
+  "params": {"t_ambient": 23.0, "rh": 0.5},
+  "liner": "silicone_standard",
+  "initial_state": "donning",
+  "protocol": [
+    {"phase": "rest", "minutes": 10, "activity": 0},
+    {"phase": "walk", "minutes": 15, "activity": 1},
+    {"phase": "rest", "minutes": 20, "activity": 0}
+  ],
+  "signal": "interface_intact",
+  "t_step_s": 10,
+  "uncertain": [
+    {"target": "params.t_ambient", "sd": 0.3},
+    {"target": "liner.k", "sd": 0.02, "low": 0.05, "high": 0.4}
+  ],
+  "n_envelope": 16,
+  "seed": 1,
+  "u_sensor_c": 0.1
+}

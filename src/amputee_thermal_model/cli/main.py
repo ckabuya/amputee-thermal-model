@@ -393,5 +393,49 @@ def catalog_cmd(name: str | None, output_dir: str | None):
     click.echo(f"Built {item['title']}: {built['paths']['bundle']}")
 
 
+@cli.group()
+def blind():
+    """Blind prediction (roadmap 3.3): freeze a prediction, then score data."""
+
+
+@blind.command("freeze")
+@click.argument("description", type=click.Path(exists=True, dir_okay=False))
+@click.option("--output-dir", "-o", required=True, help="Empty directory for the sealed record")
+@click.option(
+    "--allow-dirty",
+    is_flag=True,
+    help="Freeze although the checkout has uncommitted changes (recorded in the record)",
+)
+def blind_freeze(description: str, output_dir: str, allow_dirty: bool):
+    """Compute and seal the prediction for an experiment DESCRIPTION (JSON)."""
+    from ..validation.blind import BlindError, freeze
+
+    try:
+        record = freeze(json.loads(Path(description).read_text(encoding="utf-8")), output_dir,
+                        allow_dirty=allow_dirty)  # fmt: skip
+    except BlindError as e:
+        raise click.UsageError(str(e)) from e
+    click.echo(f"Frozen: {output_dir} (model {record['model']['version']}, "
+               f"commit {record['model'].get('commit') or 'unknown'})")  # fmt: skip
+    click.echo("Archive this record (commit and tag, or Zenodo) before opening the data.")
+
+
+@blind.command("score")
+@click.argument("record_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("measured", type=click.Path(exists=True, dir_okay=False))
+@click.option("--output-dir", "-o", required=True, help="Directory for report.json and report.md")
+def blind_score(record_dir: str, measured: str, output_dir: str):
+    """Score MEASURED data (CSV) against a frozen RECORD_DIR."""
+    from ..validation.blind import BlindError, score
+
+    try:
+        report = score(record_dir, measured, output_dir)
+    except BlindError as e:
+        raise click.UsageError(str(e)) from e
+    c = report["counts"]
+    click.echo(f"Pass {c['pass']}, fail {c['fail']}, inconclusive {c['inconclusive']}, "
+               f"not judged {c['not judged']}. Report: {output_dir}")  # fmt: skip
+
+
 if __name__ == "__main__":
     cli()
