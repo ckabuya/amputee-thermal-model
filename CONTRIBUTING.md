@@ -10,7 +10,7 @@ Open an issue at <https://github.com/ckabuya/amputee-thermal-model/issues>. Incl
 - a minimal script or command that shows the problem;
 - what you expected and what happened.
 
-Questions about the physics, the calibration data or the benchmark are welcome as issues too. If you know of measurements that bear on an open gap (see `docs/limitations.md` §6), please share them: data is the project's main bottleneck.
+Templates are offered for bug reports, feature requests and pointers to measurements. Questions about the physics, the calibration data or the benchmark are welcome as issues too. If you know of measurements that bear on an open gap (see `docs/limitations.md` §6), please share them: data is the project's main bottleneck.
 
 ## Development setup
 
@@ -34,7 +34,7 @@ black --check src/ examples/ scripts/
 isort --check-only src/ examples/ scripts/
 ```
 
-Work on a feature branch and open the pull request against `main`. CI must pass.
+Work on a feature branch and open the pull request against `main`. CI must pass. Link the pull request to its issue (`Closes #N` in the description); for anything larger than a fix, open or comment on an issue first so the approach can be agreed.
 
 ## Project rules
 
@@ -46,10 +46,15 @@ These rules keep the model honest. Pull requests are reviewed against them.
 4. **Old behaviour stays available.** When a default changes, keep the previous behaviour as an explicit option and document it.
 5. **References are verifiable.** Every cited source needs a DOI or a stable link, and its details must match the source.
 6. **Numbers are reproducible.** Numbers quoted in the README or docs must come from `scripts/reproduce_release.py` outputs, not from one-off runs.
+7. **Hypotheses are registered first.** A physics change that tests a hypothesis is pre-registered in `docs/hypotheses/` (predictions and decision rules), committed before the code or the run, and reported whatever the outcome.
 
 ## Support and governance
 
 The project is maintained by one person, Chrispin Kabuya, as part of their research. Issues are usually answered within two weeks; there is no guaranteed response time. The maintainer decides what is merged, guided by the rules above. If other people come to contribute regularly, maintainer roles will be offered and this section updated.
+
+## Security
+
+Do not report security problems in a public issue. Email the maintainer at ckabuya@uj.ac.za instead. The web server listens on 127.0.0.1 only and has no authentication; do not expose it on a network.
 
 ## Code of conduct
 
