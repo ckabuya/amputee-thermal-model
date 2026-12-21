@@ -103,9 +103,24 @@ class SensorModel:
         return self == SensorModel.ideal()
 
 
+def _key(k) -> str:
+    """Text of one key; numbers are written as floats, so 20 and 20.0 agree (#83)."""
+    if isinstance(k, (bool, np.bool_)):
+        return str(k)
+    if isinstance(k, (int, float, np.integer, np.floating)):
+        return str(float(k))
+    return str(k)
+
+
 def session_rng(seed: int, *keys) -> np.random.Generator:
-    """Reproducible generator for one session, independent of run order."""
-    tag = zlib.crc32("|".join(str(k) for k in keys).encode())
+    """Reproducible generator for one session, independent of run order.
+
+    Numeric keys are written as floats before hashing, so ``20`` and ``20.0``
+    give the same generator. Float keys hash as before, so every dataset made
+    with float temperatures (the cohort, the web app and dataset specs) is
+    unchanged; only integer keys draw differently from v0.4.0 (#83).
+    """
+    tag = zlib.crc32("|".join(_key(k) for k in keys).encode())
     return np.random.default_rng([int(seed), tag])
 
 
