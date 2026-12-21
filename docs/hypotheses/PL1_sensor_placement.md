@@ -97,3 +97,92 @@ The coverage tolerance o* is the smallest fixed overlap (from 0, 0.25, 0.5, 0.75
 - D at seed 42 must reproduce the v0.4.0 values: sensor_only GroupKFold accuracy 0.518 and subject + climate holdout 0.448, to three decimals. Otherwise the run stops and the difference is explained first.
 - All predictions are reported whatever D1–D3 decide.
 - Nothing about the physics changes.
+
+## Result (2026-12-22, provisional)
+
+Run with `scripts/pl1_sensor_placement.py` on the configuration fixed above (pre-registration commit f9b31ac; code commit a53f935). Metrics: [`docs/changes/metrics/pl1_sensor_placement.json`](../changes/metrics/pl1_sensor_placement.json). Run time 20 min.
+
+**Guard.** D at seed 42 reproduces v0.4.0 exactly: GroupKFold 0.518 and subject + climate holdout 0.448.
+
+**Disclosure.** Before the full run, a smoke test of the script ran on a smaller cohort (4 subjects per condition, 2 permutations, guard skipped) to check that every code path works. It ran after the pre-registration was committed and changed nothing in it.
+
+### Part 1: coverage (default basis, sensor_only, mean over sensor seeds 42–44, range in brackets)
+
+| Setting | Subject + climate holdout | GroupKFold | Liner holdout | Interface-contrast AUC, pre-ulcer / ulcer (seed 42) |
+|---|---|---|---|---|
+| I (ideal sensors, o = 1; one run) | 0.560 | 0.596 | 0.509 | 0.99 / 0.97 |
+| O100 | 0.452 [0.435, 0.482] | 0.541 | 0.490 | 0.82 / 0.90 |
+| O75 | 0.433 [0.406, 0.464] | 0.515 | 0.455 | 0.78 / 0.86 |
+| D (o ~ U(0.5, 1); baseline) | 0.434 [0.419, 0.448] | 0.515 | 0.468 | 0.78 / 0.85 |
+| O50 | 0.395 [0.362, 0.411] | 0.477 | 0.424 | 0.71 / 0.79 |
+| O25 | 0.347 [0.328, 0.359] | 0.403 | 0.356 | 0.61 / 0.66 |
+| O0 | 0.322 [0.297, 0.362] | 0.339 | 0.320 | 0.48 / 0.50 |
+
+Permutation p (seed 42, 39 permutations): D 0.025; O0 0.175.
+
+**With the Z1 zeroing (seed 42 only).** O100 0.552, O50 0.513, O0 0.307. Without zeroing at the same seed: O100 0.482, O50 0.411. Zeroing narrows the O100 − O50 gap from 0.071 to 0.039.
+
+### Part 2: layer (seed 42)
+
+| | Pre-ulcer | Ulcer |
+|---|---|---|
+| Interface-contrast AUC at O100 | 0.825 | 0.897 |
+| Liner-contrast AUC at O100 | 0.734 | 0.117 |
+| Ideal liner/interface contrast ratio (median) | 0.61 | −1.07 |
+
+- **Pre-ulcer:** the liner sees the same warm spot, at about 60 % of the interface contrast.
+- **Ulcer:** the liner over the lesion reads *cooler* than the intact liner, while the interface reads warmer. The dressing/exudate layer insulates the liner from the warm wound bed. The reversed liner contrast is as large in magnitude as the interface contrast (ratio −1.07), and with ideal sensors it separates ulcers from healthy limbs perfectly (AUC 0.00, that is, 1.00 with the sign reversed).
+- **liner_only features** (subject + climate holdout): D 0.357, O100 0.385, ideal 0.674. With ideal sensors, the liner feature set does better than the interface set (0.674 against 0.560), because it includes absolute liner levels. With realistic sensors, those levels carry the per-session offset, and the liner set falls well below the interface set (0.357 against 0.434 for D).
+
+### Part 3: lesion size (ideal sensors, 20 °C, RH 0.60; median over 8 subjects per condition)
+
+| α | 0.02* | 0.05* | 0.08 | 0.15 | 0.25 | 0.35* |
+|---|---|---|---|---|---|---|
+| Pre-ulcer, interface (°C) | 0.381 | 0.396 | 0.398 | 0.398 | 0.393 | 0.388 |
+| Pre-ulcer, liner (°C) | 0.224 | 0.237 | 0.239 | 0.239 | 0.237 | 0.234 |
+| Ulcer, interface (°C) | 0.653 | 0.675 | 0.683 | 0.693 | 0.704 | 0.714 |
+| Ulcer, liner (°C) | −0.625 | −0.636 | −0.642 | −0.654 | −0.671 | −0.687 |
+
+\* outside the cohort range (0.08–0.25).
+
+- **Detection floor** (95th percentile of |`mean_hotspot_diff_c`| in healthy sessions, seed 42): 0.414 °C with the D sensor model, 0.118 °C with Z1 zeroing.
+- **Smallest α above the floor:**
+  - Without zeroing: ulcer at every α (0.02). Pre-ulcer at none: its median contrast (about 0.40 °C) stays just below the floor at every width.
+  - With zeroing: both conditions at every α.
+
+### Sourced check (seed 42)
+
+O100 0.451, O0 0.323: a gap of 0.128, against 0.130 on the default basis.
+
+### Predictions
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| P1 | O100 − O0 ≥ 0.05 | 0.130 | confirmed |
+| P2 | no rise as coverage falls (tolerance 0.02) | 0.452, 0.433, 0.395, 0.347, 0.322 | confirmed |
+| P3 | \|D − O75\| ≤ 0.03 | 0.001 | confirmed |
+| P4 | O0 interface AUC in [0.40, 0.60] | 0.48 / 0.50 | confirmed |
+| P5 | liner sees less than the interface | \|AUC − 0.5\|: pre-ulcer 0.23 vs 0.33, ulcer 0.38 vs 0.40; ratios 0.61 and −1.07 | confirmed as worded; see below |
+| P6 | ideal contrast increases with α | ulcer yes; pre-ulcer flat (0.381–0.398), peaking at α 0.08–0.15 | **wrong** |
+| P7 | sourced gap same sign, ≥ half size | 0.128 against 0.130 | confirmed |
+
+**On P5.** The wording holds, but for ulcers only narrowly and partly for a reason the prediction did not foresee. The ratio criterion (below 1) is met because the liner contrast is reversed, not because it is weaker. In magnitude, the ulcer's liner contrast equals the interface contrast. P5 is confirmed for pre-ulcers. For ulcers, the honest reading is that the liner sees a reversed signal of the same size, and the noisy-sensor AUCs are nearly equal.
+
+**On P6.** In this model the contrast hardly depends on strip width. Over a 17-fold range of α the pre-ulcer contrast changes by less than 0.02 °C, and the ulcer contrast by 0.06 °C. Circumferential conduction through the thin skin and liner layers is weak compared with the radial path, so each region's temperature is set almost entirely by its own heat balance. For the default geometry and liner, the lateral skin conductance is about 0.004 W/K at every α, against a radial muscle-to-skin conductance of the localized region of 0.031 W/K at α 0.02 and 0.23 W/K at α 0.15 (`compute_conductances`). Perfusion couples each region to arterial blood on top of that. The prediction assumed that lateral smoothing would make narrow strips markedly cooler; on this geometry it does not.
+
+### Decision: D2
+
+o* = 0.75 (O75 is within 0.019 of O100; O50 is 0.057 below). **Coverage matters:** the localized sensor must sit mostly on the lesion. The recommendation is a sensor spacing no larger than the smallest lesion of interest.
+
+- **Layer.** P5 holds as worded, so interface sensors are recommended. One qualification: for ulcers under a dressing, a liner-embedded sensor sees a reversed contrast of about the same size. A detector built for liner sensors must expect a *cool* spot over a dressed wound, not a warm one.
+- **Size.** On this model, lesion width does not limit observability within the cohort range. What limits it is the per-session sensor offset. A typical pre-ulcer's contrast (about 0.40 °C) sits just below the healthy-limb noise floor without zeroing (0.41 °C), and well above it with zeroing (0.12 °C). This is a second, independent argument for the Z1 procedure.
+- **Zeroing also widens the placement tolerance** (O100 − O50 gap 0.071 → 0.039, seed 42 only). With zeroing, o* would probably be 0.5 or 0.75; this was a secondary setting and is not used for the decision.
+
+### Limitations
+
+- **Overlap is not distance.** The result is in terms of the fraction of the lesion signal the sensor sees, not millimetres. Turning o into sensor spacing needs an in-plane spatial model or the bench phantom.
+- **The lesion is a full-length strip.** The flat size response is a property of the strip: a round patch of the same width loses heat sideways along the limb too, and its contrast is expected to fall faster as it shrinks. The size result therefore does not show that small round lesions are as visible as large ones. It shows that the lumped model cannot answer that question.
+- **One liner node per region; no outer liner surface.**
+- **Synthetic and assumed.** All values are synthetic, on a model with open gaps (limitations §6), with assumed sensor-error magnitudes.
+
+**Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.

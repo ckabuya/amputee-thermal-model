@@ -104,6 +104,8 @@ The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropo
 
 **Pre-donning zeroing (roadmap 4.2 Z1, opt-in; provisional).** `SensorModel(zeroing_window_min=2.0)` zeroes the sensors against each other before donning. On the current model it recovers the whole accuracy cost of the per-session offset (subject + climate holdout 0.43 → 0.52, equal to sensors with no offset), but only if the sensors share one temperature on the bench: a sensor-to-sensor spread of 0.1 °C loses almost all the gain. The offset is assumed independent of temperature; a gain error would not be removed. See [hypotheses/Z1_predonning_zeroing.md](hypotheses/Z1_predonning_zeroing.md).
 
+**Sensor placement (roadmap 4.2 PL1; provisional).** In the two-region model a sensor is on the lesion or off it; partial coverage is the overlap weight o of the sensor model, not a distance. On the current model, accuracy falls steadily as coverage falls (subject + climate holdout 0.45 with the sensor fully on the lesion, 0.43 at 75 %, 0.40 at 50 %, 0.32 with no coverage), so a localized sensor must sit mostly on the lesion. Over a dressed ulcer, a liner-embedded sensor reads a *cool* spot, not a warm one. The lesion is a full-length strip of the circumference, and its contrast hardly depends on the strip width; this says nothing about small round lesions, which lose heat sideways in both directions. Turning coverage into sensor spacing needs an in-plane spatial model or the bench phantom. See [hypotheses/PL1_sensor_placement.md](hypotheses/PL1_sensor_placement.md).
+
 ---
 
 ## 4. Geometry & Boundary Condition Gaps
