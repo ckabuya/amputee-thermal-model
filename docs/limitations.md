@@ -102,6 +102,8 @@ The ML features are computed from simulated interface and liner thermistors with
 
 The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropout separately. The sensor error magnitudes are assumptions, bounded by wearable-sensor accuracy requirements, not by measurements of a specific device.
 
+**Pre-donning zeroing (roadmap 4.2 Z1, opt-in; provisional).** `SensorModel(zeroing_window_min=2.0)` zeroes the sensors against each other before donning. On the current model it recovers the whole accuracy cost of the per-session offset (subject + climate holdout 0.43 → 0.52, equal to sensors with no offset), but only if the sensors share one temperature on the bench: a sensor-to-sensor spread of 0.1 °C loses almost all the gain. The offset is assumed independent of temperature; a gain error would not be removed. See [hypotheses/Z1_predonning_zeroing.md](hypotheses/Z1_predonning_zeroing.md).
+
 ---
 
 ## 4. Geometry & Boundary Condition Gaps

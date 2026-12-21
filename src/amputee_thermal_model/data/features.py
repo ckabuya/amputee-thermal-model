@@ -144,7 +144,9 @@ class FeatureExtractor:
         """Extract all features from a simulation result."""
         t = result.time_min
         rng = session_rng(self.seed, spec.subject_id, spec.params.t_ambient, spec.params.rh)
-        ch = observe(result, self.sensor_model, rng, self.signal)
+        ch = observe(
+            result, self.sensor_model, rng, self.signal, t_room=float(spec.params.t_ambient)
+        )
         T_skin = ch["interface_intact"]
         T_skin_loc = ch["interface_loc"]
         T_liner = ch["liner_intact"]
