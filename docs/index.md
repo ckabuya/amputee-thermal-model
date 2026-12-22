@@ -176,7 +176,8 @@ from amputee_thermal_model import DatasetConfig, DatasetGenerator, ModelConfig, 
 from amputee_thermal_model.data.features import get_feature_set
 
 # Simulate a cohort across climates; features come from simulated interface
-# thermistors with realistic sensor error (v0.2.0 defaults).
+# thermistors with realistic sensor error (the default SensorModel(); see
+# data/sensors.py and docs/limitations.md).
 config = DatasetConfig(n_per_condition=4, ambient_temps=[10, 25], humidities=[0.5],
                        t_eval_points=100, output_dir="./data")
 timeseries, features = DatasetGenerator(config, seed=42).generate()

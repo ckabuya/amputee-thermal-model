@@ -69,6 +69,7 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 - Zenodo DOI for v0.4.0 (10.5281/zenodo.25308924) in `CITATION.cff` (`doi` and `identifiers`) and the README and `docs/index.md` BibTeX.
 
 ### Changed
+- `docs/index.md`: the Python API example no longer calls the sensor error "v0.2.0 defaults"; it points to the default `SensorModel()` and the limitations.
 - README refreshed to the current model (part of #75). The v0.2.0 "At a glance" and "Results" sections and the three version banners are replaced by one status note and current numbers. These come from the v0.4.0 release metrics and, for the calibration table, from the current observation registry: the default and sourced bases side by side (χ² 34.5 at the defaults, 23.2 for the sourced central fit), the Bayesian posterior and leave-one-study-out coverage, and the open gaps with the tests already run.
   - **New section** "Two parameter bases", saying what the sourced basis takes from sources and that muscle hyperemia is fitted.
   - **Updated** features (fat layer, Bayesian calibration, blind prediction, 2-D reference, web page and ready-made datasets), the documentation list, the project structure, and the demo captions, which now quote the v0.4.0 figures.
