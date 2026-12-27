@@ -57,13 +57,42 @@ K2 is a partial loss of contact. It is reported here, but it belongs to MA1 (#92
 
 S1–S3 are named or implied by published studies; S4 and S5 are types for a new device.
 
+**Filled in on 2026-12-28, before any code or run.** Each value is marked **[S]** sourced, **[D]** derived from sourced values, or **[A]** assumed (brackets below). Numbers in brackets refer to the source list.
+
 | | Type | Dimensions | k, ρc | Power | Sensing depth |
 |---|---|---|---|---|---|
-| **S1** | Thermistor probe MA100: Peery et al. 2005; Klute et al. 2014 used type MA100GG | 0.8 mm diameter × 9.5 mm, 38-gauge leads (Peery 2005) | to source | ≤ 0.0055 mW (Peery 2005) | to source |
-| **S2** | Flexible-lead NTC NXFT15XH103: Ghoseiri et al. 2021 (bare limb) | to source | to source | to source | to source |
-| **S3** | K-type thermocouple under tape: Mathur et al. 2016 | to source (not found in the paper or thesis) | to source | 0 | to source |
-| **S4** | 12-bit-class digital temperature IC on a flexible carrier (the type behind the sensor model's 0.0625 °C resolution) | to source | to source | to source | to source |
-| **S5** | Printed film on a polymer substrate | to source | to source | to source | to source |
+| **S1a** | Thermistor probe MA100, 38-gauge: Peery et al. 2005 | 0.8 mm diameter × 9.5 mm [S1]; Kapton sleeve [S3]; leads 2 × 38 AWG nickel (0.101 mm), bifilar [S2, S3] | Body [A]; lead k 90.7 [S8] | ≤ 0.0055 mW [S1] | Not given: mid-thickness, 0.40 mm |
+| **S1b** | Thermistor probe MA100GG: Klute et al. 2014 [S4] | 2.03 mm (0.080 in) maximum diameter × 9.5 mm (0.375 in) maximum; moulded plastic tip; leads 2 × 28 AWG silver-plated copper (0.321 mm), twisted [S2, S3] | Body [A]; lead k 401 [S8] | Not reported: 0–0.1 mW [A] | Not given: mid-thickness, 1.02 mm |
+| **S2** | Flexible-lead NTC NXFT15XH103: Ghoseiri et al. 2021 (bare limb) [S5] | Epoxy head 1.2 ± 0.4 mm wide, 1.2 ± 0.4 mm thick; leads 2 × 0.30 ± 0.05 mm copper, polyurethane coat [S6]. Nominal size is used | Body [A]; lead k 401 [S8] | 0.144 mW [D]: 0.12 mA operating current through 10 kΩ [S6] | Not given: mid-thickness, 0.60 mm |
+| **S3** | K-type thermocouple under tape: Mathur et al. 2016 | Junction and wire size not reported [S7]: 0.25–1.0 mm [A]. Tape not named: 0.05–0.3 mm [A] | Junction k 0.15–23 W/(m K), ρc 1.5–3.4 MJ/(m³ K) [A]; tape k [A] | 0 | Mid-thickness of the junction |
+| **S4** | Digital temperature IC on a flexible carrier; TMP117 (WSON) taken as the example | 2.0 × 2.0 × 0.8 mm (maximum height) [S9]; carrier 0.05–0.3 mm [A] | Package k 2.1 W/(m K), ρc 1.59 MJ/(m³ K) [D]; carrier k 0.12–0.20 W/(m K) [S10, S11, A] | 0.012 mW [D]: 3.5 µA at 1 Hz and 3.3 V [S9] | 0.10 mm above the thermal pad [D], plus the carrier |
+| **S5** | Printed film on a polymer substrate | No design available yet: 0.05–0.3 mm in total [A] | k 0.12–1.0 W/(m K) [A]; ρc 1.5–3.0 MJ/(m³ K) [A] | 0–0.1 mW [A] | Not given: mid-thickness |
+
+**Notes on the table**
+
+- **S1 is split in two.** The first version treated the Peery and Klute probes as one type. The manufacturer's sheets show two different products: 0.030 in diameter with 38-gauge leads (code BF) and 0.080 in with 28-gauge leads (code GG). Peery et al. give only "MA100", with dimensions that match the 0.030 in, 38-gauge probe. The decision rules apply to S1a and S1b separately. P1, P3 and P6 are judged on S1a, because their arithmetic used the 0.8 mm body and Peery's power. P5 and the Klute protocol in Part 3 use S1b, the probe used in that study. Both are reported throughout. No prediction, threshold or rule is changed.
+- **S1 length.** The current sheet gives a 0.200 in maximum sleeve for the 0.030 in, 10 kΩ probes; the length Peery et al. report (9.5 mm) is used. The current sheets (2020–2022) are later than both studies, so the construction is assumed unchanged.
+- **S2 check.** 0.144 mW divided by the dissipation constant of 1.5 mW/°C (still air) gives 0.10 °C, the self-heating the datasheet states at that current. The power Ghoseiri et al. used is not reported.
+- **S3 bracket is widened.** The body bracket below (k up to 1.0 W/(m K), ρc up to 3.0) describes plastics and epoxy, but a bare thermocouple junction is metal. The upper ends are raised to constantan (k 23 W/(m K), ρc 3.4 MJ/(m³ K) [S8]) as a stand-in for the K-type alloys, which were not sourced. The HH1384 is the logger, not the probe. One measured tape, Medical Tape 1527, is about 0.17 mm thick [S12], inside the assumed bracket.
+- **S4 choice.** TMP117 has 16-bit resolution (0.0078 °C), not 12-bit. It is used only for its package and power; the sensor model keeps its 0.0625 °C resolution. The carrier is placed against the skin with the IC on the liner side, which puts the element furthest from the skin. The carrier thickness is not in the datasheet, so the 0.05–0.3 mm bracket is applied to it.
+- **S4 derivation.** Junction-to-case resistance is 11.7 K/W at the pad side and 82.3 K/W at the top; thermal mass is 5.1 mJ/K. Over 4 mm² and 0.8 mm, a uniform body with the same total resistance has k = 0.0008/(94.0 × 4×10⁻⁶) = 2.1 W/(m K); the junction sits at 11.7/94.0 of the height, 0.10 mm; ρc = 0.0051/(3.2×10⁻⁹) = 1.59 MJ/(m³ K).
+- **S5 k** runs from the lowest sourced polymer film (0.12) to the upper end of the body bracket, to allow for a conductive printed layer. It is replaced if a real design becomes available, in a re-run that is labelled as such.
+- **Substrate films.** Kapton HN: k 0.12 W/(m K), c 1090 J/(kg K), density 1420 kg/m³ [S10]. PET (Mylar A): k 0.15, c 1170 J/(kg K), density 1390 kg/m³ [S11]. The upper carrier value of 0.20 is assumed.
+
+**Sources**
+
+- [S1] Peery et al. 2005 ([references](../references.md) entry 8), Methods.
+- [S2] Amphenol Advanced Sensors, *Type MA100 Series NTC Thermistors for Medical*, AAS-930-167C, 11/2022. Wire diameters are the standard AWG values.
+- [S3] Amphenol Advanced Sensors, *Type MA Biomedical Chip NTC Thermistors*, AAS-920-321E, 03/2020.
+- [S4] Klute et al. 2014 (references entry 9), Methods. Resistance code and power are not reported.
+- [S5] Ghoseiri et al. 2021 (references entry 11), Methods.
+- [S6] Murata, *Thermo String Type NTC Thermistor*, JWB01BT-0060.
+- [S7] Mathur et al. 2016, *IEEE J. Biomed. Health Inform.* 20(1), 158–165, https://doi.org/10.1109/JBHI.2014.2368774, and Mathur's 2016 thesis: "K-type thermocouples via a data logger (type HH1384; Omega Engineering)", secured with tape. No size is given in either.
+- [S8] Incropera et al., *Fundamentals of Heat and Mass Transfer*, Table A.1 (300 K): pure copper, pure nickel, constantan.
+- [S9] Texas Instruments, *TMP117*, SNOSD82D, rev. September 2022: thermal information, electrical characteristics, drawing DRV0006B. https://www.ti.com/lit/ds/symlink/tmp117.pdf
+- [S10] DuPont, *Kapton HN Polyimide Film*, distributor copy, https://www.epectec.com/downloads/DuPont-Kapton-HN-Polyimide-Film.pdf
+- [S11] *Mylar A* data sheet, distributor copy, https://www.sushengpolymer.com/media/pdf/aU6pI0_Mylar-A-92-guage-.pdf
+- [S12] Solventum, *Medical Tape 1527/1527MS*, technical information sheet, April 2022.
 
 **If a value cannot be found,** the assumed bracket below is used and both ends are run. The end that gives the larger error counts for the decision, and the value is labelled assumed in the result.
 
