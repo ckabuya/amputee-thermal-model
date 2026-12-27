@@ -207,3 +207,111 @@ All predictions are reported whatever D1–D3 decide. Nothing about the physics 
 - R_eff is applied to the lumped model's flux, which carries that model's own errors.
 - Sweat may replace air in the gaps. Air is used because it insulates most.
 - The ulcer dressing enters through the flux, not through the patch geometry.
+
+## Result (2026-12-28, provisional)
+
+Run with `scripts/st1_sensor_thermal_effect.py` (pre-registration commit 136fe8a; sensor inputs c10a80d, 651768e and e777daa; script eef8ce2). Metrics: [`docs/changes/metrics/st1_sensor_thermal_effect.json`](../changes/metrics/st1_sensor_thermal_effect.json). Run time 9 min.
+
+**Guards.** All passed.
+
+- D at seed 42 reproduces v0.4.0 (0.518 / 0.448), and Z2 at seeds 42–44 reproduces the committed Z1 values.
+- The patch without a sensor matches the one-dimensional solution within 0.0003 °C, and a sensor made of liner reads t/(2k).
+- Near a zero of R_eff, 12 grid checks and 4 depth checks (of 2160 each) passed on the absolute change only. The amendment and the smoke run are described under Guards above.
+
+### Part 1: R_eff (10⁻³ m²K/W; standard silicone liner; range over the bracket ends)
+
+| Type | K0, default | K1, default | K2, default | K0, sourced | K1, sourced |
+|---|---|---|---|---|---|
+| S1a | 1.91 to 2.53 | 2.05 to 3.52 | 3.01 to 3.37 | 1.95 to 2.53 | 1.96 to 3.33 |
+| S1b | 4.92 to 6.40 | 5.37 to 9.34 | 6.21 to 7.17 | 5.08 to 6.40 | 5.04 to 8.50 |
+| S2 | 3.08 to 3.78 | 3.28 to 5.37 | 4.07 to 4.47 | 3.11 to 3.78 | 3.13 to 5.15 |
+| S3 | 0.52 to 3.30 | −0.59 to 4.76 | 1.13 to 3.97 | 0.52 to 3.30 | −0.66 to 4.38 |
+| S4 | 1.86 to 4.00 | 1.94 to 5.86 | 2.96 to 4.79 | 1.89 to 4.02 | 1.88 to 5.73 |
+| S5 | −0.13 to 2.35 | −0.14 to 2.39 | 1.40 to 3.81 | −0.17 to 2.31 | −0.19 to 2.34 |
+
+- **Self-heating** at the upper end of the power is at most 0.002 °C for S1a, 0.034 °C for S1b, 0.008 °C for S4 and 0.003 °C for S5. S2 is the exception: up to 0.37 °C at its datasheet operating current, if that current is continuous.
+- **Lag** is at most 0.008 °C (S1b).
+- **Leads.** 3ℓ is 8 mm for S1a, 48 mm for S1b and 46 mm for S2. Leads that run along the interface for less than this may add an error that is not included here.
+- **Climate.** Solving the patch at 10 or 30 °C changes R_eff by at most 4 %.
+
+### Part 2: errors over the cohort (384 sessions)
+
+Worst combination of bracket ends for each metric; median / 95th percentile / maximum, in °C. The last column gives the range of the 95th percentile of M3 over all combinations.
+
+| Type | M1, level | M2, equal contact | M3, unequal contact | M3 p95, all combinations |
+|---|---|---|---|---|
+| S1a | 0.24 / 0.52 / 0.56 | 0.008 / 0.110 / 0.186 | 0.084 / 0.214 / 0.275 | 0.069–0.214 |
+| S1b | 0.67 / 1.37 / 1.49 | 0.021 / 0.288 / 0.485 | 0.241 / 0.594 / 0.733 | 0.188–0.594 |
+| S2 | 0.68 / 1.12 / 1.17 | 0.013 / 0.171 / 0.288 | 0.136 / 0.337 / 0.433 | 0.110–0.337 |
+| S3 | 0.33 / 0.70 / 0.81 | 0.011 / 0.150 / 0.253 | 0.124 / 0.307 / 0.383 | 0.038–0.307 |
+| S4 | 0.41 / 0.84 / 0.91 | 0.013 / 0.178 / 0.300 | 0.150 / 0.368 / 0.454 | 0.062–0.368 |
+| S5 | 0.16 / 0.34 / 0.36 | 0.005 / 0.072 / 0.119 | 0.009 / 0.075 / 0.123 | 0.001–0.075 |
+
+- **Where M2 comes from.** The lesion changes the heat flux more than the predictions assumed. The median change is +6 W/m² for pre-ulcers and −17 W/m² for ulcers (the dressing insulates); the 95th percentile over all sessions is 30 W/m². With equal contact and a positive R_eff, the sensor therefore under-reads a pre-ulcer and exaggerates a dressed ulcer.
+- **Both lesion types exceed the limit.** Taken alone, the pre-ulcer sessions have an M2 of 0.042 °C (S5) to 0.171 °C (S1b) at the 95th percentile.
+- **S5 depends on its unknown build.** Seven of its eight combinations keep M2 and M3 at or below 0.021 °C. Only one fails: 0.3 mm thick, k 0.12 W/(m K), film on the face towards the liner. With the film against the skin, M3 is at most 0.012 °C at any thickness and conductivity in the bracket.
+
+### Part 3: published protocols
+
+Range over the bracket ends and K0/K1, in °C.
+
+| Protocol | Sensor | Level before walking | Walking change |
+|---|---|---|---|
+| Klute 2014 | S1b | −0.56 to −0.29 | −0.31 to −0.16 |
+| Klute 2014 | S1a | −0.22 to −0.12 | −0.12 to −0.06 |
+| Mathur 2016, 10 °C | S3 | −0.77 to +0.02 | −0.23 to +0.01 |
+| Mathur 2016, 25 °C | S3 | −0.32 to +0.01 | −0.13 to +0.005 |
+
+The Klute probe *lowers* the measured walking rise, because the flux through it rises during walking. The undisturbed rise would be larger than the 3.1 °C measured, so the sensor does not explain gap G1; it widens it. No calibration target or observation is changed.
+
+### Part 4: classification (sensor_only; mean over sensor seeds 42–44, range in brackets)
+
+| Setting | Subject + climate holdout | GroupKFold | Liner holdout | Healthy hotspot SD (°C) |
+|---|---|---|---|---|
+| D | 0.434 [0.419, 0.448] | 0.515 | 0.468 | 0.208 |
+| DW (S1b) | 0.438 [0.396, 0.461] | 0.491 | 0.480 | 0.241 |
+| DP (S5) | 0.434 [0.422, 0.443] | 0.516 | 0.476 | 0.208 |
+| Z2 | 0.518 [0.505, 0.544] | 0.590 | 0.542 | 0.063 |
+| Z2W (S1b) | 0.490 [0.479, 0.503] | 0.566 | 0.527 | 0.123 |
+| Z2P (S5) | 0.520 [0.500, 0.542] | 0.583 | 0.546 | 0.061 |
+
+Sourced check (seed 42): Z2 0.539, Z2W 0.477.
+
+### Predictions
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| P1 | S1a: M1 between 0.1 and 0.5 °C | 0.515 | **wrong** (just above) |
+| P2 | M2 ≤ 0.03 °C for every type | 0.072 to 0.288 | **wrong** |
+| P3 | S1a: M3 > 0.03 °C | 0.214 | confirmed |
+| P4 | S5: M3 ≤ 0.03 °C | 0.075 | **wrong** at the worst combination |
+| P5 | S1b changes the Klute rise by < 0.1 °C | −0.31 to −0.16 | **wrong** in size; it does not explain G1 either way |
+| P6 | S1a: self-heating ≤ 0.01 °C | 0.002 | confirmed |
+| P7 | DW within 0.03 of D | +0.003 | confirmed |
+| P8 | Z2W at least 0.02 below Z2 | −0.028 | confirmed |
+| P9 | lag < 0.03 °C for every type | ≤ 0.008 | confirmed |
+
+**On P2 and P4.** The hand arithmetic took a flux change of about 5 W/m². That is close to the median for pre-ulcers, but the decision uses the 95th percentile, which is six times larger.
+
+**On P8.** The margin is small (0.028 against a limit of 0.02, three sensor seeds, one cohort). The three seeds and the sourced basis all agree in sign.
+
+### Decision: D3 for every type
+
+At its worst combination of bracket ends, every type has M2 above 0.03 °C: the sensor biases the contrast even with identical contact. The recommendation is a thinner or more conductive sensor, or a flux correction.
+
+- **S1a, S1b, S2 and S4** exceed both contrast limits at every combination, so better knowledge of their properties would not change the decision within these brackets.
+- **S3** exceeds the M3 limit at every combination. With the thin metal junction, M2 is below its limit.
+- **S5** is D3 only because of the one failing combination. Its real thickness, conductivity and orientation decide it. The film should face the skin.
+- **Absolute temperatures.** M1 exceeds 0.15 °C for every type, so an absolute reading must carry the bias as an uncertainty. For S5 this again comes from the one failing combination; the other seven are at or below 0.10 °C.
+- **Zeroing.** P8 holds, so the documentation of the zeroing option states that it does not remove this error. Z2W is *proposed* as an ablation row; it is not added here.
+- **Sensor model.** The flux error stays opt-in and the default is unchanged.
+
+### Limitations of the result
+
+- **Worst case by design.** The decision takes the worst end of assumed brackets. It bounds the error; it does not estimate a typical one.
+- **Assumed contact.** K1 is an assumed geometry, and M3 rests on it. M2 does not need unequal contact.
+- **A bias is not a detection loss.** In Part 4 the S5 error, at its worst combination, costs no accuracy, although it exceeds the 0.03 °C limit.
+- **S2** was used on a bare limb. Its in-socket numbers are for the sensor type, not for that study.
+- **Synthetic.** The flux comes from a model with open gaps (limitations §6).
+
+**Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.

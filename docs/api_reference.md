@@ -479,7 +479,8 @@ class SensorModel:
     resolution: float = 0.0625      # °C quantisation step
     overlap_min: float = 0.5        # fraction of the lesion seen by the localized sensor
     overlap_max: float = 1.0
-    zeroing_window_min: float = 0.0     # pre-donning zeroing, min (0 = off; Z1)
+    zeroing_window_min: float = 0.0     # pre-donning zeroing, min (0 = off; Z1);
+                                        # does not remove the flux error (ST1)
     zeroing_rate_hz: float = 0.5
     zeroing_gradient_sd: float = 0.0    # °C between sensors on the bench
     flux_resistance_min: float = 0.0    # m²K/W, the sensor's own flux error (0, 0 = off; ST1)
