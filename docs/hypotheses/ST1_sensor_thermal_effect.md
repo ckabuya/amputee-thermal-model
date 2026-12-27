@@ -63,7 +63,7 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 |---|---|---|---|---|---|
 | **S1a** | Thermistor probe MA100, 38-gauge: Peery et al. 2005 | 0.8 mm diameter × 9.5 mm [S1]; Kapton sleeve [S3]; leads 2 × 38 AWG nickel (0.101 mm), bifilar [S2, S3] | Body [A]; lead k 90.7 [S8] | ≤ 0.0055 mW [S1] | Not given: mid-thickness, 0.40 mm |
 | **S1b** | Thermistor probe MA100GG: Klute et al. 2014 [S4] | 2.03 mm (0.080 in) maximum diameter × 9.5 mm (0.375 in) maximum; moulded plastic tip; leads 2 × 28 AWG silver-plated copper (0.321 mm), twisted [S2, S3] | Body [A]; lead k 401 [S8] | Not reported: 0–0.1 mW [A] | Not given: mid-thickness, 1.02 mm |
-| **S2** | Flexible-lead NTC NXFT15XH103: Ghoseiri et al. 2021 (bare limb) [S5] | Epoxy head 1.2 ± 0.4 mm wide, 1.2 ± 0.4 mm thick; leads 2 × 0.30 ± 0.05 mm copper, polyurethane coat [S6]. Nominal size is used | Body [A]; lead k 401 [S8] | 0.144 mW [D]: 0.12 mA operating current through 10 kΩ [S6] | Not given: mid-thickness, 0.60 mm |
+| **S2** | Flexible-lead NTC NXFT15XH103: Ghoseiri et al. 2021 (bare limb) [S5] | Epoxy head 1.2 ± 0.4 mm wide, 1.2 ± 0.4 mm thick, length 1.2–2.4 mm [A]; leads 2 × 0.30 ± 0.05 mm copper, polyurethane coat [S6]. Nominal size is used | Body [A]; lead k 401 [S8] | 0.144 mW [D]: 0.12 mA operating current through 10 kΩ [S6] | Not given: mid-thickness, 0.60 mm |
 | **S3** | K-type thermocouple under tape: Mathur et al. 2016 | Junction and wire size not reported [S7]: 0.25–1.0 mm [A]. Tape not named: 0.05–0.3 mm [A] | Junction k 0.15–23 W/(m K), ρc 1.5–3.4 MJ/(m³ K) [A]; tape k [A] | 0 | Mid-thickness of the junction |
 | **S4** | Digital temperature IC on a flexible carrier; TMP117 (WSON) taken as the example | 2.0 × 2.0 × 0.8 mm (maximum height) [S9]; carrier 0.05–0.3 mm [A] | Package k 2.1 W/(m K), ρc 1.59 MJ/(m³ K) [D]; carrier k 0.12–0.20 W/(m K) [S10, S11, A] | 0.012 mW [D]: 3.5 µA at 1 Hz and 3.3 V [S9] | 0.10 mm above the thermal pad [D], plus the carrier |
 | **S5** | Printed film on a flexible substrate; the printed silicon thermistor of Männl et al. 2013 taken as the example | Sensing area 21.0 × 26.0 mm, whole device 36.2 × 65.0 mm [S13]; total thickness 0.05–0.3 mm [A] | k 0.12–1.0 W/(m K) [A]; ρc 1.25–3.0 MJ/(m³ K) [A, lower end S8] | 0–0.1 mW [A] | Film on one face of the substrate [S13]; which face touches the skin is not known, so both faces are run |
@@ -73,6 +73,7 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 - **S1 is split in two.** The first version treated the Peery and Klute probes as one type. The manufacturer's sheets show two different products: 0.030 in diameter with 38-gauge leads (code BF) and 0.080 in with 28-gauge leads (code GG). Peery et al. give only "MA100", with dimensions that match the 0.030 in, 38-gauge probe. The decision rules apply to S1a and S1b separately. P1, P3 and P6 are judged on S1a, because their arithmetic used the 0.8 mm body and Peery's power. P5 and the Klute protocol in Part 3 use S1b, the probe used in that study. Both are reported throughout. No prediction, threshold or rule is changed.
 - **S1 length.** The current sheet gives a 0.200 in maximum sleeve for the 0.030 in, 10 kΩ probes; the length Peery et al. report (9.5 mm) is used. The current sheets (2020–2022) are later than both studies, so the construction is assumed unchanged.
 - **S2 check.** 0.144 mW divided by the dissipation constant of 1.5 mW/°C (still air) gives 0.10 °C, the self-heating the datasheet states at that current. The power Ghoseiri et al. used is not reported.
+- **S2 length (added 2026-12-28, before any run).** The datasheet gives no head length; its drawing, which is not dimensioned, shows a head about 1.6 times as long as wide. The bracket is one to two widths. It sets the area of the disc only; the strip does not use it.
 - **S3 bracket is widened.** The body bracket below (k up to 1.0 W/(m K), ρc up to 3.0) describes plastics and epoxy, but a bare thermocouple junction is metal. The upper ends are raised to constantan (k 23 W/(m K), ρc 3.4 MJ/(m³ K) [S8]) as a stand-in for the K-type alloys, which were not sourced. The HH1384 is the logger, not the probe. One measured tape, Medical Tape 1527, is about 0.17 mm thick [S12], inside the assumed bracket.
 - **S4 choice.** TMP117 has 16-bit resolution (0.0078 °C), not 12-bit. It is used only for its package and power; the sensor model keeps its 0.0625 °C resolution. The carrier is placed against the skin with the IC on the liner side, which puts the element furthest from the skin. The carrier thickness is not in the datasheet, so the 0.05–0.3 mm bracket is applied to it.
 - **S4 derivation.** Junction-to-case resistance is 11.7 K/W at the pad side and 82.3 K/W at the top; thermal mass is 5.1 mJ/K. Over 4 mm² and 0.8 mm, a uniform body with the same total resistance has k = 0.0008/(94.0 × 4×10⁻⁶) = 2.1 W/(m K); the junction sits at 11.7/94.0 of the height, 0.10 mm; ρc = 0.0051/(3.2×10⁻⁹) = 1.59 MJ/(m³ K).
@@ -111,6 +112,17 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 | Power, S4 and S5 | 0–0.1 mW, time average |
 
 A type whose dimensions stay unknown and have no bracket (S2, S4) is dropped, and this is stated.
+
+**Choices settled for the script (2026-12-28, after the model code, before any run).** The text above leaves these open. No prediction, threshold or rule is changed.
+
+- **Bracket ends.** Every combination of the bracket ends is run. Each metric (M1, M2, M3, lag) takes its worst combination per type. DW and DP use the combination with the largest M3 of their type, so R0 and R1 always belong to one and the same sensor.
+- **Session means.** M1–M3 use the session mean of q″. The power is at its upper end, and S is the larger of K0 and K1, from the shape chosen for R_eff.
+- **Footprints.** S1: diameter × length. S3: a disc of the junction diameter, junction against the skin and tape outside. S5: the 21 × 26 mm sensing area. Tape and carrier share the sensor's footprint.
+- **Patch climate.** The patch is solved at 25 °C. The change of R_eff at 10 and 30 °C, through the radiation coefficient only, is reported.
+- **Lag.** Run for K0 and K1 at both ends of ρc, with a step in muscle heat production only (resting perfusion). The tape's ρc is not sourced; it takes the body bracket 1.5–3.0 MJ/(m³ K). For films with sourced values (S4 carrier), 1420 × 1090 = 1.55 MJ/(m³ K).
+- **Leads.** 3ℓ is reported for S1a, S1b and S2. The wires of S3 and the traces of S4 and S5 are not known, so they are not bounded.
+- **Part 3.** Klute: the calibration's own run (default basis, standard silicone liner). Mathur: each subject's liner and socket, at 10 and 25 °C, averaged over the two subjects as in the calibration.
+- **Sourced check.** R_eff on the sourced basis is solved for all four liners, not only the standard silicone one, because the cohort uses all four.
 
 ## Settings
 
