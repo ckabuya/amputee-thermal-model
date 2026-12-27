@@ -66,7 +66,7 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 | **S2** | Flexible-lead NTC NXFT15XH103: Ghoseiri et al. 2021 (bare limb) [S5] | Epoxy head 1.2 ± 0.4 mm wide, 1.2 ± 0.4 mm thick; leads 2 × 0.30 ± 0.05 mm copper, polyurethane coat [S6]. Nominal size is used | Body [A]; lead k 401 [S8] | 0.144 mW [D]: 0.12 mA operating current through 10 kΩ [S6] | Not given: mid-thickness, 0.60 mm |
 | **S3** | K-type thermocouple under tape: Mathur et al. 2016 | Junction and wire size not reported [S7]: 0.25–1.0 mm [A]. Tape not named: 0.05–0.3 mm [A] | Junction k 0.15–23 W/(m K), ρc 1.5–3.4 MJ/(m³ K) [A]; tape k [A] | 0 | Mid-thickness of the junction |
 | **S4** | Digital temperature IC on a flexible carrier; TMP117 (WSON) taken as the example | 2.0 × 2.0 × 0.8 mm (maximum height) [S9]; carrier 0.05–0.3 mm [A] | Package k 2.1 W/(m K), ρc 1.59 MJ/(m³ K) [D]; carrier k 0.12–0.20 W/(m K) [S10, S11, A] | 0.012 mW [D]: 3.5 µA at 1 Hz and 3.3 V [S9] | 0.10 mm above the thermal pad [D], plus the carrier |
-| **S5** | Printed film on a polymer substrate | No design available yet: 0.05–0.3 mm in total [A] | k 0.12–1.0 W/(m K) [A]; ρc 1.5–3.0 MJ/(m³ K) [A] | 0–0.1 mW [A] | Not given: mid-thickness |
+| **S5** | Printed film on a flexible substrate; the printed silicon thermistor of Männl et al. 2013 taken as the example | Sensing area 21.0 × 26.0 mm, whole device 36.2 × 65.0 mm [S13]; total thickness 0.05–0.3 mm [A] | k 0.12–1.0 W/(m K) [A]; ρc 1.25–3.0 MJ/(m³ K) [A, lower end S8] | 0–0.1 mW [A] | Film on one face of the substrate [S13]; which face touches the skin is not known, so both faces are run |
 
 **Notes on the table**
 
@@ -76,7 +76,10 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 - **S3 bracket is widened.** The body bracket below (k up to 1.0 W/(m K), ρc up to 3.0) describes plastics and epoxy, but a bare thermocouple junction is metal. The upper ends are raised to constantan (k 23 W/(m K), ρc 3.4 MJ/(m³ K) [S8]) as a stand-in for the K-type alloys, which were not sourced. The HH1384 is the logger, not the probe. One measured tape, Medical Tape 1527, is about 0.17 mm thick [S12], inside the assumed bracket.
 - **S4 choice.** TMP117 has 16-bit resolution (0.0078 °C), not 12-bit. It is used only for its package and power; the sensor model keeps its 0.0625 °C resolution. The carrier is placed against the skin with the IC on the liner side, which puts the element furthest from the skin. The carrier thickness is not in the datasheet, so the 0.05–0.3 mm bracket is applied to it.
 - **S4 derivation.** Junction-to-case resistance is 11.7 K/W at the pad side and 82.3 K/W at the top; thermal mass is 5.1 mJ/K. Over 4 mm² and 0.8 mm, a uniform body with the same total resistance has k = 0.0008/(94.0 × 4×10⁻⁶) = 2.1 W/(m K); the junction sits at 11.7/94.0 of the height, 0.10 mm; ρc = 0.0051/(3.2×10⁻⁹) = 1.59 MJ/(m³ K).
-- **S5 k** runs from the lowest sourced polymer film (0.12) to the upper end of the body bracket, to allow for a conductive printed layer. It is replaced if a real design becomes available, in a re-run that is labelled as such.
+- **S5 example (added 2026-12-28 in a second commit, still before any code or run).** The published device is two printed layers, silver contacts and nanoparticulate silicon in an acrylic binder, on 80 g/m² bond paper [S13]. It gives the footprint, which the first version of this table lacked. The layer thicknesses are not reported, so the bracket stays. It is consistent with what is known: 80 g/m² at a paper density of 930 kg/m³ [S8] is about 0.09 mm; earlier hand-made layers by the same group were about 0.01 mm (silver) and 0.1 mm (silicon) [S14]. Any laminate adds to this.
+- **S5 k and ρc.** k runs from the lowest sourced polymer film (0.12) to the upper end of the body bracket, to allow for a conductive printed layer; paper (0.18 [S8]) lies inside. The lower end of ρc is that of paper (930 × 1340 = 1.25 MJ/(m³ K) [S8]), below the 1.5 of the body bracket.
+- **S5 power.** The published device has a resistance of about 1 MΩ near skin temperature [S13, read from Fig. 3(b)]. 0.1 mW would then need about 10 V, so the bracket covers battery-powered readout.
+- **S5 limits.** The device was not designed for a liner, and a purpose-made sensor may be smaller. At 21 × 26 mm it is not small against the 45 mm skin radius, so neglecting curvature is a weaker approximation for S5 than for the other types. If a real design becomes available it is run separately and labelled as such.
 - **Substrate films.** Kapton HN: k 0.12 W/(m K), c 1090 J/(kg K), density 1420 kg/m³ [S10]. PET (Mylar A): k 0.15, c 1170 J/(kg K), density 1390 kg/m³ [S11]. The upper carrier value of 0.20 is assumed.
 
 **Sources**
@@ -88,11 +91,13 @@ S1–S3 are named or implied by published studies; S4 and S5 are types for a new
 - [S5] Ghoseiri et al. 2021 (references entry 11), Methods.
 - [S6] Murata, *Thermo String Type NTC Thermistor*, JWB01BT-0060.
 - [S7] Mathur et al. 2016, *IEEE J. Biomed. Health Inform.* 20(1), 158–165, https://doi.org/10.1109/JBHI.2014.2368774, and Mathur's 2016 thesis: "K-type thermocouples via a data logger (type HH1384; Omega Engineering)", secured with tape. No size is given in either.
-- [S8] Incropera et al., *Fundamentals of Heat and Mass Transfer*, Table A.1 (300 K): pure copper, pure nickel, constantan.
+- [S8] Incropera et al., *Fundamentals of Heat and Mass Transfer*, Table A.1 (300 K): pure copper, pure nickel, constantan; Table A.3: paper.
 - [S9] Texas Instruments, *TMP117*, SNOSD82D, rev. September 2022: thermal information, electrical characteristics, drawing DRV0006B. https://www.ti.com/lit/ds/symlink/tmp117.pdf
 - [S10] DuPont, *Kapton HN Polyimide Film*, distributor copy, https://www.epectec.com/downloads/DuPont-Kapton-HN-Polyimide-Film.pdf
 - [S11] *Mylar A* data sheet, distributor copy, https://www.sushengpolymer.com/media/pdf/aU6pI0_Mylar-A-92-guage-.pdf
 - [S12] Solventum, *Medical Tape 1527/1527MS*, technical information sheet, April 2022.
+- [S13] Männl, U., Chuvilin, A., Magunje, B., Jonah, E. O., Härting, M., & Britton, D. T. (2013). Interfacial and network characteristics of silicon nanoparticle layers used in printed electronics. *Jpn. J. Appl. Phys.* 52, 05DA11. https://doi.org/10.7567/JJAP.52.05DA11. Experimental procedure and Fig. 3.
+- [S14] Britton, D. T., & Härting, M. (2006). Printed nanoparticulate composites for silicon thick-film electronics. *Pure Appl. Chem.* 78, 1723–1739. Layer thicknesses are for other devices (transistor, diode and Hall samples), not a thermistor.
 
 **If a value cannot be found,** the assumed bracket below is used and both ends are run. The end that gives the larger error counts for the decision, and the value is labelled assumed in the result.
 
