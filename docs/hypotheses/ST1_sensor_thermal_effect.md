@@ -193,6 +193,12 @@ Applied to each sensor type separately, at the 95th percentile over sessions.
 - The patch without a sensor matches the one-dimensional solution within 0.001 °C, and the heat balance closes within 0.1 %.
 - Halving the grid spacing changes each R_eff by less than 2 %; so does increasing the muscle depth from 20 to 30 mm.
 
+**Guard failure in the smoke run, and the amendment (2026-12-28, before the real run).** A smoke run of the script (2 subjects per condition, guards not stopping) failed the grid guard on 128 and the depth guard on 4 of 2160 solutions.
+
+- **Cause 1, a real grid error.** Next to the air gap (K1), a metal junction of S3 (k 23 W/(m K)) makes a sharp corner that the grid resolves slowly. Halving the grid changed R_eff by up to 1.1×10⁻⁴ m²K/W (0.014 °C at 130 W/m²). The grid at the sensor faces is now 200 cells per layer instead of 12 for these cases. The lag runs keep the coarser grid.
+- **Cause 2, division by a value near zero.** For some thin sensors R_eff passes through zero between brackets, so a relative change has no meaning. The amended guard accepts a change below 2 %, *or* one that moves the reading by less than 0.001 °C at 130 W/m² (7.7×10⁻⁶ m²K/W). 0.001 °C is the tolerance of the no-sensor guard above, and 130 W/m² the flux estimated for 10 °C in the predictions. Cases accepted this way are listed in the result file.
+- **What was seen.** The smoke run also printed Part 1–3 values and M1–M3 for the small cohort before this amendment. No prediction, threshold, bracket or decision rule was changed after it.
+
 All predictions are reported whatever D1–D3 decide. Nothing about the physics changes.
 
 ## Limitations known in advance
