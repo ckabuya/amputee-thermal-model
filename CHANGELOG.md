@@ -8,6 +8,11 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- LS1, thin-film sensors between liner and socket (roadmap 4.2, #98; pre-registered, `docs/hypotheses/LS1_liner_socket_film.md`): code, tests and study script `scripts/ls1_liner_socket_film.py`. **Not run yet; no result.** Every addition is opt-in, and no default changes.
+  - **Split socket node.** `ThermalParameters(socket_nodes=2)` gives the socket an intact and a localized node, joined by circumferential conduction as in skin and liner (`socket_lateral_scale` scales it). `SimulationResult` gains `T_socket_intact` and `T_socket_localized`; `T_socket` is then their area-weighted mean. With the default (`socket_nodes=1`) simulations are unchanged bit for bit.
+  - **Liner-socket channels.** `SensorModel(liner_socket_channels=True)` adds `liner_socket_intact` and `liner_socket_loc`, with the same error model. Their draws come after every existing draw and they are zeroed as their own group, so the existing channels do not change. `FeatureExtractor` takes `skin_source` and `liner_source`. The 1-D reference returns `T_liner_socket`.
+  - **Patch with a lesion and a film** `validation.liner_socket_patch`: the ST1 patch with a skin lesion (own conductivity, perfusion and dressing), a film between liner and socket, and an optional air gap on either side of it; films displaced from the lesion; detection probability. The numerics of `validation.sensor_patch` moved to a shared class; its results are unchanged.
+  - Tests: `tests/test_split_socket.py` (20), `tests/test_liner_socket_channels.py` (11), `tests/test_liner_socket_patch.py` (41) and `tests/test_ls1_script.py` (38).
 - MA1, motion artefacts and dropouts (roadmap 4.2, #92; pre-registered, `docs/hypotheses/MA1_motion_artefacts.md`; `scripts/ma1_motion_artefacts.py` → `docs/changes/metrics/ma1_motion_artefacts.json`). **Provisional:** run on the current model and to be re-run unchanged on the frozen baseline (roadmap 4.1). All artefact sizes are assumed brackets. No default or ablation row changes.
   - **Tolerable (D1):** motion spikes and missing samples; the largest cost is 0.011 in holdout accuracy (zeroed baseline 0.518).
   - **Hardware requirement (D3):** a sensor that stays lifted by a 0.5 mm air film (cost 0.113) and the failure of one interface sensor (0.088). A 0.05 mm film is tolerable.

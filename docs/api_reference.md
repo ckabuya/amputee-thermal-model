@@ -38,6 +38,8 @@ class ThermalParameters:
     loc_perfusion_scale: float = 1.0        # local inflammatory hyperemia (P1.2)
     lateral_coupling_scale: float = 1.0     # dimensionless, scales geometric lateral conduction (P1.2)
     lateral_model: str = "layer_cross_section"  # or "legacy" (v0.1.x)
+    socket_nodes: int = 1                   # 2 = one socket node per zone (LS1, opt-in)
+    socket_lateral_scale: float = 1.0       # scales sideways conduction in the split socket
     lateral_conductance_s: float = 0.04     # legacy only
     
     # Interface
@@ -461,6 +463,8 @@ class FeatureExtractor:
         sensor_model=None,       # None = SensorModel(); SensorModel.ideal() = exact temperatures
         seed=0,                  # sensor errors are drawn per session from (seed, subject, ambient, RH)
         processing="standard",   # or "robust" (MA1): medians and Theil-Sen slopes on valid records
+        skin_source="interface", # or "liner_socket" (LS1): sensors behind the skin_*/hotspot_* features
+        liner_source="liner",    # or "liner_socket" (LS1): sensors behind the liner_* features
     ): ...
     
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures: ...
@@ -494,6 +498,7 @@ class SensorModel:
     loss_probability: float = 0.0       # per sample, all channels together
     gap_min: float = 0.0                # one gap in all channels during walking, min
     interface_failure: bool = False     # one interface sensor stops for good
+    liner_socket_channels: bool = False # add liner_socket_intact and liner_socket_loc (LS1)
     @classmethod
     def ideal(cls) -> SensorModel: ...
 
@@ -516,6 +521,19 @@ sensor = Sensor((SensorLayer(thickness=1e-3, k=0.4, rho_c=2e6),), footprint_m2=1
 r = effective_resistance(build_patch(liner), sensor, contact="K1")   # r.R_eff (m²K/W), r.S (K/W)
 # solve_patch(..., contact="K2", lift_film=0.5e-3) sets the air film under a lifted sensor
 ```
+
+For a film between liner and socket, over a skin lesion (LS1):
+
+```python
+from amputee_thermal_model.validation.liner_socket_patch import Lesion, film_contrast, film_resistance, make_film
+
+film = make_film(diameter=0.02, substrate=SensorLayer(75e-6, 0.147, 1.63e6), silver=(5e-6, 50.0))
+lesion = Lesion(size=0.03, k_skin=0.42, perfusion_scale=2.0, dressing=0.0)
+film_contrast(build_patch(liner, muscle_depth=0.04), film, lesion)["contrast"]        # °C, lesion minus no lesion
+film_resistance(build_patch(liner), film, gap=0.5e-3, side="socket")["R_eff"]         # m²K/W
+```
+
+The contrast of a lesion needs a deeper patch than a sensor's `R_eff`: from 20 to 30 mm of muscle it can still change by more than 10 %, from 40 to 50 mm by less than 1 %.
 
 ### Feature Sets
 
