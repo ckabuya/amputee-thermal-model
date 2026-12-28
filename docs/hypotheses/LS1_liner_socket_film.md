@@ -206,11 +206,18 @@ The run stops, and the difference is explained first, if any of these fails:
 - Halving the grid spacing, increasing the muscle depth from 20 to 30 mm, or making the patch 1.5 times as wide changes each contrast by less than 2 % or 0.001 °C. For R_eff, ST1's amended guard applies.
 - No feature is missing (NaN) in any session.
 
-**Amendment to the depth guard (2026-12-29, before the full run).** For the lesion contrasts, the patch has 40 mm of muscle instead of 20 mm, and the depth guard compares 40 with 50 mm instead of 20 with 30 mm. The limits of 2 % and 0.001 °C do not change. R_eff keeps 20 mm and ST1's guard.
+**Amendment to the depth guard (2026-12-29, before the full run).** For the lesion contrasts, the patch has 40 mm of muscle instead of 20 mm, and the depth guard compares 40 with 50 mm instead of 20 with 30 mm. The limits of 2 % and 0.001 °C do not change. R_eff is covered by the second amendment below.
 
 - **Cause.** The patch holds the bottom of the muscle at a fixed temperature. At 20 mm this is too close to the skin: the temperature field of a lesion reaches it. ST1 had no lesion.
 - **How it was found.** Unit tests with generic lesions (15 and 50 mm, disc and strip), not those of this study. From 20 to 30 mm the liner-socket contrast changed by 10–13 % for a warm lesion and 2–4 % for a dressed one; from 40 to 50 mm by less than 1 %.
 - **What was seen.** A smoke run of the script (4 subjects per condition, with the 20 mm patch) was started before this amendment. It prints no result values, and none were read. No prediction, threshold, input or decision rule is changed.
+
+**Second amendment to the depth guard (2026-12-29, before the full run).** R_eff in Part 5 also uses 40 mm of muscle, and its depth guard compares 40 with 50 mm. ST1's limits do not change. The check against ST1's committed values and the surface coefficient of E1 keep ST1's 20 mm.
+
+- **Cause.** An air gap beside the sensor changes the temperature of the tissue under it, down to the fixed bottom of a 20 mm patch.
+- **How it was found.** The guards were run on part of the Part 5 cases, with this study's sensors and films. From 20 to 30 mm, 30 of 320 checks failed, all with a gap. From 40 to 50 mm, none of the Part 5 cases failed the depth guard.
+- **What was seen.** Whether each check passed, and the size of the change for the failed ones. No R_eff value was read. No prediction, threshold, input or decision rule is changed.
+- **Grid.** The same checks showed that small sensors and films beside a gap need a finer grid. The grid spacing is not a registered setting; Part 5 uses a finer one, with the same guard.
 
 A smoke run on a smaller cohort may be used to check the code. If it happens, it is disclosed in the result, with anything changed after it.
 
