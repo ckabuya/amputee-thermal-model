@@ -8,6 +8,15 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- MA1, motion artefacts and dropouts (roadmap 4.2, #92; pre-registered, `docs/hypotheses/MA1_motion_artefacts.md`; `scripts/ma1_motion_artefacts.py` → `docs/changes/metrics/ma1_motion_artefacts.json`). **Provisional:** run on the current model and to be re-run unchanged on the frozen baseline (roadmap 4.1). All artefact sizes are assumed brackets. No default or ablation row changes.
+  - **Tolerable (D1):** motion spikes and missing samples; the largest cost is 0.011 in holdout accuracy (zeroed baseline 0.518).
+  - **Hardware requirement (D3):** a sensor that stays lifted by a 0.5 mm air film (cost 0.113) and the failure of one interface sensor (0.088). A 0.05 mm film is tolerable.
+  - **Robust processing is not recommended:** it leaves both failures above the limit of 0.03 and costs 0.015 on clean data.
+  - `hotspot_diff_walk_change` is unreliable in all four groups of artefacts. Eight of eleven predictions confirmed.
+  - **New opt-in options.** `SensorModel` gains motion spikes (`spike_probability`, `spike_sd`), lift-off (`lift_resistance`, `lift_persistent`), missing samples (`loss_probability`, `gap_min`) and the failure of one interface sensor (`interface_failure`), all off by default. `observe()` takes `walk_min` and returns missing samples as NaN. The draws come after every existing draw, so every existing setting is unchanged. Dataset metadata now lists the new fields.
+  - **Robust processing.** `FeatureExtractor(processing="robust")` computes the seven sensor features with running medians, Theil–Sen slopes and median point values on valid records. The default stays `"standard"`, which fills missing samples by linear interpolation.
+  - **Patch model.** `solve_patch()` takes `lift_film`, the air-film thickness of contact K2 (default 0.05 mm, as in ST1).
+  - Study script `scripts/ma1_motion_artefacts.py`, with guards. Tests: `tests/test_motion_artefacts.py` (44) and `tests/test_ma1_script.py` (27).
 - ST1, the sensor's own thermal effect (roadmap 4.2, #91; pre-registered, `docs/hypotheses/ST1_sensor_thermal_effect.md`; `scripts/st1_sensor_thermal_effect.py` → `docs/changes/metrics/st1_sensor_thermal_effect.json`). **Provisional:** run on the current model and to be re-run unchanged on the frozen baseline (roadmap 4.1). No default or ablation row changes.
   - **Decision D3 for all six sensor types**, at the worst end of the assumed brackets: the sensor biases the lesion contrast by more than 0.03 °C even with identical contact (95th percentile 0.07–0.29 °C). A printed film passes in seven of eight bracket combinations; it fails when 0.3 mm thick, poorly conducting and read on its liner side. Absolute readings are biased by 0.3–1.4 °C.
   - **Zeroing does not remove this error.** With the thickest probe the zeroed holdout accuracy falls from 0.518 to 0.490 (sourced basis, one seed: 0.539 to 0.477); with the printed film it is unchanged (0.520).

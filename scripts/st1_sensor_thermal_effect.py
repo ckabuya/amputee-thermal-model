@@ -61,6 +61,7 @@ from amputee_thermal_model.data.sensors import SensorModel, interface_heat_flux 
 from amputee_thermal_model.subjects.profiles import MATHUR_PROSTHESIS  # noqa: E402
 from amputee_thermal_model.validation.sensor_patch import (  # noqa: E402
     CONTACTS,
+    LIFT_FILM_M,
     SHAPES,
     PatchGrid,
     Sensor,
@@ -189,17 +190,21 @@ def make_patch(inputs, ambient=PATCH_AMBIENT, **kw):
     return build_patch(liner, geometry, dataclasses.replace(params, t_ambient=ambient), **kw)
 
 
-def solve_case(key, inputs, stype, label, kw, contact) -> dict:
-    """One type, bracket combination, contact and patch: both shapes and the guards."""
+def solve_case(key, inputs, stype, label, kw, contact, lift_film=LIFT_FILM_M) -> dict:
+    """One type, bracket combination, contact and patch: both shapes and the guards.
+
+    ``lift_film`` is the air film of K2; ST1 itself uses the default only.
+    """
+    film = {"lift_film": lift_film}
     patch = make_patch(inputs)
     deep = make_patch(inputs, muscle_depth=30 * MM)
     sensor = make_sensor(stype, kw)
     T_exact, _ = undisturbed_interface(patch)
     rows = {}
     for shape in SHAPES:
-        r = solve_patch(patch, sensor, shape, contact, grid_for(sensor))
-        fine = solve_patch(patch, sensor, shape, contact, grid_for(sensor, 2))
-        dp = solve_patch(deep, sensor, shape, contact, grid_for(sensor))
+        r = solve_patch(patch, sensor, shape, contact, grid_for(sensor), **film)
+        fine = solve_patch(patch, sensor, shape, contact, grid_for(sensor, 2), **film)
+        dp = solve_patch(deep, sensor, shape, contact, grid_for(sensor), **film)
         rows[shape] = {
             "R_eff": r.R_eff,
             "S": r.S,
@@ -213,7 +218,7 @@ def solve_case(key, inputs, stype, label, kw, contact) -> dict:
     shape = max(SHAPES, key=lambda s: abs(rows[s]["R_eff"]))
     climate = {}
     for amb in CLIMATE_CHECK:
-        rc = solve_patch(make_patch(inputs, amb), sensor, shape, contact, grid_for(sensor))
+        rc = solve_patch(make_patch(inputs, amb), sensor, shape, contact, grid_for(sensor), **film)
         climate[str(amb)] = rc.R_eff / rows[shape]["R_eff"] - 1
     return {
         "patch": key,

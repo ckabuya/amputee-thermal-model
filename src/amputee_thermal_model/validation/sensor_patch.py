@@ -21,8 +21,8 @@ kept) or the distance from the centre line (``shape="strip"``, infinitely long,
 sensor width kept). All layers of the stack share the footprint.
 
 Contact cases: ``K0`` the liner follows the sensor; ``K1`` an air gap around
-the edge, height t and width 2t (t = stack thickness); ``K2`` K0 with a
-0.05 mm air film under the sensor.
+the edge, height t and width 2t (t = stack thickness); ``K2`` K0 with an air
+film under the sensor, 0.05 mm unless ``lift_film`` says otherwise.
 
 The reading is the mean temperature over the footprint at the sensing depth.
 Self-heating is uniform over the volume of the layers marked ``heated``.
@@ -50,7 +50,7 @@ from ..core.solver import STEFAN_BOLTZMANN, arterial_temperature, socket_convect
 
 K_AIR = 0.026  # W/(m K), still air, 300 K (Incropera 7th ed., Table A.4)
 RHO_C_AIR = 1.1614 * 1007.0  # J/(m³ K), same table
-LIFT_FILM_M = 0.05e-3  # K2 air film
+LIFT_FILM_M = 0.05e-3  # K2 air film, default
 MIN_LATERAL_M = 30e-3
 LATERAL_RADII = 10.0
 CONTACTS = ("K0", "K1", "K2")
@@ -271,13 +271,15 @@ def _faces(breaks, features, grid: PatchGrid) -> np.ndarray:
 class _Model:
     """Assembled patch for one sensor, shape and contact case."""
 
-    def __init__(self, patch, sensor, shape, contact, grid, lateral):
+    def __init__(self, patch, sensor, shape, contact, grid, lateral, lift_film=LIFT_FILM_M):
         if shape not in SHAPES:
             raise ValueError(f"shape must be one of {SHAPES}, got {shape!r}")
         if contact not in CONTACTS:
             raise ValueError(f"contact must be one of {CONTACTS}, got {contact!r}")
         t, a = sensor.thickness, sensor.half_width(shape)
-        film = LIFT_FILM_M if contact == "K2" else 0.0
+        if not lift_film > 0:
+            raise ValueError("lift_film must be positive")
+        film = lift_film if contact == "K2" else 0.0
         if film + t >= patch.liner.thickness:
             raise ValueError("the sensor must be thinner than the liner")
         X = max(MIN_LATERAL_M, LATERAL_RADII * a) if lateral is None else lateral
@@ -390,13 +392,15 @@ def solve_patch(
     contact: str = "K0",
     grid: PatchGrid = PatchGrid(),
     lateral: float | None = None,
+    lift_film: float = LIFT_FILM_M,
 ) -> PatchResult:
     """Steady ``R_eff`` and ``S`` of one sensor, shape and contact case.
 
     ``lateral`` (m) overrides the half-width of the patch (default: the larger
-    of 30 mm and 10 sensor radii).
+    of 30 mm and 10 sensor radii). ``lift_film`` (m) is the thickness of the air
+    film of case K2; the other cases ignore it.
     """
-    m = _Model(patch, sensor, shape, contact, grid, lateral)
+    m = _Model(patch, sensor, shape, contact, grid, lateral, lift_film)
     K0, gb0, gt0 = m.matrix(m.k0)
     K1, gb1, gt1 = m.matrix(m.k1)
     T0 = splu(K0).solve(m.rhs(gb0, gt0)).reshape(m.k0.shape)

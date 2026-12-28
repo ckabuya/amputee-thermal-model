@@ -5,15 +5,16 @@ Converts simulation time-series into run-level features for ML,
 including basic summary features and trajectory/dynamic features.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
 from scipy.signal import savgol_filter
+from scipy.stats import theilslopes
 
 from ..core.model import SimulationResult
 from ..subjects.generator import SubjectSpec
-from .sensors import SensorModel, interface_heat_flux, observe, session_rng
+from .sensors import CHANNELS, SensorModel, interface_heat_flux, observe, session_rng
 
 
 @dataclass
@@ -98,6 +99,50 @@ class RunFeatures:
     loc_perfusion_scale: float = 1.0  # v0.2.0 P1.2: local inflammatory hyperemia
 
 
+PROCESSINGS = ("standard", "robust")
+ROBUST_WINDOW = 5  # records, for the running median and the point values (MA1)
+
+
+def fill_missing(t: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Missing (NaN) samples by linear interpolation in time; the ends are held."""
+    valid = np.isfinite(y)
+    if valid.all():
+        return y
+    if not valid.any():
+        raise ValueError("a channel has no valid sample")
+    return np.interp(t, t[valid], y[valid])
+
+
+def running_median(y: np.ndarray, window: int = ROBUST_WINDOW) -> np.ndarray:
+    """Centred running median over the valid records of each window (odd length).
+
+    The window is cut at the ends. A missing record stays missing.
+    """
+    valid = np.isfinite(y)
+    padded = np.pad(np.asarray(y, float), window // 2, constant_values=np.nan)
+    windows = np.lib.stride_tricks.sliding_window_view(padded, window)
+    out = np.full(y.shape, np.nan)
+    out[valid] = np.nanmedian(windows[valid], axis=1)
+    return out
+
+
+def point_value(y: np.ndarray, idx: int, window: int = ROBUST_WINDOW) -> float:
+    """Median of the valid records among the ``window`` ending at ``idx``.
+
+    Near the start the first ``window`` records are used. If none is valid, the
+    nearest valid record is.
+    """
+    last = max(int(idx), window - 1)
+    values = y[last - window + 1 : last + 1]
+    values = values[np.isfinite(values)]
+    if values.size:
+        return float(np.median(values))
+    valid = np.flatnonzero(np.isfinite(y))
+    if not valid.size:
+        raise ValueError("a channel has no valid sample")
+    return float(y[valid[np.argmin(np.abs(valid - idx))]])
+
+
 class FeatureExtractor:
     """Extracts run-level features from simulation time-series.
 
@@ -108,6 +153,12 @@ class FeatureExtractor:
     ``skin_*`` / ``hotspot_*`` spelling but then refer to the interface
     sensors. ``signal="skin", sensor_model=SensorModel.ideal()`` restores the
     exact skin-node features used before P2.4.
+
+    Missing samples (roadmap 4.2 MA1) are filled in each channel by linear
+    interpolation. ``processing="robust"`` computes the seven sensor features of
+    ``SENSOR_ONLY_FEATURES`` with medians and Theil-Sen slopes on valid records
+    instead; every other feature keeps the standard processing. See
+    docs/hypotheses/MA1_motion_artefacts.md.
     """
 
     def __init__(
@@ -119,9 +170,13 @@ class FeatureExtractor:
         signal: str = "interface",
         sensor_model: SensorModel | None = None,
         seed: int = 0,
+        processing: str = "standard",
     ):
         if signal not in ("interface", "skin"):
             raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
+        if processing not in PROCESSINGS:
+            raise ValueError(f"processing must be one of {PROCESSINGS}, got {processing!r}")
+        self.processing = processing
         self.walk_start_min = walk_start_min
         self.walk_end_min = walk_end_min
         self.recovery_end_min = recovery_end_min
@@ -140,12 +195,46 @@ class FeatureExtractor:
             return signal
         return savgol_filter(signal, self.smooth_window, 2, mode="nearest")
 
+    def _robust_features(self, t: np.ndarray, ch: dict[str, np.ndarray], standard: dict) -> dict:
+        """The seven sensor features, robust processing (MA1).
+
+        ``ch`` holds the readings with missing samples as NaN; ``standard`` gives
+        the slopes to use when fewer than three records are valid.
+        """
+        skin, skin_loc = ch["interface_intact"], ch["interface_loc"]
+        f = {name: running_median(ch[name]) for name in CHANNELS}
+
+        def mean_difference(a: str, b: str) -> float:
+            return float(np.mean(fill_missing(t, f[a] - f[b])))
+
+        def slope(name: str, start: float, end: float) -> float:
+            y = f["interface_intact"]
+            m = (t >= start) & (t <= end) & np.isfinite(y)
+            return float(theilslopes(y[m], t[m])[0]) if m.sum() >= 3 else standard[name]
+
+        at = [self._find_idx(t, x) for x in (self.walk_start_min, self.walk_end_min)]
+        i_end = self._find_idx(t, self.recovery_end_min)
+        hotspot = skin_loc - skin
+        return {
+            "delta_total_c": point_value(skin, i_end) - point_value(skin, 0),
+            "walk_ramp_c_per_min": slope(
+                "walk_ramp_c_per_min", self.walk_start_min, self.walk_end_min
+            ),
+            "rec_slope_c_per_min": slope(
+                "rec_slope_c_per_min", self.walk_end_min, self.recovery_end_min
+            ),
+            "mean_hotspot_diff_c": mean_difference("interface_loc", "interface_intact"),
+            "hotspot_diff_walk_change": point_value(hotspot, at[1]) - point_value(hotspot, at[0]),
+            "mean_skin_liner_grad_c": mean_difference("interface_intact", "liner_intact"),
+            "loc_skin_liner_diff_mean": mean_difference("interface_loc", "liner_loc"),
+        }
+
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures:
         """Extract all features from a simulation result."""
         t = result.time_min
         rng = session_rng(self.seed, spec.subject_id, spec.params.t_ambient, spec.params.rh)
         flux = None
-        if self.sensor_model.has_flux_error:
+        if self.sensor_model.needs_flux:
             flux = interface_heat_flux(result, spec.geometry, spec.liner, spec.params)
         ch = observe(
             result,
@@ -154,11 +243,17 @@ class FeatureExtractor:
             self.signal,
             t_room=float(spec.params.t_ambient),
             flux=flux,
+            walk_min=(self.walk_start_min, self.walk_end_min),
         )
-        T_skin = ch["interface_intact"]
-        T_skin_loc = ch["interface_loc"]
-        T_liner = ch["liner_intact"]
-        T_liner_loc = ch["liner_loc"]
+        # Only the sensor model may lose samples: a NaN from the simulation itself
+        # must stay visible in the features.
+        filled = ch
+        if self.sensor_model.has_artefacts:
+            filled = {name: fill_missing(t, ch[name]) for name in CHANNELS}
+        T_skin = filled["interface_intact"]
+        T_skin_loc = filled["interface_loc"]
+        T_liner = filled["liner_intact"]
+        T_liner_loc = filled["liner_loc"]
         T_muscle = result.T_muscle
         T_socket = result.T_socket
 
@@ -261,7 +356,7 @@ class FeatureExtractor:
         grad_35 = skin_liner_grad[idx_35]
         loc_grad_mean = np.mean(loc_skin_liner_grad)
 
-        return RunFeatures(
+        features = RunFeatures(
             subject_id=spec.subject_id,
             condition=spec.condition,
             t_ambient_c=spec.params.t_ambient,
@@ -328,6 +423,10 @@ class FeatureExtractor:
             loc_moisture_boost=spec.params.loc_moisture_boost,
             loc_perfusion_scale=spec.params.loc_perfusion_scale,
         )
+        if self.processing == "robust":
+            standard = {"walk_ramp_c_per_min": walk_ramp, "rec_slope_c_per_min": rec_slope}
+            features = replace(features, **self._robust_features(t, ch, standard))
+        return features
 
     def extract_batch(
         self,

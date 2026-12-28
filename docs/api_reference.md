@@ -460,6 +460,7 @@ class FeatureExtractor:
         signal="interface",      # v0.2.0 P2.4: "interface" or "skin"
         sensor_model=None,       # None = SensorModel(); SensorModel.ideal() = exact temperatures
         seed=0,                  # sensor errors are drawn per session from (seed, subject, ambient, RH)
+        processing="standard",   # or "robust" (MA1): medians and Theil-Sen slopes on valid records
     ): ...
     
     def extract(self, result: SimulationResult, spec: SubjectSpec) -> RunFeatures: ...
@@ -485,11 +486,20 @@ class SensorModel:
     zeroing_gradient_sd: float = 0.0    # °C between sensors on the bench
     flux_resistance_min: float = 0.0    # m²K/W, the sensor's own flux error (0, 0 = off; ST1)
     flux_resistance_max: float = 0.0
+    # Motion artefacts and dropouts (MA1), all off by default; sizes are assumed
+    spike_probability: float = 0.0      # per walking sample and channel
+    spike_sd: float = 0.0               # °C
+    lift_resistance: float = 0.0        # m²K/W added when fully lifted
+    lift_persistent: bool = False       # stay lifted after walking
+    loss_probability: float = 0.0       # per sample, all channels together
+    gap_min: float = 0.0                # one gap in all channels during walking, min
+    interface_failure: bool = False     # one interface sensor stops for good
     @classmethod
     def ideal(cls) -> SensorModel: ...
 
-def observe(result, model, rng=None, signal="interface", t_room=None, flux=None) -> dict[str, np.ndarray]
-# t_room: needed with zeroing; flux: needed with a flux error
+def observe(result, model, rng=None, signal="interface", t_room=None, flux=None, walk_min=None) -> dict[str, np.ndarray]
+# t_room: needed with zeroing; flux: with a flux error or lift-off;
+# walk_min (onset, end): with artefacts or dropouts. Missing samples are NaN.
 def interface_heat_flux(result, geometry, liner, params) -> dict[str, np.ndarray]   # W/m², skin to liner
 # channels: interface_intact, interface_loc, liner_intact, liner_loc
 def session_rng(seed, *keys) -> np.random.Generator   # independent of run order
@@ -504,6 +514,7 @@ from amputee_thermal_model.validation.sensor_patch import Sensor, SensorLayer, b
 
 sensor = Sensor((SensorLayer(thickness=1e-3, k=0.4, rho_c=2e6),), footprint_m2=16e-6, width=4e-3)
 r = effective_resistance(build_patch(liner), sensor, contact="K1")   # r.R_eff (m²K/W), r.S (K/W)
+# solve_patch(..., contact="K2", lift_film=0.5e-3) sets the air film under a lifted sensor
 ```
 
 ### Feature Sets

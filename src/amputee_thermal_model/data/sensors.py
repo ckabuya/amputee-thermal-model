@@ -54,6 +54,27 @@ The flux is zero on an isothermal bench, so zeroing cannot remove this error.
 The draws come after every other draw, zeroing included. Values of R come from
 ``validation.sensor_patch``; see docs/hypotheses/ST1_sensor_thermal_effect.md.
 
+Motion artefacts and dropouts (opt-in, roadmap 4.2 MA1)
+-------------------------------------------------------
+Walking samples are those after the one nearest walk onset, up to and including
+the one nearest walk end. Four kinds of error, all off by default:
+
+- *Spikes*: each walking sample of each channel is hit with
+  ``spike_probability``; a hit adds ``N(0, spike_sd)``.
+- *Lift-off*: an interface sensor is off the skin for a fraction
+  ``d_i ~ U(0, 1)`` of the time, which adds ``-lift_resistance * d_i * q''_i(t)``
+  while walking, or until the session ends with ``lift_persistent``.
+- *Missing samples*: every sample is lost with ``loss_probability``, for all
+  channels together; and all channels are lost for ``gap_min`` minutes, starting
+  at a random time that keeps the gap within walking.
+- *Failure* (``interface_failure``): one interface sensor, chosen at random,
+  gives no data from a time drawn between walk onset and the session end.
+
+Spikes and lift-off are added before quantisation; missing samples are NaN. The
+draws come after every other draw. If any artefact is on, the draws of all four
+kinds are made, so settings that differ only in their artefacts share the same
+noise. All sizes are ASSUMED; see docs/hypotheses/MA1_motion_artefacts.md.
+
 The defaults are ASSUMED values for wearable thermistor arrays. The ranges and
 their reasoning are in docs/changes/v0.2.0_physics_revision.md#p24.
 """
@@ -86,6 +107,13 @@ class SensorModel:
     zeroing_gradient_sd: float = 0.0  # °C, sensor-to-sensor departure on the bench
     flux_resistance_min: float = 0.0  # m²K/W, range of the sensor's own flux error
     flux_resistance_max: float = 0.0  # (both 0 = off; may be negative)
+    spike_probability: float = 0.0  # per walking sample and channel (0 = off)
+    spike_sd: float = 0.0  # °C, size of a motion spike
+    lift_resistance: float = 0.0  # m²K/W added when fully lifted (0 = off)
+    lift_persistent: bool = False  # stay lifted after walking
+    loss_probability: float = 0.0  # per sample, all channels together (0 = off)
+    gap_min: float = 0.0  # one gap in all channels during walking (0 = off)
+    interface_failure: bool = False  # one interface sensor stops for good
 
     def __post_init__(self):
         for name in (
@@ -95,6 +123,9 @@ class SensorModel:
             "resolution",
             "zeroing_window_min",
             "zeroing_gradient_sd",
+            "spike_sd",
+            "lift_resistance",
+            "gap_min",
         ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
@@ -107,11 +138,35 @@ class SensorModel:
         lo, hi = self.flux_resistance_min, self.flux_resistance_max
         if not (np.isfinite(lo) and np.isfinite(hi) and lo <= hi):
             raise ValueError("need finite flux_resistance_min <= flux_resistance_max")
+        if not np.isfinite([self.spike_sd, self.lift_resistance, self.gap_min]).all():
+            raise ValueError("artefact sizes must be finite")
+        if not 0.0 <= self.spike_probability <= 1.0:
+            raise ValueError("need 0 <= spike_probability <= 1")
+        if (self.spike_probability > 0) != (self.spike_sd > 0):
+            raise ValueError("spike_probability and spike_sd must be set together")
+        if not 0.0 <= self.loss_probability < 1.0:
+            raise ValueError("need 0 <= loss_probability < 1")
 
     @property
     def has_flux_error(self) -> bool:
         """Whether the sensor's own thermal effect is on (ST1)."""
         return self.flux_resistance_min != 0.0 or self.flux_resistance_max != 0.0
+
+    @property
+    def has_artefacts(self) -> bool:
+        """Whether any motion artefact or dropout is on (MA1)."""
+        return (
+            self.spike_probability > 0
+            or self.lift_resistance > 0
+            or self.loss_probability > 0
+            or self.gap_min > 0
+            or self.interface_failure
+        )
+
+    @property
+    def needs_flux(self) -> bool:
+        """Whether ``observe`` needs the interface heat flux."""
+        return self.has_flux_error or self.lift_resistance > 0
 
     @property
     def zeroing_samples(self) -> int:
@@ -199,6 +254,7 @@ def observe(
     signal: str = "interface",
     t_room: float | None = None,
     flux: dict[str, np.ndarray] | None = None,
+    walk_min: tuple[float, float] | None = None,
 ) -> dict[str, np.ndarray]:
     """Return the measured channels for one simulated session.
 
@@ -206,18 +262,22 @@ def observe(
     behaviour before P2.4) for the two skin-side channels. ``t_room`` (°C) is
     the bench temperature of the pre-donning zeroing window; it is required
     only when the model zeroes. ``flux`` (from ``interface_heat_flux``) is
-    required only when the model has a flux error.
+    required only when the model has a flux error or lift-off. ``walk_min``
+    (walk onset and end, minutes) is required only when the model has motion
+    artefacts or dropouts; missing samples are then returned as NaN.
     """
     true = _source_arrays(result, signal)
     if model.is_ideal:
         return {k: v.copy() for k, v in true.items()}
     if rng is None:
         raise ValueError("a random generator is needed for a non-ideal sensor model")
-    if model.has_flux_error:
+    if model.needs_flux:
         if flux is None:
-            raise ValueError("flux is needed for the sensor's flux error")
+            raise ValueError("flux is needed for the sensor's flux error and for lift-off")
         if signal != "interface":
-            raise ValueError("the flux error applies to interface sensors only")
+            raise ValueError("flux error and lift-off apply to interface sensors only")
+    if model.has_artefacts and walk_min is None:
+        raise ValueError("walk_min is needed for motion artefacts and dropouts")
 
     overlap = rng.uniform(model.overlap_min, model.overlap_max)
     true["interface_loc"] = (
@@ -244,13 +304,22 @@ def observe(
         b_hat = zeroing_estimates(offsets, model, rng, float(t_room))
     # The flux draws come last, so every setting without them is unchanged; the
     # error is part of the sensor's temperature, so it is added before quantising.
+    q_seen = None
+    if model.needs_flux:
+        q_intact = np.asarray(flux["interface_intact"], float)
+        q_loc = overlap * np.asarray(flux["interface_loc"], float) + (1 - overlap) * q_intact
+        q_seen = dict(zip(FLUX_CHANNELS, (q_intact, q_loc), strict=True))
     r_flux = None
     if model.has_flux_error:
         r_flux = rng.uniform(model.flux_resistance_min, model.flux_resistance_max, size=2)
-        q_intact = np.asarray(flux["interface_intact"], float)
-        q_loc = overlap * np.asarray(flux["interface_loc"], float) + (1 - overlap) * q_intact
-        for name, r, q in zip(FLUX_CHANNELS, r_flux, (q_intact, q_loc), strict=True):
-            analogue[name] = analogue[name] - r * q
+        for name, r in zip(FLUX_CHANNELS, r_flux, strict=True):
+            analogue[name] = analogue[name] - r * q_seen[name]
+    # Artefacts come after the flux draws, for the same reason.
+    artefacts = None
+    if model.has_artefacts:
+        artefacts = _artefacts(np.asarray(result.time_min, float), model, rng, walk_min, q_seen)
+        for name, error in artefacts["error"].items():
+            analogue[name] = analogue[name] + error
 
     out = {name: _quantise(y, model.resolution) for name, y in analogue.items()}
     out["_overlap"] = np.array(overlap)
@@ -260,7 +329,54 @@ def observe(
         out["_zeroing_estimate"] = np.array([b_hat[n] for n in CHANNELS])
     if r_flux is not None:
         out["_flux_resistance"] = r_flux
+    if artefacts is not None:
+        for name, lost in artefacts["lost"].items():
+            out[name] = np.where(lost, np.nan, out[name])
+        out["_lift_fraction"] = artefacts["lift_fraction"]
     return out
+
+
+def _artefacts(t, model: SensorModel, rng: np.random.Generator, walk_min, q_seen) -> dict:
+    """Errors to add before quantisation, and lost samples, of every channel (MA1).
+
+    Every draw is made whatever is switched on, in this order: spike hits, spike
+    sizes, lifted fractions, lost samples, gap start, failed sensor, failure time.
+    """
+    n, m = t.size, len(CHANNELS)
+    hit = rng.random((m, n))
+    size = rng.standard_normal((m, n))
+    lifted = rng.random(len(FLUX_CHANNELS))
+    loss = rng.random(n)
+    u_gap = rng.random()
+    failed = FLUX_CHANNELS[int(rng.integers(len(FLUX_CHANNELS)))]
+    u_fail = rng.random()
+
+    start, end = (float(x) for x in walk_min)
+    if not (start < end and model.gap_min <= end - start):
+        raise ValueError("walk_min must be increasing and long enough for the gap")
+    k = np.arange(n)
+    after_onset = k > np.argmin(np.abs(t - start))
+    walking = after_onset & (k <= np.argmin(np.abs(t - end)))
+
+    error = {
+        name: np.where(walking & (hit[i] < model.spike_probability), model.spike_sd * size[i], 0.0)
+        for i, name in enumerate(CHANNELS)
+    }
+    if model.lift_resistance > 0:
+        during = after_onset if model.lift_persistent else walking
+        for d, name in zip(lifted, FLUX_CHANNELS, strict=True):
+            error[name] = error[name] - np.where(
+                during, model.lift_resistance * d * q_seen[name], 0.0
+            )
+
+    packet = loss < model.loss_probability
+    if model.gap_min > 0:
+        t0 = start + u_gap * (end - start - model.gap_min)
+        packet = packet | ((t >= t0) & (t < t0 + model.gap_min))
+    lost = dict.fromkeys(CHANNELS, packet)
+    if model.interface_failure:
+        lost[failed] = packet | (t >= start + u_fail * (t[-1] - start))
+    return {"error": error, "lost": lost, "lift_fraction": lifted}
 
 
 def _quantise(y, resolution: float):
