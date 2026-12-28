@@ -158,6 +158,20 @@ The run stops, and the difference is explained first, if any of these fails:
 
 A smoke run on a smaller cohort may be used to check the code. If it happens, it is disclosed in the result, with anything changed after it. The evaluations are independent and may run in parallel; every seed is fixed, so the order does not affect the result.
 
+## Implementation notes (2026-12-28, added with the code, before the real run)
+
+These settle details the text above leaves open. No prediction, bracket, limit or decision rule is changed.
+
+- **ΔR** uses R_eff as ST1 defines it: for each contact, the shape (disc or strip) with the larger |R_eff|. The sourced check uses ΔR solved on the sourced basis.
+- **Running median:** centred on the record and cut at the ends of the session. A missing record stays missing, so the filter never extends a failed sensor. A "valid filtered record" is one whose own reading is valid.
+- **Interpolation** is linear in time.
+- **SD_within** pools the sessions of all three sensor seeds within each condition.
+- **Costs** are averaged over the seeds first; then the larger of matched and shifted counts.
+- **Secondary runs** use standard processing and the matched form only. P6, P7 and P9 are judged on standard processing.
+- **Guard on ST1 values:** a relative difference below 10⁻⁶.
+
+**Smoke runs.** Two, to check the code. The first (2 subjects per condition) stopped with an error, because the liner holdout then leaves fewer subjects than folds. The second (3 subjects per condition, forests of 5 trees instead of 200) ran to the end. The script printed no result values, and only the guards and the structure of the result file were looked at. The patch and ST1 guards passed, on the full set of patches; no feature was missing; `delta_total_c` was unchanged as required. The D and Z2 guards cannot pass on a smaller cohort, so they are first tested in the real run. Nothing was changed because of a result.
+
 ## Limitations known in advance
 
 - **Sizes are assumed.** The result holds for the brackets above. Real spikes and gaps need the bench phantom or a worn sensor.
