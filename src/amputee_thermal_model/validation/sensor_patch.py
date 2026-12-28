@@ -268,84 +268,48 @@ def _faces(breaks, features, grid: PatchGrid) -> np.ndarray:
     return np.concatenate(out)
 
 
-class _Model:
-    """Assembled patch for one sensor, shape and contact case."""
+class Field:
+    """Finite-volume numerics of a flat patch, whatever lies in it.
 
-    def __init__(self, patch, sensor, shape, contact, grid, lateral, lift_film=LIFT_FILM_M):
-        if shape not in SHAPES:
-            raise ValueError(f"shape must be one of {SHAPES}, got {shape!r}")
-        if contact not in CONTACTS:
-            raise ValueError(f"contact must be one of {CONTACTS}, got {contact!r}")
-        t, a = sensor.thickness, sensor.half_width(shape)
-        if not lift_film > 0:
-            raise ValueError("lift_film must be positive")
-        film = lift_film if contact == "K2" else 0.0
-        if film + t >= patch.liner.thickness:
-            raise ValueError("the sensor must be thinner than the liner")
-        X = max(MIN_LATERAL_M, LATERAL_RADII * a) if lateral is None else lateral
-        edge = a + 2 * t if contact == "K1" else a
-        if X <= edge:
-            raise ValueError("the patch must be wider than the sensor and its gap")
-        self.patch, self.sensor, self.shape, self.a = patch, sensor, shape, a
+    ``set_mesh`` takes the faces, the shape and the layers from the inside out.
+    ``one_sided`` strips are symmetric about x = 0 and count both sides.
+    ``R_contact`` (m²K/W per column, on the face ``j_contact``) is optional.
+    """
 
-        # Stack above the skin: (bottom, top, k, rho_c, heated)
-        stack = [(0.0, film, K_AIR, RHO_C_AIR, False)] if film else []
-        y0 = film
-        for x in sensor.layers:
-            stack.append((y0, y0 + x.thickness, x.k, x.rho_c, x.heated))
-            y0 += x.thickness
-        self.sense_y = film + sensor.depth
+    R_contact: np.ndarray | None = None
+    j_contact: int = 0
 
-        bounds = np.cumsum([-patch.tissue_depth, *[x.thickness for x in patch.layers]])
-        feats = []
-        for lo, hi, *_ in stack:
-            feats += [(lo, (hi - lo) / grid.cells), (hi, (hi - lo) / grid.cells)]
-        ybreaks = [*bounds, 0.0, self.sense_y, *[s[1] for s in stack]]
-        self.y = _faces(ybreaks, feats, grid)
-        fx = min(t, a) / grid.cells
-        xb = [(a, fx)] + ([(edge, fx)] if contact == "K1" else [])
-        wide = replace(grid, max_cell=X / 20)
-        self.x = _faces([0.0, X, *[p for p, _ in xb]], xb, wide)
-
-        xc = 0.5 * (self.x[1:] + self.x[:-1])
-        yc = 0.5 * (self.y[1:] + self.y[:-1])
-        self.dx, self.dy = np.diff(self.x), np.diff(self.y)
+    def set_mesh(self, patch, layers, x, y, shape, one_sided=True):
+        self.patch, self.shape, self.x, self.y = patch, shape, x, y
+        xc = 0.5 * (x[1:] + x[:-1])
+        yc = 0.5 * (y[1:] + y[:-1])
+        self.xc, self.yc = xc, yc
+        self.dx, self.dy = np.diff(x), np.diff(y)
         # Plan area of each column: annulus (disc) or both sides of 1 m of strip.
-        self.A = np.pi * np.diff(self.x**2) if shape == "disc" else 2.0 * self.dx
-        self.side = 2 * np.pi * self.x[1:-1] if shape == "disc" else np.full(len(xc) - 1, 2.0)
+        sides = 2.0 if one_sided else 1.0
+        self.A = np.pi * np.diff(x**2) if shape == "disc" else sides * self.dx
+        self.side = 2 * np.pi * x[1:-1] if shape == "disc" else np.full(len(xc) - 1, sides)
         self.V = self.A[:, None] * self.dy[None, :]
 
-        idx = np.clip(np.searchsorted(bounds, yc) - 1, 0, len(patch.layers) - 1)
-        col = lambda f: np.array([f(patch.layers[i]) for i in idx])  # noqa: E731
+        bounds = np.cumsum([-patch.tissue_depth, *[z.thickness for z in layers]])
+        idx = np.clip(np.searchsorted(bounds, yc) - 1, 0, len(layers) - 1)
+        col = lambda f: np.array([f(layers[i]) for i in idx])  # noqa: E731
         ones = np.ones((len(xc), 1))
         self.k0, self.rc0 = ones * col(lambda z: z.k), ones * col(lambda z: z.rho_c)
         self.perf, self.q_vol = ones * col(lambda z: z.perfusion), ones * col(lambda z: z.q_vol)
         self.is_muscle = ones * col(lambda z: float(z.name == "muscle"))
-
-        self.k1, self.rc1 = self.k0.copy(), self.rc0.copy()
-        inside = xc < a
-        heated = np.zeros_like(self.k0, dtype=bool)
-        for lo, hi, k, rc, hot in stack:
-            m = np.outer(inside, (yc > lo) & (yc < hi))
-            self.k1[m], self.rc1[m] = k, rc
-            heated |= m & hot
-        if contact == "K1":
-            m = np.outer((xc > a) & (xc < edge), (yc > 0) & (yc < t))
-            self.k1[m], self.rc1[m] = K_AIR, RHO_C_AIR
-        # Power density for 1 W in the whole sensor. The strip carries that watt
-        # over its length footprint / width, i.e. width / footprint per metre.
+        self.is_skin = ones * col(lambda z: float(z.name == "skin")) > 0
         self.unit_power = np.zeros_like(self.k0)
-        if heated.any():
-            per = 1.0 if shape == "disc" else sensor.width / sensor.footprint_m2
-            self.unit_power[heated] = per / self.V[heated].sum()
-        self.inside = inside
 
     def matrix(self, k):
         """Conductance matrix (W/K) including perfusion and both boundaries."""
         nx, ny = k.shape
         idx = np.arange(nx * ny).reshape(nx, ny)
         ry, rx = 0.5 * self.dy[None, :] / k, 0.5 * self.dx[:, None] / k
-        Gy = self.A[:, None] / (ry[:, :-1] + ry[:, 1:])
+        R_y = ry[:, :-1] + ry[:, 1:]
+        if self.R_contact is not None:
+            R_y[:, self.j_contact - 1] += self.R_contact
+        Gy = self.A[:, None] / R_y
         Gx = self.side[:, None] * self.dy[None, :] / (rx[:-1] + rx[1:])
         i = np.concatenate([idx[:, :-1].ravel(), idx[:-1].ravel()])
         j = np.concatenate([idx[:, 1:].ravel(), idx[1:].ravel()])
@@ -374,6 +338,65 @@ class _Model:
         src = self.perf * (self.patch.T_arterial - T) + self.q_vol + power * self.unit_power
         out = (g_top * (T[:, -1] - self.patch.T_ambient)).sum()
         return float(abs(q_in + (src * self.V).sum() - out) / abs(out))
+
+
+class _Model(Field):
+    """Assembled patch for one sensor, shape and contact case."""
+
+    def __init__(self, patch, sensor, shape, contact, grid, lateral, lift_film=LIFT_FILM_M):
+        if shape not in SHAPES:
+            raise ValueError(f"shape must be one of {SHAPES}, got {shape!r}")
+        if contact not in CONTACTS:
+            raise ValueError(f"contact must be one of {CONTACTS}, got {contact!r}")
+        t, a = sensor.thickness, sensor.half_width(shape)
+        if not lift_film > 0:
+            raise ValueError("lift_film must be positive")
+        film = lift_film if contact == "K2" else 0.0
+        if film + t >= patch.liner.thickness:
+            raise ValueError("the sensor must be thinner than the liner")
+        X = max(MIN_LATERAL_M, LATERAL_RADII * a) if lateral is None else lateral
+        edge = a + 2 * t if contact == "K1" else a
+        if X <= edge:
+            raise ValueError("the patch must be wider than the sensor and its gap")
+        self.sensor, self.a = sensor, a
+
+        # Stack above the skin: (bottom, top, k, rho_c, heated)
+        stack = [(0.0, film, K_AIR, RHO_C_AIR, False)] if film else []
+        y0 = film
+        for x in sensor.layers:
+            stack.append((y0, y0 + x.thickness, x.k, x.rho_c, x.heated))
+            y0 += x.thickness
+        self.sense_y = film + sensor.depth
+
+        bounds = np.cumsum([-patch.tissue_depth, *[x.thickness for x in patch.layers]])
+        feats = []
+        for lo, hi, *_ in stack:
+            feats += [(lo, (hi - lo) / grid.cells), (hi, (hi - lo) / grid.cells)]
+        ybreaks = [*bounds, 0.0, self.sense_y, *[s[1] for s in stack]]
+        y = _faces(ybreaks, feats, grid)
+        fx = min(t, a) / grid.cells
+        xb = [(a, fx)] + ([(edge, fx)] if contact == "K1" else [])
+        wide = replace(grid, max_cell=X / 20)
+        x = _faces([0.0, X, *[p for p, _ in xb]], xb, wide)
+        self.set_mesh(patch, patch.layers, x, y, shape)
+        xc, yc = self.xc, self.yc
+
+        self.k1, self.rc1 = self.k0.copy(), self.rc0.copy()
+        inside = xc < a
+        heated = np.zeros_like(self.k0, dtype=bool)
+        for lo, hi, k, rc, hot in stack:
+            m = np.outer(inside, (yc > lo) & (yc < hi))
+            self.k1[m], self.rc1[m] = k, rc
+            heated |= m & hot
+        if contact == "K1":
+            m = np.outer((xc > a) & (xc < edge), (yc > 0) & (yc < t))
+            self.k1[m], self.rc1[m] = K_AIR, RHO_C_AIR
+        # Power density for 1 W in the whole sensor. The strip carries that watt
+        # over its length footprint / width, i.e. width / footprint per metre.
+        if heated.any():
+            per = 1.0 if shape == "disc" else sensor.width / sensor.footprint_m2
+            self.unit_power[heated] = per / self.V[heated].sum()
+        self.inside = inside
 
     def plane(self, T, k, y) -> tuple[float, float]:
         """Mean (temperature, outward flux) over the footprint on the face at y."""
