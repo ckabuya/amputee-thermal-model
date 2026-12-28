@@ -95,10 +95,11 @@ Public calibration data are thin. Mathur et al. (2016) covers only **2 subjects*
 
 ### Sensor Model (since v0.2.0 P2.4)
 
-The ML features are computed from simulated interface and liner thermistors with per-session offset, drift, white noise, quantisation and partial lesion overlap (`data.sensors.SensorModel`). These are still not modelled:
-- **Motion artifacts** during heel strike (transient spikes)
-- **Thermal contact loss** when the liner shifts (dropouts)
-- **Sampling jitter and packet loss** (BLE)
+The ML features are computed from simulated interface and liner thermistors with per-session offset, drift, white noise, quantisation and partial lesion overlap (`data.sensors.SensorModel`). By default these are not modelled:
+- **Motion artifacts** during heel strike (transient spikes); opt-in, with assumed sizes (MA1, below)
+- **Thermal contact loss** when the liner shifts; opt-in, with assumed sizes (MA1, below)
+- **Packet loss** (BLE); opt-in, with assumed rates (MA1, below)
+- **Sampling jitter**; not available
 
 The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropout separately. The sensor error magnitudes are assumptions, bounded by wearable-sensor accuracy requirements, not by measurements of a specific device.
 
@@ -107,6 +108,8 @@ The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropo
 **Sensor placement (roadmap 4.2 PL1; provisional).** In the two-region model a sensor is on the lesion or off it; partial coverage is the overlap weight o of the sensor model, not a distance. On the current model, accuracy falls steadily as coverage falls (subject + climate holdout 0.45 with the sensor fully on the lesion, 0.43 at 75 %, 0.40 at 50 %, 0.32 with no coverage), so a localized sensor must sit mostly on the lesion. Over a dressed ulcer, a liner-embedded sensor reads a *cool* spot, not a warm one. The lesion is a full-length strip of the circumference, and its contrast hardly depends on the strip width; this says nothing about small round lesions, which lose heat sideways in both directions. Turning coverage into sensor spacing needs an in-plane spatial model or the bench phantom. See [hypotheses/PL1_sensor_placement.md](hypotheses/PL1_sensor_placement.md).
 
 **The sensor's own thermal effect (roadmap 4.2 ST1; provisional).** A sensor at the interface has its own thermal resistance and misreads in proportion to the heat flux through it. The default sensor model leaves this out; `SensorModel(flux_resistance_min=..., flux_resistance_max=...)` adds it. At the worst end of the assumed brackets, all six sensor types studied bias the lesion contrast by more than 0.03 °C (95th percentile 0.07–0.29 °C with equal contact) and the absolute reading by 0.3–1.4 °C. A printed film stays within the contrast limit unless it is thick, poorly conducting and read on its liner side. **Pre-donning zeroing does not remove this error,** because the flux is zero on the bench: with the thickest probe, the zeroed accuracy falls from 0.52 to 0.49. See [hypotheses/ST1_sensor_thermal_effect.md](hypotheses/ST1_sensor_thermal_effect.md).
+
+**Motion artefacts and dropouts (roadmap 4.2 MA1; provisional).** The default sensor model has no error that depends on walking and never loses a sample; opt-in fields of `SensorModel` add spikes, lift-off, missing samples and the failure of one sensor. **Every size is an assumption: no in-socket measurement was found.** Within the assumed brackets, accuracy tolerates motion spikes (up to 20 % of walking records, 2 °C) and missing samples (up to 20 %, or a 5-min gap). It does not tolerate a sensor that stays lifted by a 0.5 mm air film (holdout accuracy 0.52 to 0.41) or one interface sensor failing (0.52 to 0.43 for a classifier that has not seen the fault). Robust processing does not repair either, so contact and wiring must be secured or faults detected. The walking change of the hotspot difference is unreliable in all four groups of artefacts. See [hypotheses/MA1_motion_artefacts.md](hypotheses/MA1_motion_artefacts.md).
 
 ---
 

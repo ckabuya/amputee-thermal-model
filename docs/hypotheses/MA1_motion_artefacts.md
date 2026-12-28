@@ -193,3 +193,117 @@ Checked in Scite on 28 December 2026: M1, M2, M4, M5 and M6 match their DOIs and
 - [M4] Mitigation of data packet loss in Bluetooth Low Energy-based wearable healthcare ecosystem (2021). *Biosensors* 11(10), 350. https://doi.org/10.3390/bios11100350
 - [M5] Investigation into off-body links for wrist mounted antennas in Bluetooth systems (2015). *LAPC 2015*. https://doi.org/10.1109/LAPC.2015.7366050
 - [M6] Mathur et al. 2016 (references entry 10), Methods.
+
+## Result (2026-12-28, provisional)
+
+Run with `scripts/ma1_motion_artefacts.py` (pre-registration commit 76187fc; code and script 1cbaf1a). Metrics: [`docs/changes/metrics/ma1_motion_artefacts.json`](../changes/metrics/ma1_motion_artefacts.json). Run time 48 min.
+
+**Guards.** All passed. D at seed 42 reproduces v0.4.0 (0.518 / 0.448), Z2 at seeds 42–44 the committed Z1 values, and all 160 R_eff values shared with ST1 are identical. The 0.5 mm solutions change by at most 0.4 % on a finer grid. `delta_total_c` is unchanged in N1, N2, L1 and L2, and no feature is missing.
+
+### Lift-off resistance ΔR (10⁻³ m²K/W, largest over S1a and S5 at every ST1 corner)
+
+| Film | Standard silicone | Polyurethane gel | TPE | Pelite foam |
+|---|---|---|---|---|
+| 0.05 mm, default | 1.54 | 1.57 | 1.51 | 1.82 |
+| 0.5 mm, default | 12.9 | 13.4 | 12.4 | 15.4 |
+| 0.05 mm, sourced | 1.43 | 1.48 | 1.40 | 1.79 |
+| 0.5 mm, sourced | 12.2 | 12.7 | 11.7 | 14.9 |
+
+At the ST1 median flux of 133 W/m² (10 °C room), a fully lifted sensor under standard silicone reads 0.2 °C too low with the thin film and 1.7 °C too low with the thick one.
+
+### Classification (sensor_only, subject + climate holdout, mean over seeds 42–44)
+
+Clean Z2 is 0.518 with standard and 0.503 with robust processing. The cost is relative to 0.518; a negative cost is a gain. The larger of the matched and shifted costs counts (bold: above the limit of 0.03).
+
+| Setting | Matched, standard | Shifted, standard | Cost, standard | Matched, robust | Shifted, robust | Cost, robust |
+|---|---|---|---|---|---|---|
+| N1 | 0.524 | 0.521 | −0.003 | 0.507 | 0.503 | 0.015 |
+| N2 | 0.518 | 0.507 | 0.011 | 0.498 | 0.504 | 0.020 |
+| L1 | 0.516 | 0.531 | 0.003 | 0.502 | 0.508 | 0.016 |
+| L2 | 0.491 | 0.505 | 0.027 | 0.482 | 0.509 | **0.036** |
+| LP1 | 0.517 | 0.535 | 0.001 | 0.492 | 0.514 | 0.026 |
+| LP2 | 0.412 | 0.405 | **0.113** | 0.420 | 0.418 | **0.100** |
+| M1 | 0.515 | 0.514 | 0.004 | 0.510 | 0.509 | 0.010 |
+| M2 | 0.513 | 0.510 | 0.009 | 0.509 | 0.507 | 0.011 |
+| M3 | 0.515 | 0.519 | 0.003 | 0.493 | 0.502 | 0.025 |
+| M4 | 0.451 | 0.431 | **0.088** | 0.490 | 0.474 | **0.044** |
+| C1 | 0.515 | 0.535 | 0.003 | 0.516 | 0.514 | 0.004 |
+| C2 | 0.397 | 0.397 | **0.122** | 0.409 | 0.415 | **0.109** |
+
+- **Robust processing costs 0.015 on clean data.** It is within the limit, so it may be recommended, but no group needs it (see the decision).
+- **Without zeroing:** D 0.434, C1 0.426, C2 0.407.
+- **Sourced check (seed 42):** Z2 0.539, C2 0.307. The cost is 0.232, against 0.156 on the default basis at the same seed.
+- GroupKFold and liner-holdout values are in the metrics file.
+
+### Features: disturbance ratio ρ, standard / robust processing
+
+Robust means ρ ≤ 0.33.
+
+| Feature | N1 | N2 | L1 | L2 | LP1 | LP2 | M1 | M2 | M3 | M4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `delta_total_c` | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.36 / 0.37 | 2.91 / 2.92 | 0.12 / 0.08 | 0.24 / 0.16 | 0.00 / 0.00 | 1.15 / 1.13 |
+| `walk_ramp_c_per_min` | 0.21 / 0.05 | 1.80 / 0.13 | 0.15 / 0.16 | 1.20 / 0.99 | 0.15 / 0.16 | 1.18 / 0.99 | 0.03 / 0.04 | 0.06 / 0.09 | 0.18 / 0.24 | 0.94 / 0.77 |
+| `rec_slope_c_per_min` | 0.04 / 0.01 | 0.39 / 0.03 | 0.05 / 0.07 | 0.39 / 0.08 | 0.18 / 0.28 | 1.34 / 1.28 | 0.05 / 0.15 | 0.10 / 0.24 | 0.00 / 0.01 | 0.80 / 2.20 |
+| `mean_hotspot_diff_c` | 0.03 / 0.01 | 0.24 / 0.05 | 0.08 / 0.08 | 0.66 / 0.66 | 0.19 / 0.19 | 1.62 / 1.62 | 0.01 / 0.01 | 0.02 / 0.02 | 0.04 / 0.03 | 0.81 / 0.16 |
+| `hotspot_diff_walk_change` | 1.24 / 0.25 | 10.98 / 2.32 | 0.60 / 0.58 | 4.38 / 4.35 | 0.60 / 0.58 | 4.38 / 4.35 | 0.25 / 0.17 | 0.51 / 0.36 | 0.07 / 0.15 | 2.38 / 0.48 |
+| `mean_skin_liner_grad_c` | 0.01 / 0.00 | 0.06 / 0.01 | 0.03 / 0.03 | 0.21 / 0.21 | 0.06 / 0.06 | 0.53 / 0.53 | 0.00 / 0.00 | 0.00 / 0.00 | 0.01 / 0.01 | 0.13 / 0.07 |
+| `loc_skin_liner_diff_mean` | 0.01 / 0.00 | 0.05 / 0.01 | 0.02 / 0.02 | 0.18 / 0.18 | 0.05 / 0.05 | 0.44 / 0.44 | 0.00 / 0.00 | 0.00 / 0.00 | 0.01 / 0.01 | 0.10 / 0.06 |
+
+Features that are robust in every setting of the group:
+
+| Group | Standard processing | Robust processing |
+|---|---|---|
+| Spikes | `delta_total_c`, `mean_hotspot_diff_c`, both skin–liner gradients | all except `hotspot_diff_walk_change` |
+| Lift-off | none | none |
+| Missing samples | all except `hotspot_diff_walk_change` | all except `hotspot_diff_walk_change` |
+| Sensor failure | both skin–liner gradients | `mean_hotspot_diff_c`, both skin–liner gradients |
+
+- **`hotspot_diff_walk_change` is the weakest feature.** It is the difference of two single records, one of them during walking. It fails in all four groups, with either processing.
+- **The gradients look robust partly because they vary so much.** Their SD within a condition is about 0.9–1.0 °C, against 0.2 °C for `mean_hotspot_diff_c`. The same error is therefore a smaller fraction of it.
+- **Robust processing makes one case worse.** After a sensor failure, ρ of `rec_slope_c_per_min` rises from 0.80 to 2.20. When the sensor fails early in recovery, the slope rests on a few records and is noisy.
+
+Descriptive ratings of the other features (standard processing) are in the metrics file.
+
+### Predictions
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| P1 | M1 and M2 each cost ≤ 0.02 | 0.004, 0.009 | confirmed |
+| P2 | M3 costs ≤ 0.03 | 0.003 | confirmed |
+| P3 | N1 costs ≤ 0.02; N2 > 0.03, half recovered | N1 −0.003; N2 0.011, robust 0.020 | **wrong**: N2 is also cheap |
+| P4 | L1 and LP1 each cost ≤ 0.03 | 0.003, 0.001 | confirmed |
+| P5 | LP2 costs > 0.05, less than half recovered | 0.113, robust 0.100 | confirmed |
+| P6 | `hotspot_diff_walk_change` has the largest ρ in N2 and L2 | 11.0 and 4.4, the largest in both | confirmed |
+| P7 | `mean_hotspot_diff_c` robust to N2, not to LP2 | 0.24 and 1.62 | confirmed |
+| P8 | M4 costs > 0.03, half recovered | 0.088, robust 0.044 | **wrong**, narrowly: 49.5 % recovered |
+| P9 | shifted cost ≥ matched cost in N2, L2 and LP2 | L2: 0.013 against 0.027 | **wrong** for L2 |
+| P10 | C2 costs less without zeroing | 0.027 against 0.122 | confirmed |
+| P11 | sourced cost of C2: same sign, at least half the size | 0.232 against 0.156 | confirmed |
+
+**On P3.** Severe spikes ruin `hotspot_diff_walk_change` (ρ = 11) and the walking ramp (1.8), yet accuracy hardly falls. The features that average the whole session stay intact. This suggests that the classifier relies on those, but MA1 did not test it.
+
+**On P10.** With severe artefacts the benefit of zeroing disappears: C2 scores 0.397 with it and 0.407 without. Zeroing pays only if the sensors then keep their contact.
+
+### Decision
+
+| Group | Decision | Meaning |
+|---|---|---|
+| **Spikes** | **D1** | Tolerable up to p 0.20 and 2 °C. No requirement |
+| **Missing samples** | **D1** | Tolerable up to 20 % lost packets, or a 5-min gap in walking. No requirement |
+| **Lift-off** | **D3** | Hardware requirement: LP2 fails with either processing |
+| **Sensor failure** | **D3** | Hardware requirement: M4 fails with either processing |
+
+- **Lift-off.** With standard processing L1, L2 and LP1 pass and only LP2 fails. A thin film (0.05 mm) is tolerable even if it lasts, and a thick one (0.5 mm) if contact recovers after walking. L2 is close to the limit (0.027). The requirement is that a sensor must not stay lifted by a film as thick as 0.5 mm. The limit between 0.05 and 0.5 mm was not studied. With robust processing L2 fails too (0.036).
+- **Sensor failure.** The loss of one interface sensor must be prevented or detected. Robust processing halves the cost but leaves 0.044.
+- **Robust processing is not recommended for any group.** It does not bring a failing group within the limit, and it costs a little on clean data.
+- **Defaults.** The artefact fields and robust processing stay opt-in. No ablation row is added and no feature set is changed.
+
+### Limitations of the result
+
+- **Sizes are assumed.** D1 holds only up to the sizes tested, and nothing here says how often these errors occur in a socket.
+- **Small differences are not resolved.** The three sensor seeds of clean Z2 span 0.505–0.544, on one cohort. Costs of 0.01–0.02 and the negative ones are within that spread. The narrow verdicts (L2, and M4 with robust processing) could change on another cohort.
+- **D1 is about accuracy with these nine features.** A single feature can still be useless under the same artefact.
+- **ΔR is the worst case** over two sensor types and their brackets.
+- The points under *Limitations known in advance* apply unchanged.
+
+**Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
