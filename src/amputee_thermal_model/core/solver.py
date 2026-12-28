@@ -154,6 +154,10 @@ class ThermalConductances:
     V_fat_in: float = 0.0
     R_ff: float = 0.0
     fat_shunt_factor_in: float = 1.0
+    # Split socket (LS1, ``socket_nodes = 2``): one socket node per zone, with
+    # the capacity and outer area shared as (1 - α) and α, joined by G_lat_k.
+    split_socket: bool = False
+    G_lat_k: float = 0.0  # Lateral socket (intact <-> localized)
 
     @property
     def has_fat(self) -> bool:
@@ -525,6 +529,21 @@ def compute_conductances(
     G_lk_intact = 1.0 / R_lk_intact
     G_lk_loc = 1.0 / R_lk_loc
 
+    # v0.2.0 P1.2: circumferential conduction within each layer. The localized
+    # sector (angle 2*pi*alpha) meets the intact sector at two boundaries. Each
+    # path runs from the localized node (mid-arc) to the boundary, arc
+    # pi*alpha*r, then on to the intact node, arc pi*(1-alpha)*r, through the
+    # layer cross-section thickness x L.
+    def lateral_G(k_loc: float, k_int: float, r_in: float, r_out: float) -> float:
+        if alpha <= 0.0 or alpha >= 1.0:
+            return 0.0
+        area = (r_out - r_in) * L
+        r_mid = 0.5 * (r_in + r_out)
+        R_boundary = np.pi * r_mid * (alpha / k_loc + (1 - alpha) / k_int) / area
+        return 2.0 / R_boundary
+
+    lateral_scale = getattr(params, "lateral_coupling_scale", 1.0)
+
     # Lateral conductances between intact and localized zones.
     if getattr(params, "lateral_model", "layer_cross_section") == "legacy":
         # v0.1.x: area alpha(1-alpha)*2*pi*r*L over arc pi*r*alpha, ignoring layer
@@ -539,22 +558,23 @@ def compute_conductances(
         G_lat_l = liner.k * A_lat_l / ell_lat_l if ell_lat_l > 0 else 0.0
         G_lat_l *= params.lateral_conductance_s / 0.04
     else:
-        # v0.2.0 P1.2: circumferential conduction within each layer. The
-        # localized sector (angle 2*pi*alpha) meets the intact sector at two
-        # boundaries. Each path runs from the localized node (mid-arc) to the
-        # boundary, arc pi*alpha*r, then on to the intact node, arc
-        # pi*(1-alpha)*r, through the layer cross-section thickness x L.
-        def lateral_G(k_loc: float, k_int: float, r_in: float, r_out: float) -> float:
-            if alpha <= 0.0 or alpha >= 1.0:
-                return 0.0
-            area = (r_out - r_in) * L
-            r_mid = 0.5 * (r_in + r_out)
-            R_boundary = np.pi * r_mid * (alpha / k_loc + (1 - alpha) / k_int) / area
-            return 2.0 / R_boundary
+        G_lat_s = lateral_scale * lateral_G(k_skin_loc, k_skin_intact, r_f, r_s)
+        G_lat_l = lateral_scale * lateral_G(liner.k, liner.k, r_s, r_l)
 
-        scale = getattr(params, "lateral_coupling_scale", 1.0)
-        G_lat_s = scale * lateral_G(k_skin_loc, k_skin_intact, r_f, r_s)
-        G_lat_l = scale * lateral_G(liner.k, liner.k, r_s, r_l)
+    # Split socket (LS1): the same path through the socket wall.
+    n_socket = getattr(params, "socket_nodes", 1)
+    if n_socket not in (1, 2):
+        raise ValueError(f"socket_nodes must be 1 or 2, got {n_socket!r}")
+    split_socket = n_socket == 2
+    if split_socket and not 0.0 < alpha < 1.0:
+        raise ValueError("socket_nodes=2 needs 0 < localized_fraction < 1")
+    if params.socket_lateral_scale < 0.0:
+        raise ValueError("socket_lateral_scale must be >= 0")
+    G_lat_k = 0.0
+    if split_socket:
+        G_lat_k = (
+            lateral_scale * params.socket_lateral_scale * lateral_G(k_socket, k_socket, r_l, r_k)
+        )
 
     # Outer surface area (frustum lateral area)
     A_out = np.pi * (r_k_p + r_k_d) * np.sqrt((r_k_p - r_k_d) ** 2 + L**2)
@@ -602,6 +622,8 @@ def compute_conductances(
         V_fat_in=V_fat_in,
         R_ff=R_ff,
         fat_shunt_factor_in=fat_shunt_factor_in,
+        split_socket=split_socket,
+        G_lat_k=G_lat_k,
     )
 
 
@@ -1049,6 +1071,15 @@ def doffing_window(params: ThermalParameters) -> tuple[float, float] | None:
     return start, start + params.doffing_duration_min * 60.0
 
 
+def temperature_state_size(conductances: ThermalConductances, has_localized: bool = True) -> int:
+    """Number of temperatures in the state: the base nodes, then the fat node(s)
+    (roadmap 2.1, S1), then the localized socket node (LS1)."""
+    c = conductances
+    n = 6 if has_localized else 4
+    n += (1 + int(c.split_fat)) if c.has_fat else 0
+    return n + int(c.split_socket and has_localized)
+
+
 def create_ode_system(
     conductances: ThermalConductances,
     liner: LinerSpec,
@@ -1073,6 +1104,9 @@ def create_ode_system(
     more entries after ``core_offset``: the vasomotor multipliers of the intact
     and localized skin. Without them the multipliers take their equilibrium
     values, which is what the algebraic steady state uses.
+
+    With a split socket (LS1) the socket entry is the intact zone, and the
+    localized socket node is the last entry of the temperature block.
     """
     if params.skin_vasomotor not in SKIN_VASOMOTOR_MODES:
         raise ValueError(
@@ -1142,7 +1176,11 @@ def create_ode_system(
     split = has_fat and conductances.split_fat
     C_fat = conductances.C_fat
     G_ff = conductances.G_ff
-    n_temp = (6 if has_localized else 4) + (1 if has_fat else 0) + (1 if split else 0)
+    # LS1: a split socket appends the localized socket node after the fat nodes.
+    split_socket = conductances.split_socket and has_localized
+    f_loc = params.localized_fraction
+    n_temp = temperature_state_size(conductances, has_localized)
+    C_socket_zone = ((1.0 - f_loc) * C_socket, f_loc * C_socket)
     core_model = getattr(params, "core_model", "exercise")
     if core_model not in CORE_MODELS:
         raise ValueError(f"core_model must be one of {CORE_MODELS}, got {core_model!r}")
@@ -1185,6 +1223,9 @@ def create_ode_system(
             T_m, T_si, T_li, T_k = y[:n_base]
             T_sl = T_si
             T_ll = T_li
+        # Socket zones: (temperature, share of the socket); one zone unless split.
+        T_kl = y[n_temp - 1] if split_socket else T_k
+        socket_zones = ((T_k, 1.0 - f_loc), (T_kl, f_loc)) if split_socket else ((T_k, 1.0),)
 
         # Metabolic heat
         Q_muscle, Q_skin = metabolic_heat_rate(
@@ -1304,21 +1345,27 @@ def create_ode_system(
             T_surf_l = T_surf_i
 
         # Ambient loss from the socket outer surface
-        if bare:
-            Q_amb = ambient_heat_loss(
-                T_k, params, conductances.A_out, 0.0, R_series=conductances.R_socket_out
+        def socket_loss(T: float, share: float) -> float:
+            if legacy_doffed:
+                h_base_doff = (
+                    params.h_base * h_mult * (1.0 + activity * (params.h_walk_scale - 1.0))
+                )
+                A = A_out_eff * share
+                T_kelvin = T + 273.15
+                T_inf = params.t_ambient + 273.15
+                Q_conv = h_base_doff * A * (T - params.t_ambient)
+                Q_rad = params.emissivity * STEFAN_BOLTZMANN * A * (T_kelvin**4 - T_inf**4)
+                return Q_conv + Q_rad
+            return ambient_heat_loss(
+                T,
+                params,
+                conductances.A_out * share,
+                0.0 if bare else activity,
+                R_series=conductances.R_socket_out / share,
             )
-        elif legacy_doffed:
-            h_base_doff = params.h_base * h_mult * (1.0 + activity * (params.h_walk_scale - 1.0))
-            T_k_kelvin = T_k + 273.15
-            T_inf = params.t_ambient + 273.15
-            Q_conv = h_base_doff * A_out_eff * (T_k - params.t_ambient)
-            Q_rad = params.emissivity * STEFAN_BOLTZMANN * A_out_eff * (T_k_kelvin**4 - T_inf**4)
-            Q_amb = Q_conv + Q_rad
-        else:
-            Q_amb = ambient_heat_loss(
-                T_k, params, conductances.A_out, activity, R_series=conductances.R_socket_out
-            )
+
+        Q_amb_zone = [socket_loss(T, share) for T, share in socket_zones]
+        Q_amb = sum(Q_amb_zone[1:], Q_amb_zone[0])
 
         # ODEs
         dT_m = (
@@ -1361,13 +1408,18 @@ def create_ode_system(
 
         dT_ll = (
             G_sl_loc * (T_sl - T_ll)
-            + G_lk_loc * (T_k - T_ll)
+            + G_lk_loc * (T_kl - T_ll)
             + conductances.G_lat_l * (T_li - T_ll)
             - Q_liner_in_l
             + Q_fric_l
         ) / C_liner_loc
 
-        dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
+        if split_socket:
+            Q_lat_k = conductances.G_lat_k * (T_kl - T_k)  # localized -> intact
+            dT_k = (G_lk_intact * (T_li - T_k) + Q_lat_k - Q_amb_zone[0]) / C_socket_zone[0]
+            dT_kl = (G_lk_loc * (T_ll - T_kl) - Q_lat_k - Q_amb_zone[1]) / C_socket_zone[1]
+        else:
+            dT_k = (G_lk_intact * (T_li - T_k) + G_lk_loc * (T_ll - T_k) - Q_amb) / C_socket
 
         if has_fat:
             if split:
@@ -1402,6 +1454,8 @@ def create_ode_system(
             dydt.append(dT_f)
         if split:
             dydt.append(dT_fi)
+        if split_socket:
+            dydt.append(dT_kl)
         dydt += [dM_intact, dM_loc]
         if has_perf_state:
             dydt.append(da_perf)
@@ -1482,6 +1536,9 @@ def create_ode_system(
         caps.append(C_fat)
     if split:
         caps.append(conductances.C_fat_in)
+    if split_socket:
+        caps[5] = C_socket_zone[0]
+        caps.append(C_socket_zone[1])
 
     def moisture_diagnostics(t: float, y: np.ndarray) -> dict:
         """Microclimate RH (fraction) per zone and area-integrated sweat and escape (kg/s).
@@ -1567,6 +1624,10 @@ class SimulationResult:
     T_fat: np.ndarray | None = None
     # Inner fat node of a split fat ring (S1); None unless fat_nodes = 2.
     T_fat_inner: np.ndarray | None = None
+    # Socket zones of a split socket (LS1); None unless socket_nodes = 2.
+    # T_socket is then their area-weighted mean.
+    T_socket_intact: np.ndarray | None = None
+    T_socket_localized: np.ndarray | None = None
 
     def mean_skin(self) -> np.ndarray:
         """Area-weighted mean skin temperature."""
@@ -1904,7 +1965,8 @@ def simulate_subject(
     # and the lagged hyperemia activity (starts at the initial activity level).
     a0 = activity.activity_at(float(t_span[0]))
     split_fat = conductances.has_fat and conductances.split_fat
-    n_temp0 = (6 if has_localized else 4) + (1 if conductances.has_fat else 0) + int(split_fat)
+    split_socket = conductances.split_socket and has_localized
+    n_temp = temperature_state_size(conductances, has_localized)
     # G3: a warm start in a cold room computes the initial state at the
     # pre-session ambient (``params.pre_ambient_c``); None keeps t_ambient.
     params0 = (
@@ -1913,12 +1975,12 @@ def simulate_subject(
         else replace(params, t_ambient=float(params.pre_ambient_c))
     )
     if initial_state == "uniform":
-        T0 = np.full(n_temp0, 32.5 if initial_temp is None else float(initial_temp))
+        T0 = np.full(n_temp, 32.5 if initial_temp is None else float(initial_temp))
     elif initial_state == "steady_state":
         ode0 = create_ode_system(
             conductances, liner, params0, lambda _t: a0, has_localized, geometry=geometry
         )
-        T0 = prosthesis_steady_state(ode0, n_temp0, float(t_span[0]), a0)
+        T0 = prosthesis_steady_state(ode0, n_temp, float(t_span[0]), a0)
     else:  # donning
         bare = bare_limb_steady_state(geometry, conductances, params0, a0)
         T_m0, T_si0, T_sl0 = bare[:3]
@@ -1930,6 +1992,8 @@ def simulate_subject(
         )
         if conductances.has_fat:
             T0 = np.append(T0, bare[3:])
+        if split_socket:
+            T0 = np.append(T0, ta)
     # Core rise (P1.6): at its equilibrium for the initial activity, like the
     # tissue in the steady-state and donning starts; 0 for the v0.1 uniform start.
     core0 = 0.0 if initial_state == "uniform" else core_temperature_offset_steady(a0, params)
@@ -1967,7 +2031,6 @@ def simulate_subject(
 
     # Extract temperatures and area-specific moisture film states.
     n_base = 6 if has_localized else 4
-    n_temp = n_base + (1 if conductances.has_fat else 0) + int(split_fat)
     T_fat = sol_y[n_base] if conductances.has_fat else None
     T_fat_inner = sol_y[n_base + 1] if split_fat else None
     if has_localized:
@@ -1976,6 +2039,10 @@ def simulate_subject(
         T_m, T_si, T_li, T_k = sol_y[:n_base]
         T_sl = T_si
         T_ll = T_li
+    T_ki, T_kl = T_k, T_k  # the socket seen by each zone
+    if split_socket:
+        T_kl = sol_y[n_temp - 1]
+        T_k = (1 - params.localized_fraction) * T_ki + params.localized_fraction * T_kl
     M_film_intact = sol_y[n_temp]
     M_film_loc = sol_y[n_temp + 1]
     a_perf = sol_y[n_temp + 2]
@@ -2033,10 +2100,12 @@ def simulate_subject(
         vapour_escaped_g=escape_g,
         T_interface_intact=T_if_i,
         T_interface_loc=T_if_l,
-        T_liner_socket_intact=T_li + conductances.liner_socket_weight * (T_k - T_li),
-        T_liner_socket_loc=T_ll + conductances.liner_socket_weight * (T_k - T_ll),
+        T_liner_socket_intact=T_li + conductances.liner_socket_weight * (T_ki - T_li),
+        T_liner_socket_loc=T_ll + conductances.liner_socket_weight * (T_kl - T_ll),
         initial_state=initial_state,
         doffed=doffed,
         T_fat=T_fat,
         T_fat_inner=T_fat_inner,
+        T_socket_intact=T_ki if split_socket else None,
+        T_socket_localized=T_kl if split_socket else None,
     )

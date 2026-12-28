@@ -91,6 +91,7 @@ k_skin_loc,lesion and scenario,k_s^l,Lesion skin conductivity,W/(m K),0.36,TP.k_
 loc_gap_resistance,lesion and scenario,R''_gap,Lesion dressing/exudate resistance,m2 K/W,0.0,TP.loc_gap_resistance,population (by condition),A,,,,,,,,,,,,,,,2-3 mm dressing foam at k 0.05-0.1 gives 0.005-0.06 (derived)
 loc_moisture_boost,lesion and scenario,b_l,Lesion exudate multiplier,-,1.0,TP.loc_moisture_boost,population (by condition),A,,,,,,,,,,,,,,to source,
 lateral_coupling_scale,lesion and scenario,-,Multiplier on circumferential conductance,-,1.0,TP.lateral_coupling_scale,fixed,-,,,,,,,,,,,,,,,1 = geometric value from the layer cross-section (4.10)
+socket_lateral_scale,lesion and scenario,-,Multiplier on the socket's circumferential conductance (LS1),-,1.0,TP.socket_lateral_scale,fixed,-,,,,,,,,,,,,,,,1 = geometric value from the layer cross-section; used only with socket_nodes = 2 (opt-in)
 hotspot_heat_w,lesion and scenario,Q_hs,Fixed extra heat at lesion,W,0.0,TP.hotspot_heat_w,fixed,-,,,,,,,,,,,,,,,Zero: inflammation acts through perfusion
 t_ambient,lesion and scenario,T_inf,Ambient temperature,degC,25.0,TP.t_ambient,scenario,-,,,,,,,,,,,,,,,"Cohort: 10, 20, 25, 30; studies as reported"
 rh,lesion and scenario,phi,Ambient relative humidity,-,0.5,TP.rh,scenario,-,,,,,,,,,,,,,,,"Cohort: 0.35, 0.60, 0.85"

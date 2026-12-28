@@ -311,6 +311,15 @@ class ThermalParameters:
     # lateral_conductance_s / 0.04 as a multiplier and ignored layer thickness).
     lateral_model: str = "layer_cross_section"
     lateral_conductance_s: float = 0.04  # legacy only (lateral_model="legacy")
+    # Socket nodes (LS1, docs/hypotheses/LS1_liner_socket_film.md). 1 (default):
+    # one socket node shared by the intact and localized zones, i.e. a socket
+    # that conducts perfectly sideways. 2 (opt-in): one node per zone, joined by
+    # circumferential conduction through the socket wall as in skin and liner.
+    # Ignored without a localized zone.
+    socket_nodes: int = 1
+    # Scales the socket's circumferential conductance (socket_nodes = 2 only);
+    # very large values reproduce the shared node.
+    socket_lateral_scale: float = 1.0
 
     # Interface
     interface_gap_resistance: float = (
