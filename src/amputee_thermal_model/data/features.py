@@ -100,6 +100,8 @@ class RunFeatures:
 
 
 PROCESSINGS = ("standard", "robust")
+SKIN_SOURCES = ("interface", "liner_socket")
+LINER_SOURCES = ("liner", "liner_socket")
 ROBUST_WINDOW = 5  # records, for the running median and the point values (MA1)
 
 
@@ -159,6 +161,12 @@ class FeatureExtractor:
     ``SENSOR_ONLY_FEATURES`` with medians and Theil-Sen slopes on valid records
     instead; every other feature keeps the standard processing. See
     docs/hypotheses/MA1_motion_artefacts.md.
+
+    ``skin_source`` and ``liner_source`` name the sensor pair that the ``skin_*``
+    / ``hotspot_*`` and the ``liner_*`` features are computed from (roadmap 4.2
+    LS1). ``"liner_socket"`` needs ``SensorModel(liner_socket_channels=True)``;
+    the names of the features do not change. See
+    docs/hypotheses/LS1_liner_socket_film.md.
     """
 
     def __init__(
@@ -171,12 +179,25 @@ class FeatureExtractor:
         sensor_model: SensorModel | None = None,
         seed: int = 0,
         processing: str = "standard",
+        skin_source: str = "interface",
+        liner_source: str = "liner",
     ):
         if signal not in ("interface", "skin"):
             raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
         if processing not in PROCESSINGS:
             raise ValueError(f"processing must be one of {PROCESSINGS}, got {processing!r}")
+        if skin_source not in SKIN_SOURCES:
+            raise ValueError(f"skin_source must be one of {SKIN_SOURCES}, got {skin_source!r}")
+        if liner_source not in LINER_SOURCES:
+            raise ValueError(f"liner_source must be one of {LINER_SOURCES}, got {liner_source!r}")
+        if "liner_socket" in (skin_source, liner_source):
+            if sensor_model is None or not sensor_model.liner_socket_channels:
+                raise ValueError("the liner_socket source needs liner_socket_channels=True")
+            if processing != "standard":
+                raise ValueError("robust processing is not defined for the liner_socket source")
         self.processing = processing
+        self.skin_source = skin_source
+        self.liner_source = liner_source
         self.walk_start_min = walk_start_min
         self.walk_end_min = walk_end_min
         self.recovery_end_min = recovery_end_min
@@ -250,10 +271,10 @@ class FeatureExtractor:
         filled = ch
         if self.sensor_model.has_artefacts:
             filled = {name: fill_missing(t, ch[name]) for name in CHANNELS}
-        T_skin = filled["interface_intact"]
-        T_skin_loc = filled["interface_loc"]
-        T_liner = filled["liner_intact"]
-        T_liner_loc = filled["liner_loc"]
+        T_skin = filled[f"{self.skin_source}_intact"]
+        T_skin_loc = filled[f"{self.skin_source}_loc"]
+        T_liner = filled[f"{self.liner_source}_intact"]
+        T_liner_loc = filled[f"{self.liner_source}_loc"]
         T_muscle = result.T_muscle
         T_socket = result.T_socket
 

@@ -13,6 +13,8 @@ Channels
   not the skin node.
 - ``liner_intact`` / ``liner_loc``: sensors embedded in the liner (the liner
   node temperature), for liner-only hardware.
+- ``liner_socket_intact`` / ``liner_socket_loc`` (opt-in, below): sensors
+  between the liner and the socket (the solver's ``T_liner_socket_*``).
 
 Error model per channel, per session
 ------------------------------------
@@ -75,6 +77,14 @@ draws come after every other draw. If any artefact is on, the draws of all four
 kinds are made, so settings that differ only in their artefacts share the same
 noise. All sizes are ASSUMED; see docs/hypotheses/MA1_motion_artefacts.md.
 
+Liner-socket channels (opt-in, roadmap 4.2 LS1)
+-----------------------------------------------
+``liner_socket_channels=True`` adds the two liner-socket channels, with the same
+error model and the same lesion overlap. Their draws come after every other draw,
+and they are zeroed as a group of their own, so the four channels above do not
+change. Not combined with motion artefacts, whose effect here is not defined.
+See docs/hypotheses/LS1_liner_socket_film.md.
+
 The defaults are ASSUMED values for wearable thermistor arrays. The ranges and
 their reasoning are in docs/changes/v0.2.0_physics_revision.md#p24.
 """
@@ -89,6 +99,7 @@ import numpy as np
 from ..core.solver import compute_conductances
 
 CHANNELS = ("interface_intact", "interface_loc", "liner_intact", "liner_loc")
+LINER_SOCKET_CHANNELS = ("liner_socket_intact", "liner_socket_loc")
 FLUX_CHANNELS = ("interface_intact", "interface_loc")
 
 
@@ -114,6 +125,7 @@ class SensorModel:
     loss_probability: float = 0.0  # per sample, all channels together (0 = off)
     gap_min: float = 0.0  # one gap in all channels during walking (0 = off)
     interface_failure: bool = False  # one interface sensor stops for good
+    liner_socket_channels: bool = False  # add the two liner-socket channels (LS1)
 
     def __post_init__(self):
         for name in (
@@ -146,6 +158,8 @@ class SensorModel:
             raise ValueError("spike_probability and spike_sd must be set together")
         if not 0.0 <= self.loss_probability < 1.0:
             raise ValueError("need 0 <= loss_probability < 1")
+        if self.liner_socket_channels and self.has_artefacts:
+            raise ValueError("motion artefacts are not defined for the liner-socket channels")
 
     @property
     def has_flux_error(self) -> bool:
@@ -204,7 +218,7 @@ def session_rng(seed: int, *keys) -> np.random.Generator:
     return np.random.default_rng([int(seed), tag])
 
 
-def _source_arrays(result, signal: str) -> dict[str, np.ndarray]:
+def _source_arrays(result, signal: str, liner_socket: bool = False) -> dict[str, np.ndarray]:
     if signal == "interface":
         if result.T_interface_intact is None or result.T_interface_loc is None:
             raise ValueError("result has no interface temperatures")
@@ -213,12 +227,18 @@ def _source_arrays(result, signal: str) -> dict[str, np.ndarray]:
         a, b = result.T_skin_intact, result.T_skin_localized
     else:
         raise ValueError(f"signal must be 'interface' or 'skin', got {signal!r}")
-    return {
+    out = {
         "interface_intact": np.asarray(a, float),
         "interface_loc": np.asarray(b, float),
         "liner_intact": np.asarray(result.T_liner_intact, float),
         "liner_loc": np.asarray(result.T_liner_localized, float),
     }
+    if liner_socket:
+        if result.T_liner_socket_intact is None or result.T_liner_socket_loc is None:
+            raise ValueError("result has no liner-socket temperatures")
+        out["liner_socket_intact"] = np.asarray(result.T_liner_socket_intact, float)
+        out["liner_socket_loc"] = np.asarray(result.T_liner_socket_loc, float)
+    return out
 
 
 def interface_heat_flux(result, geometry, liner, params) -> dict[str, np.ndarray]:
@@ -266,7 +286,7 @@ def observe(
     (walk onset and end, minutes) is required only when the model has motion
     artefacts or dropouts; missing samples are then returned as NaN.
     """
-    true = _source_arrays(result, signal)
+    true = _source_arrays(result, signal, model.liner_socket_channels)
     if model.is_ideal:
         return {k: v.copy() for k, v in true.items()}
     if rng is None:
@@ -284,19 +304,27 @@ def observe(
         overlap * true["interface_loc"] + (1 - overlap) * true["interface_intact"]
     )
     true["liner_loc"] = overlap * true["liner_loc"] + (1 - overlap) * true["liner_intact"]
+    if model.liner_socket_channels:
+        true["liner_socket_loc"] = (
+            overlap * true["liner_socket_loc"] + (1 - overlap) * true["liner_socket_intact"]
+        )
 
     t_h = (np.asarray(result.time_min, float) - float(result.time_min[0])) / 60.0
     analogue = {}
     offsets = {}
-    for name in CHANNELS:
-        b = rng.normal(0.0, model.offset_sd)
-        offsets[name] = b
-        analogue[name] = (
-            true[name]
-            + b
-            + rng.normal(0.0, model.drift_sd_c_per_h) * t_h
-            + rng.normal(0.0, model.white_sd, size=t_h.shape)
-        )
+
+    def read(names):
+        for name in names:
+            b = rng.normal(0.0, model.offset_sd)
+            offsets[name] = b
+            analogue[name] = (
+                true[name]
+                + b
+                + rng.normal(0.0, model.drift_sd_c_per_h) * t_h
+                + rng.normal(0.0, model.white_sd, size=t_h.shape)
+            )
+
+    read(CHANNELS)
     b_hat = None
     if model.zeroing_window_min > 0:
         if t_room is None:
@@ -320,12 +348,17 @@ def observe(
         artefacts = _artefacts(np.asarray(result.time_min, float), model, rng, walk_min, q_seen)
         for name, error in artefacts["error"].items():
             analogue[name] = analogue[name] + error
+    # The liner-socket draws come last of all (LS1).
+    if model.liner_socket_channels:
+        read(LINER_SOCKET_CHANNELS)
+        if b_hat is not None:
+            b_hat |= zeroing_estimates(offsets, model, rng, float(t_room), LINER_SOCKET_CHANNELS)
 
     out = {name: _quantise(y, model.resolution) for name, y in analogue.items()}
     out["_overlap"] = np.array(overlap)
     if b_hat is not None:
-        for name in CHANNELS:
-            out[name] = out[name] - b_hat[name]
+        for name, estimate in b_hat.items():
+            out[name] = out[name] - estimate
         out["_zeroing_estimate"] = np.array([b_hat[n] for n in CHANNELS])
     if r_flux is not None:
         out["_flux_resistance"] = r_flux
@@ -390,17 +423,20 @@ def zeroing_estimates(
     model: SensorModel,
     rng: np.random.Generator,
     t_room: float,
+    channels: tuple[str, ...] = CHANNELS,
 ) -> dict[str, float]:
     """Relative offset estimates from a pre-donning zeroing window.
+
+    ``channels`` are the sensors zeroed together as one group.
 
     Returns ``mean(r_i) - mean_j mean(r_j)`` for each channel, where ``r_i`` are
     the window readings of sensor i (see the module docstring).
     """
     n = model.zeroing_samples
     means = {}
-    for name in CHANNELS:
+    for name in channels:
         g = rng.normal(0.0, model.zeroing_gradient_sd)
         r = t_room + g + offsets[name] + rng.normal(0.0, model.white_sd, size=n)
         means[name] = float(np.mean(_quantise(r, model.resolution)))
     common = float(np.mean(list(means.values())))
-    return {name: means[name] - common for name in CHANNELS}
+    return {name: means[name] - common for name in channels}
