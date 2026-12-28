@@ -472,11 +472,13 @@ def flux_ranges(table, basis, stype, corner) -> dict[str, tuple[float, float]]:
 def classify(runs, sensor: SensorModel, ranges, seed: int) -> dict:
     """sensor_only evaluation; ``ranges`` gives each session its liner's R range."""
     models = {
-        name: dataclasses.replace(
-            sensor, flux_resistance_min=ranges[name][0], flux_resistance_max=ranges[name][1]
+        name: (
+            dataclasses.replace(
+                sensor, flux_resistance_min=ranges[name][0], flux_resistance_max=ranges[name][1]
+            )
+            if ranges
+            else sensor
         )
-        if ranges
-        else sensor
         for name in LINER_LIBRARY
     }
     fx = {
