@@ -150,6 +150,8 @@ class FDModel:
     A_skin: float
     params: ThermalParameters
     bone: BoneSpec | None = None
+    i_liner_out: int = -1  # last liner cell
+    R_liner_out: float = 0.0  # last liner cell centre -> liner outer face (K/W)
 
     @property
     def n(self) -> int:
@@ -234,6 +236,8 @@ def build_model(
         A_skin=2 * np.pi * g.r_skin_out * L,
         params=params,
         bone=bone if has_bone else None,
+        i_liner_out=i_liner_last,
+        R_liner_out=R_out_(i_liner_last),
     )
 
 
@@ -373,6 +377,7 @@ class FDResult:
     profiles: np.ndarray  # (n_t, N) cell temperatures
     r_centres: np.ndarray
     T_fat: np.ndarray | None = None  # layer mean; None without fat
+    T_liner_socket: np.ndarray | None = None  # outer face of the liner (LS1)
 
 
 def simulate_fd(
@@ -418,6 +423,8 @@ def simulate_fd(
     Y = np.concatenate(ys, axis=1)
     acts = [activity.activity_at(tt) for tt in t]
     N = m.n
+    j = m.i_liner_out
+    q_out = m.G[j] * (Y[j] - Y[j + 1])  # W, liner to socket
     return FDResult(
         time_min=t / 60.0,
         T_interface=np.array([_t_iface(m, Y[:, k], acts[k]) for k in range(len(t))]),
@@ -432,6 +439,7 @@ def simulate_fd(
             if (m.layer == FAT).any()
             else None
         ),
+        T_liner_socket=Y[j] - q_out * m.R_liner_out,
     )
 
 

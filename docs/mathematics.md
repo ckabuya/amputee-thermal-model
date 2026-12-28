@@ -182,6 +182,15 @@ it used an area α(1−α)·2πrL that ignores layer thickness, and multiplied b
 `lateral_conductance_s / 0.04`, which was documented in W/K. That formula is
 available as `lateral_model="legacy"`.
 
+**Split socket (LS1, opt-in, `socket_nodes = 2`).** By default both zones share
+one socket node, as if the socket conducted perfectly sideways. With two nodes,
+each zone has its share of the socket's capacity, outer area and outer half-wall
+(1 − α and α), and
+```
+G_lat_k = lateral_coupling_scale × socket_lateral_scale × 2 / R_boundary
+```
+with t = r_k − r_l and k_loc = k_int = k_socket. The default remains one node.
+
 ### Outer Surface Area (Frustum)
 
 Lateral surface area of frustum:

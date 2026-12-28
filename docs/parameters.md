@@ -43,7 +43,7 @@ verified reference.
 
 ## Summary
 
-97 parameters: 39 sourced (S), 2 calibrated (C), 50 assumed (A), 6 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
+98 parameters: 39 sourced (S), 2 calibrated (C), 50 assumed (A), 7 scenario settings or switches (–). Some rows carry two letters (for example S/A) and are counted under neither.
 
 ## Findings from building the ledger
 
@@ -194,6 +194,7 @@ verified reference.
 | `loc_gap_resistance`: Lesion dressing/exudate resistance | R''_gap | 0 | m2 K/W | population (by condition) | – | A | – | 2-3 mm dressing foam at k 0.05-0.1 gives 0.005-0.06 (derived) |
 | `loc_moisture_boost`: Lesion exudate multiplier | b_l | 1 | - | population (by condition) | – | A | – | to source |
 | `lateral_coupling_scale`: Multiplier on circumferential conductance | - | 1 | - | fixed | – | - | – | 1 = geometric value from the layer cross-section (4.10) |
+| `socket_lateral_scale`: Multiplier on the socket's circumferential conductance (LS1) | - | 1 | - | fixed | – | - | – | 1 = geometric value from the layer cross-section; used only with socket_nodes = 2 (opt-in) |
 | `hotspot_heat_w`: Fixed extra heat at lesion | Q_hs | 0 | W | fixed | – | - | – | Zero: inflammation acts through perfusion |
 | `t_ambient`: Ambient temperature | T_inf | 25 | degC | scenario | – | - | – | Cohort: 10, 20, 25, 30; studies as reported |
 | `rh`: Ambient relative humidity | phi | 0.5 | - | scenario | – | - | – | Cohort: 0.35, 0.60, 0.85 |
