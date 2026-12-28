@@ -135,3 +135,5 @@ On the current model, a 2-minute pre-donning zeroing on an isothermal bench reco
   - The zeroing window, rate and the isothermal bench are assumptions.
 
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
+
+**Follow-up (ST1, 2026-12-28, provisional).** Zeroing does not remove the error from the sensor's own thermal resistance, because no heat flows through the sensors on the bench. With the thickest probe studied, the zeroed holdout accuracy falls from 0.518 to 0.490. See [ST1](ST1_sensor_thermal_effect.md).

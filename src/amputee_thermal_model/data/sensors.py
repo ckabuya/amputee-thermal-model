@@ -42,6 +42,18 @@ reference thermometer). The common offset remains; it cancels in features that
 are differences or slopes. The zeroing draws come after every other draw of
 the session, so the settings without zeroing are unchanged.
 
+Flux error (opt-in, roadmap 4.2 ST1)
+------------------------------------
+A sensor at the skin-liner interface has its own thermal resistance, so it
+misreads in proportion to the heat flux through it. With a non-zero range
+``flux_resistance_min``..``flux_resistance_max`` (m²K/W), each interface channel
+gains ``-R_i * q''_i(t)`` before quantisation. ``R_i ~ U(min, max)`` is drawn
+once per sensor and session, and ``q''`` is the skin-to-liner heat flux
+(``interface_heat_flux``; the localized sensor sees the overlap-weighted mix).
+The flux is zero on an isothermal bench, so zeroing cannot remove this error.
+The draws come after every other draw, zeroing included. Values of R come from
+``validation.sensor_patch``; see docs/hypotheses/ST1_sensor_thermal_effect.md.
+
 The defaults are ASSUMED values for wearable thermistor arrays. The ranges and
 their reasoning are in docs/changes/v0.2.0_physics_revision.md#p24.
 """
@@ -53,7 +65,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..core.solver import compute_conductances
+
 CHANNELS = ("interface_intact", "interface_loc", "liner_intact", "liner_loc")
+FLUX_CHANNELS = ("interface_intact", "interface_loc")
 
 
 @dataclass(frozen=True)
@@ -69,6 +84,8 @@ class SensorModel:
     zeroing_window_min: float = 0.0  # pre-donning zeroing window (0 = off)
     zeroing_rate_hz: float = 0.5  # sample rate during the zeroing window
     zeroing_gradient_sd: float = 0.0  # °C, sensor-to-sensor departure on the bench
+    flux_resistance_min: float = 0.0  # m²K/W, range of the sensor's own flux error
+    flux_resistance_max: float = 0.0  # (both 0 = off; may be negative)
 
     def __post_init__(self):
         for name in (
@@ -87,6 +104,14 @@ class SensorModel:
             raise ValueError("zeroing_rate_hz must be > 0")
         if self.zeroing_window_min > 0 and self.zeroing_samples < 1:
             raise ValueError("zeroing window too short for one sample")
+        lo, hi = self.flux_resistance_min, self.flux_resistance_max
+        if not (np.isfinite(lo) and np.isfinite(hi) and lo <= hi):
+            raise ValueError("need finite flux_resistance_min <= flux_resistance_max")
+
+    @property
+    def has_flux_error(self) -> bool:
+        """Whether the sensor's own thermal effect is on (ST1)."""
+        return self.flux_resistance_min != 0.0 or self.flux_resistance_max != 0.0
 
     @property
     def zeroing_samples(self) -> int:
@@ -141,25 +166,58 @@ def _source_arrays(result, signal: str) -> dict[str, np.ndarray]:
     }
 
 
+def interface_heat_flux(result, geometry, liner, params) -> dict[str, np.ndarray]:
+    """Skin-to-liner heat flux (W/m² of skin, positive outward) at both sites.
+
+    The interface-to-liner temperature difference over the network resistance
+    between them: the inner half of the liner, plus the ulcer dressing at the
+    localized site. Pass the geometry, liner and parameters of the simulation.
+    """
+    if result.T_interface_intact is None or result.T_interface_loc is None:
+        raise ValueError("result has no interface temperatures")
+    doffed = getattr(result, "doffed", None)
+    if doffed is not None and np.any(doffed):
+        raise ValueError("the interface heat flux is not defined while the socket is doffed")
+    c = compute_conductances(geometry.with_liner(liner), liner, params)
+    alpha = min(max(params.localized_fraction, 1e-12), 1 - 1e-12)
+    area = c.A_skin_intact + c.A_skin_loc
+    r_intact = c.R_liner_in_intact * (1 - alpha) * area
+    # Without a localized zone both sites are the same, and there is no dressing.
+    dressing = c.R_dressing_loc if result.has_localized else 0.0
+    r_loc = (c.R_liner_in_loc + dressing) * alpha * area
+    return {
+        "interface_intact": (np.asarray(result.T_interface_intact) - result.T_liner_intact)
+        / r_intact,
+        "interface_loc": (np.asarray(result.T_interface_loc) - result.T_liner_localized) / r_loc,
+    }
+
+
 def observe(
     result,
     model: SensorModel,
     rng: np.random.Generator | None = None,
     signal: str = "interface",
     t_room: float | None = None,
+    flux: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
     """Return the measured channels for one simulated session.
 
     ``signal="skin"`` reads the skin node instead of the interface (the
     behaviour before P2.4) for the two skin-side channels. ``t_room`` (°C) is
     the bench temperature of the pre-donning zeroing window; it is required
-    only when the model zeroes.
+    only when the model zeroes. ``flux`` (from ``interface_heat_flux``) is
+    required only when the model has a flux error.
     """
     true = _source_arrays(result, signal)
     if model.is_ideal:
         return {k: v.copy() for k, v in true.items()}
     if rng is None:
         raise ValueError("a random generator is needed for a non-ideal sensor model")
+    if model.has_flux_error:
+        if flux is None:
+            raise ValueError("flux is needed for the sensor's flux error")
+        if signal != "interface":
+            raise ValueError("the flux error applies to interface sensors only")
 
     overlap = rng.uniform(model.overlap_min, model.overlap_max)
     true["interface_loc"] = (
@@ -168,26 +226,40 @@ def observe(
     true["liner_loc"] = overlap * true["liner_loc"] + (1 - overlap) * true["liner_intact"]
 
     t_h = (np.asarray(result.time_min, float) - float(result.time_min[0])) / 60.0
-    out = {}
+    analogue = {}
     offsets = {}
     for name in CHANNELS:
         b = rng.normal(0.0, model.offset_sd)
         offsets[name] = b
-        y = (
+        analogue[name] = (
             true[name]
             + b
             + rng.normal(0.0, model.drift_sd_c_per_h) * t_h
             + rng.normal(0.0, model.white_sd, size=t_h.shape)
         )
-        out[name] = _quantise(y, model.resolution)
-    out["_overlap"] = np.array(overlap)
+    b_hat = None
     if model.zeroing_window_min > 0:
         if t_room is None:
             raise ValueError("t_room is needed for pre-donning zeroing")
         b_hat = zeroing_estimates(offsets, model, rng, float(t_room))
+    # The flux draws come last, so every setting without them is unchanged; the
+    # error is part of the sensor's temperature, so it is added before quantising.
+    r_flux = None
+    if model.has_flux_error:
+        r_flux = rng.uniform(model.flux_resistance_min, model.flux_resistance_max, size=2)
+        q_intact = np.asarray(flux["interface_intact"], float)
+        q_loc = overlap * np.asarray(flux["interface_loc"], float) + (1 - overlap) * q_intact
+        for name, r, q in zip(FLUX_CHANNELS, r_flux, (q_intact, q_loc), strict=True):
+            analogue[name] = analogue[name] - r * q
+
+    out = {name: _quantise(y, model.resolution) for name, y in analogue.items()}
+    out["_overlap"] = np.array(overlap)
+    if b_hat is not None:
         for name in CHANNELS:
             out[name] = out[name] - b_hat[name]
         out["_zeroing_estimate"] = np.array([b_hat[n] for n in CHANNELS])
+    if r_flux is not None:
+        out["_flux_resistance"] = r_flux
     return out
 
 

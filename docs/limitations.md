@@ -106,6 +106,8 @@ The streaming demo (`examples/04_streaming_edge_inference.py`) adds simple dropo
 
 **Sensor placement (roadmap 4.2 PL1; provisional).** In the two-region model a sensor is on the lesion or off it; partial coverage is the overlap weight o of the sensor model, not a distance. On the current model, accuracy falls steadily as coverage falls (subject + climate holdout 0.45 with the sensor fully on the lesion, 0.43 at 75 %, 0.40 at 50 %, 0.32 with no coverage), so a localized sensor must sit mostly on the lesion. Over a dressed ulcer, a liner-embedded sensor reads a *cool* spot, not a warm one. The lesion is a full-length strip of the circumference, and its contrast hardly depends on the strip width; this says nothing about small round lesions, which lose heat sideways in both directions. Turning coverage into sensor spacing needs an in-plane spatial model or the bench phantom. See [hypotheses/PL1_sensor_placement.md](hypotheses/PL1_sensor_placement.md).
 
+**The sensor's own thermal effect (roadmap 4.2 ST1; provisional).** A sensor at the interface has its own thermal resistance and misreads in proportion to the heat flux through it. The default sensor model leaves this out; `SensorModel(flux_resistance_min=..., flux_resistance_max=...)` adds it. At the worst end of the assumed brackets, all six sensor types studied bias the lesion contrast by more than 0.03 °C (95th percentile 0.07–0.29 °C with equal contact) and the absolute reading by 0.3–1.4 °C. A printed film stays within the contrast limit unless it is thick, poorly conducting and read on its liner side. **Pre-donning zeroing does not remove this error,** because the flux is zero on the bench: with the thickest probe, the zeroed accuracy falls from 0.52 to 0.49. See [hypotheses/ST1_sensor_thermal_effect.md](hypotheses/ST1_sensor_thermal_effect.md).
+
 ---
 
 ## 4. Geometry & Boundary Condition Gaps
@@ -163,6 +165,7 @@ Every gap is a **strict expected failure** in the test suite. None was tuned awa
   - *Evidence:* the walk rise against socket fit or measured pistoning; an interface heat source in the model, sized from measured shear work.
 - **(c) Sensor and sampling effects** [plausible, partly supported].
   - Sensors affixed to the skin change local heat exchange (Bach et al. 2026, doi:10.1113/ep093856).
+  - The probe's own thermal resistance is ruled out as an explanation (ST1, provisional; [hypotheses/ST1_sensor_thermal_effect.md](hypotheses/ST1_sensor_thermal_effect.md)). It *lowers* the measured walking rise by 0.16–0.31 °C, which widens the gap. Contact that changes during walking is not covered.
   - Klute averaged 16 sites with significant regional differences (warmest over tibialis anterior, colder distally). The model gives one circumferential mean.
 - **(d) Geometry** [plausible].
   - There is no bone and no proximal-distal gradient.

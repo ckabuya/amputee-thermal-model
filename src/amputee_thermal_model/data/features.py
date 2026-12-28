@@ -13,7 +13,7 @@ from scipy.signal import savgol_filter
 
 from ..core.model import SimulationResult
 from ..subjects.generator import SubjectSpec
-from .sensors import SensorModel, observe, session_rng
+from .sensors import SensorModel, interface_heat_flux, observe, session_rng
 
 
 @dataclass
@@ -144,8 +144,16 @@ class FeatureExtractor:
         """Extract all features from a simulation result."""
         t = result.time_min
         rng = session_rng(self.seed, spec.subject_id, spec.params.t_ambient, spec.params.rh)
+        flux = None
+        if self.sensor_model.has_flux_error:
+            flux = interface_heat_flux(result, spec.geometry, spec.liner, spec.params)
         ch = observe(
-            result, self.sensor_model, rng, self.signal, t_room=float(spec.params.t_ambient)
+            result,
+            self.sensor_model,
+            rng,
+            self.signal,
+            t_room=float(spec.params.t_ambient),
+            flux=flux,
         )
         T_skin = ch["interface_intact"]
         T_skin_loc = ch["interface_loc"]

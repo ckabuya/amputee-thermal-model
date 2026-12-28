@@ -479,15 +479,32 @@ class SensorModel:
     resolution: float = 0.0625      # °C quantisation step
     overlap_min: float = 0.5        # fraction of the lesion seen by the localized sensor
     overlap_max: float = 1.0
+    zeroing_window_min: float = 0.0     # pre-donning zeroing, min (0 = off; Z1);
+                                        # does not remove the flux error (ST1)
+    zeroing_rate_hz: float = 0.5
+    zeroing_gradient_sd: float = 0.0    # °C between sensors on the bench
+    flux_resistance_min: float = 0.0    # m²K/W, the sensor's own flux error (0, 0 = off; ST1)
+    flux_resistance_max: float = 0.0
     @classmethod
     def ideal(cls) -> SensorModel: ...
 
-def observe(result, model, rng=None, signal="interface") -> dict[str, np.ndarray]
+def observe(result, model, rng=None, signal="interface", t_room=None, flux=None) -> dict[str, np.ndarray]
+# t_room: needed with zeroing; flux: needed with a flux error
+def interface_heat_flux(result, geometry, liner, params) -> dict[str, np.ndarray]   # W/m², skin to liner
 # channels: interface_intact, interface_loc, liner_intact, liner_loc
 def session_rng(seed, *keys) -> np.random.Generator   # independent of run order
 ```
 
 The measured value is q(T + b + d·t_h + e), where b is the offset, d the drift, e the white noise and q the quantisation. The localized channels read o·T_loc + (1 − o)·T_intact, with the overlap o ~ U(overlap_min, overlap_max).
+
+With a non-zero flux-resistance range, each interface channel also gains −R·q″(t) inside the quantiser, with R ~ U(min, max) per sensor and session. `FeatureExtractor` computes the flux itself. Values of R come from the patch model:
+
+```python
+from amputee_thermal_model.validation.sensor_patch import Sensor, SensorLayer, build_patch, effective_resistance
+
+sensor = Sensor((SensorLayer(thickness=1e-3, k=0.4, rho_c=2e6),), footprint_m2=16e-6, width=4e-3)
+r = effective_resistance(build_patch(liner), sensor, contact="K1")   # r.R_eff (m²K/W), r.S (K/W)
+```
 
 ### Feature Sets
 
