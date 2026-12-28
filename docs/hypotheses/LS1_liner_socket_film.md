@@ -250,3 +250,162 @@ All DOIs were checked in Scite on 28 December 2026: they match, with no editoria
 - [L11] DuPont, *Kapton HN Polyimide Film* (ST1 source S10) and the Kapton FPC data sheet.
 - [L12] A new approach for the pistoning measurement in transtibial prosthesis (2011). *Prosthetics and Orthotics International*. https://doi.org/10.1177/0309364611423130
 - [L13] Axial bone–socket displacement for persons with a traumatic transtibial amputation (2016). *Prosthetics and Orthotics International*. https://doi.org/10.1177/0309364615605372
+
+## Result (2026-12-29, provisional)
+
+Run with `scripts/ls1_liner_socket_film.py` (pre-registration commit 7629840; amendments 0601f08 and 21eed7f; code and script 3170804). Metrics: [`docs/changes/metrics/ls1_liner_socket_film.json`](../changes/metrics/ls1_liner_socket_film.json). Run time 26 min.
+
+**In short.** P2 failed: the split socket node overstates the lesion contrast by about 35 %. As registered, the **position** and **skin-temperature** decisions are therefore not taken, and Parts 3, 4 and 6 are descriptive. **Size: D3**, by a narrow margin. **Film build: D2**, the pattern is free for printed silver.
+
+**Guards.** All passed. D at seed 42 and Z2 at seeds 42–44 reproduce the committed values, the 80 R_eff values shared with ST1 are identical, and with both additions off nothing changes. All 6,858 contrast checks and all 1,200 R_eff checks are within 2 % or 0.001 °C (or ST1's limits for R_eff). No feature is missing.
+
+**Changes and checks before the run.** There were two amendments to the depth guard (see Guards). One smoke run (4 subjects per condition, 20 mm patch) checked the code; it printed no result values and none were read. After it, the patch depth and the grid of Part 5 were changed, both because of guards and not because of a result.
+
+### Part 1: the model at this position
+
+- **Time course.** After 10 min the lumped liner-socket temperature is within 0.12 °C of the 1-D reference, for every liner and room.
+- **Split node.** Steady contrast of a strip of the cohort's median width (41 mm), mean over the strip, °C:
+
+| | Resolved patch | Split node | Shared node |
+|---|---|---|---|
+| Pre-ulcer | 0.331 | 0.449 (+36 %) | 0.112 (−66 %) |
+| Dressed ulcer | −0.810 | −1.090 (+34 %) | −0.226 (−72 %) |
+
+Neither node is right: the shared one hides most of the contrast and the split one exaggerates it. An additional comparison, not pre-registered, shows that the socket is not the only cause. For the pre-ulcer the lumped model is already 33 % too high at the skin-liner interface (0.593 against 0.445 °C); for the ulcer it is 10 % too high there and 32 % too high in the liner. The cause was not studied.
+
+### Part 2: signal, size and build
+
+**Signal** without a film, standard silicone, round lesion, at its centre (°C):
+
+| Lesion | Interface | Liner mid-thickness | Liner-socket | Liner-socket / interface |
+|---|---|---|---|---|
+| Pre-ulcer, 10 mm | 0.139 | 0.079 | 0.051 | 0.37 |
+| Pre-ulcer, 20 mm | 0.269 | 0.194 | 0.146 | 0.54 |
+| Pre-ulcer, 40 mm | 0.422 | 0.354 | 0.297 | 0.70 |
+| Dressed ulcer, 10 mm | 0.296 | −0.310 | −0.147 | −0.50 |
+| Dressed ulcer, 20 mm | 0.391 | −0.678 | −0.463 | −1.18 |
+| Dressed ulcer, 40 mm | 0.422 | −1.035 | −0.864 | −2.05 |
+
+A dressed ulcer is a *cool* spot here. The other liners give weaker signals: 0.254–0.257 °C over a 40 mm pre-ulcer with polyurethane and TPE, and 0.145 °C with Pelite foam.
+
+**Reading of a centred film** without silver (B0), °C:
+
+| Film | Pre-ulcer 10 / 20 / 40 mm | Dressed ulcer 10 / 20 / 40 mm |
+|---|---|---|
+| F2 | 0.051 / 0.147 / 0.298 | −0.148 / −0.466 / −0.868 |
+| F17 | 0.040 / 0.128 / 0.287 | −0.081 / −0.364 / −0.830 |
+| F26 | 0.031 / 0.107 / 0.270 | −0.047 / −0.253 / −0.769 |
+| F32 | 0.027 / 0.094 / 0.256 | −0.034 / −0.197 / −0.713 |
+| F55 | 0.015 / 0.054 / 0.179 | −0.012 / −0.077 / −0.396 |
+
+**Detection probability** for pre-ulcers. The detection floor is 0.107 °C. "Critical floor" is the highest floor at which the size would be acceptable; it was computed after the run.
+
+| Film | 20 mm, E = 0 | 20 mm, E = 10 mm | 20 mm, E = 20 mm | 40 mm, every E | Critical floor (°C) |
+|---|---|---|---|---|---|
+| F2 | 1.00 | **0.81** | 0.20 | 1.00 | 0.103 |
+| F17 | 1.00 | **0.53** | 0.13 | 1.00 | 0.095 |
+| F26 | **0.00** | **0.00** | 0.00 | 1.00 | 0.085 |
+| F32 | **0.00** | **0.00** | 0.00 | 1.00 | 0.078 |
+| F55 | **0.00** | **0.00** | 0.00 | 1.00 | 0.050 |
+
+Bold: below the limit of 0.9 in a case that counts. No size detects a 10 mm pre-ulcer. Dressed ulcers of 20 mm are detected at E = 0 and 10 mm by every size except F55, and those of 40 mm always.
+
+**Silver.** Largest difference of the reading from a film without silver, over all sizes and lesions: B1 0.008 °C, B2 0.012 °C, B3 0.074 °C. Turning the silver to the socket side changes a reading by at most 0.004 °C, and the substrate bracket by at most 0.004 °C. The film changes the skin-liner interface temperature by less than 0.001 °C.
+
+**Films off centre.** The field average is within 0.004 °C of the solved strip for B0. For B3 it is up to 0.068 °C off (F55, 40 mm ulcer), so the detection probabilities do not apply to it.
+
+### Part 3: skin temperature (descriptive)
+
+95th percentile of the absolute error, °C (bias in brackets). Limit 0.8 °C; bold: above it.
+
+| | Rest before walking | Walking | Rest after walking |
+|---|---|---|---|
+| E1, resistance estimate | 0.37 (0.00) | **1.56** (−0.63) | **1.18** (−0.43) |
+| E2, fitted estimate | 0.64 (+0.19) | **0.91** (0.00) | 0.74 (−0.13) |
+
+Neither estimate is within the limit in all three phases. The target is the intact site.
+
+### Part 4: flux correction (descriptive)
+
+Contrast error, 95th percentile, °C, split node, before → after correction (limit 0.03):
+
+| Sensor | Pre-ulcer, M2 | Pre-ulcer, M3 | Dressed ulcer, M2 | Dressed ulcer, M3 |
+|---|---|---|---|---|
+| S1a | 0.027 → 0.011 | 0.170 → 0.167 | 0.108 → 0.363 | 0.215 → 0.474 |
+| S5 | 0.018 → 0.007 | 0.025 → 0.013 | 0.069 → 0.256 | 0.074 → 0.262 |
+
+The correction helps over a pre-ulcer and **makes the error over a dressed ulcer 3–4 times as large** (M2), because it does not know the dressing. With the shared node the uncorrected M2 is larger (pre-ulcer 0.066 for S1a and 0.042 for S5; ulcer 0.175 and 0.114).
+
+**For PL1.** Median liner / interface contrast ratio over the cohort's pre-ulcer sessions: 0.61 with the shared node, 0.87 with the split node. The decisions of PL1 and ST1 are not changed.
+
+### Part 5: the sensor's own effect
+
+| Sensor | R_eff in K0 (10⁻³ m²K/W) | Error in K0, 25 °C room (°C) |
+|---|---|---|
+| S1a | −4.5 to −2.2 | +0.10 to +0.17 |
+| S5 | −3.0 to +0.5 | −0.02 to +0.11 |
+| LS1 films | −0.5 | +0.02 to +0.03 (+0.06 at 10 °C) |
+
+A 0.5 mm gap in a 10 °C room lowers a film on the socket side by 1.32–1.36 °C and raises one on the liner side by 0.67 °C. That is larger than most lesion contrasts at this position. A 0.05 mm gap leaves the films within 0.13 °C of the undisturbed value.
+
+### Part 6: classification (descriptive)
+
+Mean over seeds 42–44, split node.
+
+| Setting | Subject + climate holdout (range) | GroupKFold | Liner holdout |
+|---|---|---|---|
+| SK7 | 0.545 (0.536–0.552) | 0.574 | 0.492 |
+| LS7 | 0.662 (0.635–0.693) | 0.756 | 0.672 |
+| SK9 | 0.514 (0.497–0.523) | 0.621 | 0.545 |
+| PR9 | 0.524 (0.516–0.531) | 0.581 | 0.510 |
+
+- **LS7 scores higher than SK7, but this is not evidence that the position is better.** The split node exaggerates the contrast that LS7 relies on. With the shared node, which hides it, LS7 scores 0.492 at seed 42, against 0.536 for SK7 (split node). The ranking depends on how the socket is modelled.
+- **Where the gain appears.** Recall of LS7 against SK7: ulcer 0.96 against 0.54, pre-ulcer 0.80 against 0.55, healthy 0.65 against 0.55, diabetic 0.61 against 0.66.
+- **Sourced basis (seed 42):** LS7 0.602, SK7 0.529.
+
+### Predictions
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| P1 | Lumped within 0.3 °C of the 1-D reference | 0.12 °C | confirmed |
+| P2 | Split node within 20 % of the patch | +36 %, +34 % | **wrong** |
+| P3 | Pre-ulcer ratio 0.60–0.85 at 40 mm, < 0.5 at 10 mm | 0.70, 0.37 | confirmed |
+| P4 | 40 mm ulcer reversed and larger | −0.86 against 0.42 °C | confirmed |
+| P5 | F55 ≤ 0.06 °C over 20 mm; F17 at least twice that | 0.054; 0.128 °C | confirmed |
+| P6 | B1 and B2 change a reading by ≤ 5 % | 5.01 % | **wrong**, narrowly (B2, 10 mm ulcer; 0.004 °C) |
+| P7 | B3 lowers F26 over 20 mm by > 10 % | pre-ulcer 7.7 %, ulcer 18 % | **wrong** for the pre-ulcer |
+| P8 | E1 within 0.8 °C at rest before walking, not walking | 0.37, 1.56 °C | met, but descriptive |
+| P9 | E2 within 0.8 °C in all phases | 0.91 °C in walking | **wrong** |
+| P10 | LS7 at most 0.03 below SK7 | +0.117 | met, but descriptive |
+| P11 | PR9 within 0.03 of SK9 | +0.010 | met, but descriptive |
+| P12 | Correction: M2 ≤ 0.03 for pre-ulcers, not for ulcers; M3 of S1a stays above | 0.011, 0.007; 0.363, 0.256; 0.167, 0.474 | met, but descriptive |
+| P13 | R_eff of S1a negative in K0 | −4.5 to −2.2 × 10⁻³ | confirmed |
+| P14 | 0.5 mm gap: −1 to −2.5 °C on the socket side, below +1 °C on the liner side | −1.36 to −1.32; +0.67 °C | confirmed |
+| P15 | Sourced LS7 − SK7 has the same sign | +0.073 against +0.122 | met, but descriptive |
+
+Eleven of 15 hold; five of these are in the descriptive parts.
+
+### Decision
+
+| Question | Decision | Meaning |
+|---|---|---|
+| **Position** | **not taken** | P2 failed |
+| **Size** | **D3** | No size is acceptable. A single sensor is not enough; an array is needed |
+| **Film build** | **D2** | The pattern is free for printed silver in the sourced range, but not for the bulk-silver bound |
+| **Skin temperature** | **not taken** | P2 failed |
+
+- **Size is a narrow D3.** F2 misses only at a 20 mm pre-ulcer with 10 mm placement error (0.81, limit 0.9). It would pass with a floor of 0.103 °C instead of 0.107 °C. The floor is 0.112, 0.107 and 0.100 °C at the three sensor seeds, and 0.083 °C with the shared node (seed 42), so F2 passes in two of these four. The floor itself comes from the split node that failed P2. The rule does not withhold the decision for this, so D3 stands, but it should be read as "borderline for a small sensor".
+- **What does not depend on that margin.** A smaller centred film reads more of the contrast at every lesion size, and films of 26 mm or more need a clearly lower floor to detect a 20 mm pre-ulcer.
+- **Limit on k·t: 8.6 × 10⁻⁴ W/K,** interpolated between the cases at 2.4 × 10⁻⁴ (0.012 °C) and 1.07 × 10⁻³ (0.037 °C). The largest printed silver found, 6.4 × 10⁻⁴, is below it.
+- **Defaults.** Both additions stay opt-in. No default, calibration target or ablation row changes.
+
+### Limitations of the result
+
+- **The main question stays open.** Whether this position is adequate for classification cannot be decided until the lumped lesion contrast agrees with the resolved patch. That needs a model change and its own pre-registration.
+- **The lumped contrast may also be too high at the skin.** The comparison above is for one strip width, one liner and one room, on a flat patch. If it holds more widely, it also concerns the interface contrasts of the earlier studies.
+- **Size was decided for one liner,** standard silicone, at steady state in a 20 °C room. The signal is weaker with the other three.
+- **An array was not studied.** D3 follows from the failure of single sensors, not from a test of arrays.
+- **Small differences in accuracy are not resolved,** with one cohort of 8 subjects per condition.
+- The points under *Limitations known in advance* apply unchanged.
+
+**Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
