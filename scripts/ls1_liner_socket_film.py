@@ -115,10 +115,11 @@ STANDARD = "silicone_standard"
 SIGNAL_AMBIENT = 20.0
 COLD_ROOM = 10.0
 # Depth of muscle, and the deeper patch of its guard: for the lesion contrasts
-# (amended 2026-12-29, before the run) and for R_eff (as ST1).
+# and for R_eff in Part 5 (both amended 2026-12-29, before the run).
 CONTRAST_DEPTHS = (40 * MM, 50 * MM)
-RESISTANCE_DEPTHS = (20 * MM, 30 * MM)
-# Finer than ST1's grid: a probe's corner next to the air gap needs it.
+RESISTANCE_DEPTHS = (40 * MM, 50 * MM)
+ST1_DEPTH = 20 * MM  # E1's surface coefficient is that of ST1's patch
+# Finer than ST1's grid: a corner of a sensor or film next to the air gap needs it.
 PROBE_GRID = PatchGrid(cells=24, growth=0.1)
 
 FILMS_MM = {"F2": 2.0, "F17": 17.1, "F26": 26.4, "F32": 32.0, "F55": 54.7}
@@ -555,7 +556,7 @@ def resistances(liner: str, ambient: float) -> tuple[float, float, float]:
     spec = LINER_LIBRARY[liner]
     g = Geometry().with_liner(spec)
     r_s, r_l, r_k = g.r_skin_out, g.r_liner_out, g.r_socket_out
-    h = make_patch(liner, ambient, RESISTANCE_DEPTHS[0]).h
+    h = make_patch(liner, ambient, ST1_DEPTH).h
     return (
         r_s * math.log(r_l / r_s) / spec.k,
         r_s * math.log(r_k / r_l) / MATERIAL_PROPERTIES["socket"].k,
@@ -734,7 +735,7 @@ def contrast_ratios(runs) -> dict:
 
 
 def resistance_case(label, sensor, liner, ambient, contact, grid, shapes, names=()) -> dict:
-    """R_eff here, for the shape with the larger |R_eff|; ST1's grid and depth guards."""
+    """R_eff here, for the shape with the larger |R_eff|; with the grid and depth guards."""
     gap, side = CONTACTS[contact]
     best, change, balance, undisturbed = None, [], 0.0, 0.0
     for shape in shapes:
@@ -765,7 +766,7 @@ def resistance_jobs() -> list[tuple]:
         for liner in LINER_LIBRARY for contact in CONTACTS
     ]  # fmt: skip
     films = [
-        (f"{size} {build}", film(size, build), STANDARD, ambient, contact, FILM_GRID, ("disc",))
+        (f"{size} {build}", film(size, build), STANDARD, ambient, contact, PROBE_GRID, ("disc",))
         for size in FILMS_MM for build in SOLID
         for ambient in (PATCH_AMBIENT, COLD_ROOM) for contact in CONTACTS
     ]  # fmt: skip

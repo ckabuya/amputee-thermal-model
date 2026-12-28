@@ -41,7 +41,8 @@ def test_settings_match_the_pre_registration(ls1):
     assert kt["B3"] == pytest.approx(4.3e-3, rel=0.01)
     assert (ls1.LESIONS_MM, ls1.OFFSETS_MM) == ((10.0, 20.0, 40.0), (0.0, 10.0, 20.0))
     assert ls1.CONTRAST_DEPTHS == (40e-3, 50e-3)  # amended
-    assert ls1.RESISTANCE_DEPTHS == (20e-3, 30e-3)
+    assert ls1.RESISTANCE_DEPTHS == (40e-3, 50e-3)  # amended
+    assert ls1.ST1_DEPTH == 20e-3
     assert ls1.SEEDS == (42, 43, 44)
     assert ls1.Z2 == SensorModel(zeroing_window_min=2.0)
     assert ls1.PAIR == dataclasses.replace(ls1.Z2, liner_socket_channels=True)
