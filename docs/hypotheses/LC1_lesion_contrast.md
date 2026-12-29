@@ -227,3 +227,84 @@ Without both effects, ring and patch agree within 0.15 %. The script reports the
 **N2 against the hand arithmetic.** The code gives 15–17 times (skin) and 21–23 times (liner) the present conductance; the hand arithmetic said about 14 and 19. The formula is as registered. The hand values used rounded decay lengths.
 
 **Other choices left open above.** "41 mm" is LS1's median width, 41.35 mm. The cohort cases use 60 % humidity. The liner contrast is the layer mean in both ring and patch. F1 needs both bases, like F2. Decision 2 advises against N2 if sideways exchange is one of two compensating steps at any central case.
+
+## Result (2026-12-30, provisional)
+
+`scripts/lc1_lesion_contrast.py` → [`lc1_lesion_contrast.json`](../changes/metrics/lc1_lesion_contrast.json).
+
+| Decision | Outcome |
+|---|---|
+| **1. Reference** | **R2.** The flat patch is not a valid reference for lesion contrast. |
+| **2. Cause** | Pre-ulcer: **C2**, mixed and **compensating** at all three positions. Ulcer: **C1**, tissue at the interface, sideways exchange in the liner and at the liner-socket interface. |
+| **3. Correction** | **F3.** No setting is acceptable. The defaults stay; a correction is needed but not available. |
+| **4. Studies** | **S2.** The accuracy results of the sensor studies are robust to this error on the default basis. ST1's contrast part is marked for re-running. |
+
+All ten predictions hold. The hand arithmetic and LS1's values were known beforehand, so this is weaker evidence than ten blind predictions; P10 was partly known for N1.
+
+**Guards.** All pass except the flat limit as registered (2.4 % against 2 %), which was explained before the run; the check of that explanation passes. Largest error against the exact solutions 0.0005 °C; largest change on the finer grid 0.003 °C, within the 2 % limit in every case (2616 contrasts); LS1's values reproduced to 10⁻¹⁴.
+
+### Size
+
+Cohort cases within the limit (32 per cell; 29 needed), and the median ratio of lumped to resolved contrast:
+
+| Default basis | N0 (default) | N1 (split socket) | N2 (split, edge formula) |
+|---|---|---|---|
+| Pre-ulcer, interface | 6 (0.75) | **32** (0.92) | 1 (0.71) |
+| Pre-ulcer, liner | 1 (0.55) | **32** (0.96) | 1 (0.62) |
+| Pre-ulcer, liner-socket | 1 (0.20) | **32** (0.98) | 2 (0.60) |
+| Ulcer, interface | 21 (1.16) | 2 (0.67) | 18 (0.80) |
+| Ulcer, liner | 4 (0.66) | 0 (1.42) | 28 (1.05) |
+| Ulcer, liner-socket | 0 (0.29) | 1 (1.51) | 28 (1.04) |
+
+| Sourced basis | N0 | N1 | N2 |
+|---|---|---|---|
+| Pre-ulcer, interface | 1 (0.52) | 1 (0.64) | 1 (0.50) |
+| Pre-ulcer, liner | 1 (0.38) | 2 (0.67) | 1 (0.44) |
+| Pre-ulcer, liner-socket | 1 (0.14) | 5 (0.68) | 1 (0.42) |
+| Ulcer, interface | 2 (0.72) | 0 (0.37) | 0 (0.51) |
+| Ulcer, liner | 17 (0.81) | 0 (1.76) | 15 (1.26) |
+| Ulcer, liner-socket | 0 (0.36) | 0 (1.86) | 15 (1.26) |
+
+- **The default model understates the pre-ulcer's contrast**: by about a quarter at the interface and nearly half in the liner. On the sourced basis it is about half and more than 60 %.
+- **N1 passes every pre-ulcer case and almost no ulcer case.** N2 does nearly the opposite. No single setting serves both lesions.
+- **The sourced basis is worse.** There the two regions share the fat as well as the muscle. That is a likely reason, but the steps were computed without fat, so it was not tested.
+- **Width.** The resolved pre-ulcer interface contrast grows from 0.53 °C (23 mm) to 0.72 °C (71 mm). N1 stays at 0.59 °C.
+
+### Cause
+
+Central case (41 mm, standard silicone, 20 °C), °C:
+
+| | Patch | Curvature | Mean | Ring | Tissue | Sideways | Layers | N1 |
+|---|---|---|---|---|---|---|---|---|
+| Pre-ulcer, interface | 0.445 | +0.261 | −0.060 | **0.646** | −0.122 | +0.106 | −0.041 | 0.589 |
+| Pre-ulcer, liner | 0.385 | +0.219 | −0.056 | **0.548** | −0.107 | +0.110 | −0.035 | 0.516 |
+| Pre-ulcer, liner-socket | 0.331 | +0.186 | −0.051 | **0.466** | −0.093 | +0.106 | −0.033 | 0.446 |
+| Ulcer, interface | 0.396 | +0.227 | −0.031 | **0.592** | −0.130 | +0.003 | −0.032 | 0.434 |
+| Ulcer, liner | −0.966 | +0.082 | −0.015 | **−0.899** | −0.099 | −0.243 | −0.021 | −1.263 |
+| Ulcer, liner-socket | −0.810 | +0.074 | −0.007 | **−0.743** | −0.087 | −0.251 | −0.012 | −1.093 |
+
+N1 is without evaporation here; evaporation changes it by less than 0.004 °C.
+
+- **LS1's mismatch for the pre-ulcer came from the flat patch.** The patch gives 0.45 °C where the round limb gives 0.71 °C (both against no lesion). LS1's "33–36 % too large" is really 4–8 % too small.
+- **N1's agreement for the pre-ulcer is two errors that cancel.** The shared muscle node lowers the contrast by about as much as the weak sideways exchange raises it. The agreement depends on the width and is lost with fat.
+- **LS1's mismatch for the dressed ulcer is real.** In the liner and at the liner-socket interface it is mainly the weak sideways exchange. The edge formula removes it at the central case (N2 +3 to +4 %).
+- **The edge formula alone makes the pre-ulcer worse** (−32 % at the interface), because the tissue error is no longer cancelled.
+- The two orders of tissue and sideways agree within 0.004 °C at the central case. The decisions are also the same without variant Rs, the one that needed a definition before the run.
+
+### Consequence
+
+Mean subject + climate holdout accuracy, seeds 42–44:
+
+| | N0 | N1 | N2 |
+|---|---|---|---|
+| sensor_only | 0.518 | 0.514 | 0.498 |
+| liner_only | 0.569 | 0.584 | 0.579 |
+
+The largest change of a mean is 0.020, within the limit of 0.03. **On the sourced basis (seed 42 only, for description), sensor_only falls by 0.044 with both N1 and N2** (0.539 to 0.495), which is beyond that limit. One seed does not decide it (seeds of one setting differ by up to 0.10), but S2 should not be read as covering the sourced basis. "Robust" also means only that three imperfect models agree. None of them has the resolved contrast.
+
+### What follows
+
+- **Remaining cause.** The shared tissue is the largest error at the interface for both lesions, and the only one without a candidate correction. It becomes its own pre-registered item. It should be tested together with the edge formula. The edge formula alone makes the pre-ulcer worse than N1. Removing only the tissue step would, from the table above, turn N1 from 4–8 % too small into 10–16 % too large; this was not run.
+- **LS1's size result used the flat patch** and is marked for re-examination. The ring cannot replace it, because it holds full-length strips and not round lesions.
+- **LS1's position and skin-temperature decisions stay "not taken".** All other decisions stay as they are until any re-run.
+- **For the owner:** whether the physics freeze waits for the tissue correction.

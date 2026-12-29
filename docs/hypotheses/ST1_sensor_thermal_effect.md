@@ -315,3 +315,7 @@ At its worst combination of bracket ends, every type has M2 above 0.03 °C: the 
 - **Synthetic.** The flux comes from a model with open gaps (limitations §6).
 
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
+
+## Note from LC1 (2026-12-30)
+
+[LC1](LC1_lesion_contrast.md) compared the lumped lesion contrast with a resolved round limb. The default model does not reproduce it within 20 %: it is typically 25 % too small for a pre-ulcer at the skin-liner interface. **The contrast part (M2, M3) is marked for re-running** once a corrected setting is available: its limit is in °C, and the lumped contrast is not accurate enough for it. All decisions above stay as they are.

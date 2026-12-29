@@ -9,11 +9,16 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 
 ### Added
 - LC1, lesion contrast against a resolved limb (roadmap 4.2, #101; pre-registered, `docs/hypotheses/LC1_lesion_contrast.md`): `scripts/lc1_lesion_contrast.py` → `docs/changes/metrics/lc1_lesion_contrast.json`. **Provisional.** Every addition is opt-in, and no default or ablation row changes.
+  - **No lumped setting gives the lesion contrast within 20 %** of a resolved round limb for both lesion types (F3). The default understates a pre-ulcer's interface contrast by about 25 % (sourced basis: about half). The defaults stay; the size of the error is in `docs/limitations.md`.
+  - **Cause:** the shared muscle node lowers the contrast and the weak sideways exchange raises it. For the pre-ulcer they cancel with the split socket, so correcting one alone makes it worse.
+  - **LS1's flat patch is not a valid reference** for lesion contrast (R2): its pre-ulcer contrast is 37 % too small. LS1's size result is marked for re-examination.
+  - **Sensor studies:** accuracy changes by at most 0.02 on the default basis (S2), so they are not re-run. On the sourced basis (one seed, descriptive) it falls by 0.044. ST1's contrast part is marked for re-running.
+  - All ten predictions hold. One guard missed its limit (2.4 % against 2 %) and was explained before the run.
   - **Sideways exchange from the lesion's edge.** `ThermalParameters(lateral_model="sector_edge")` replaces the conductance between the two regions by the exact mean-to-edge resistance of each sector, without a fitted number. An unknown `lateral_model` now raises; it used to mean the default.
   - **Resolved ring** `validation.lesion_ring`: steady (r, θ) cross-section with a lesion strip, exact solutions to check it, and the lumped model's simplifications (shared tissue, uniform sectors) as separate switches.
   - Tests: `tests/test_sector_edge.py` (10), `tests/test_lesion_ring.py` (26) and `tests/test_lc1_script.py` (23).
 - LS1, thin-film sensors between liner and socket (roadmap 4.2, #98; pre-registered, `docs/hypotheses/LS1_liner_socket_film.md`): `scripts/ls1_liner_socket_film.py` → `docs/changes/metrics/ls1_liner_socket_film.json`. **Provisional:** run on the current model and to be re-run unchanged on the frozen baseline (roadmap 4.1). Every addition is opt-in, and no default or ablation row changes.
-  - **Position and skin temperature: not decided.** The split socket node overstates the lesion contrast by about 35 % against the resolved patch (P2 failed), so the classification and skin-temperature results are descriptive only.
+  - **Position and skin temperature: not decided.** The split socket node gives about 35 % more lesion contrast than the resolved flat patch (P2 failed; LC1 finds that part of this is the patch's error), so the classification and skin-temperature results are descriptive only.
   - **Size (D3, narrow):** no single sensor detects a 20 mm pre-ulcer reliably when placed up to 10 mm off centre. A 2 mm sensor misses the limit closely (0.81 against 0.9); large films do worse.
   - **Film build (D2):** printed silver changes a reading by at most 0.012 °C, so its pattern is free up to a conductivity × thickness of about 8.6 × 10⁻⁴ W/K.
   - Eleven of fifteen predictions hold. The depth guard was amended twice before the run.

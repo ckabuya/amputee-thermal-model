@@ -186,3 +186,7 @@ o* = 0.75 (O75 is within 0.019 of O100; O50 is 0.057 below). **Coverage matters:
 - **Synthetic and assumed.** All values are synthetic, on a model with open gaps (limitations §6), with assumed sensor-error magnitudes.
 
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
+
+## Note from LC1 (2026-12-30)
+
+[LC1](LC1_lesion_contrast.md) compared the lumped lesion contrast with a resolved round limb. The default model does not reproduce it within 20 %: it is typically 25 % too small for a pre-ulcer at the skin-liner interface. The statement that the contrast hardly depends on the strip width is a property of the lumped model: in the resolved limb the pre-ulcer interface contrast grows from 0.53 °C (23 mm) to 0.72 °C (71 mm). All decisions above stay as they are.

@@ -307,3 +307,7 @@ Descriptive ratings of the other features (standard processing) are in the metri
 - The points under *Limitations known in advance* apply unchanged.
 
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
+
+## Note from LC1 (2026-12-30)
+
+[LC1](LC1_lesion_contrast.md) compared the lumped lesion contrast with a resolved round limb. The default model does not reproduce it within 20 %: it is typically 25 % too small for a pre-ulcer at the skin-liner interface. Artefact costs were not recomputed; the zeroed baseline (Z2) keeps its accuracy within 0.03 with the other two lumped settings on the default basis. All decisions above stay as they are.
