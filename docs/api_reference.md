@@ -37,7 +37,7 @@ class ThermalParameters:
     k_skin_loc: float = 0.36
     loc_perfusion_scale: float = 1.0        # local inflammatory hyperemia (P1.2)
     lateral_coupling_scale: float = 1.0     # dimensionless, scales geometric lateral conduction (P1.2)
-    lateral_model: str = "layer_cross_section"  # or "legacy" (v0.1.x)
+    lateral_model: str = "layer_cross_section"  # or "sector_edge" (LC1, opt-in), "legacy" (v0.1.x)
     socket_nodes: int = 1                   # 2 = one socket node per zone (LS1, opt-in)
     socket_lateral_scale: float = 1.0       # scales sideways conduction in the split socket
     lateral_conductance_s: float = 0.04     # legacy only
@@ -534,6 +534,16 @@ film_resistance(build_patch(liner), film, gap=0.5e-3, side="socket")["R_eff"]   
 ```
 
 The contrast of a lesion needs a deeper patch than a sensor's `R_eff`: from 20 to 30 mm of muscle it can still change by more than 10 %, from 40 to 50 mm by less than 1 %.
+
+For a lesion strip on a resolved round cross-section (LC1):
+
+```python
+from amputee_thermal_model.validation.lesion_ring import build_ring, ring_contrast
+
+ring = build_ring(geometry, liner, params, activity=0.0)     # steady state; the lesion is that of params
+ring_contrast(ring)["minus_intact"]                          # °C at interface, liner, liner_mid, liner_socket
+ring_contrast(ring, tissue="shared", outer="sectors")        # the lumped model's simplifications, one by one
+```
 
 ### Feature Sets
 
