@@ -203,3 +203,27 @@ A smoke run on fewer cases may check the code. If it happens, it is disclosed, w
 ## Sources
 
 No new external data are used. All inputs are those of the model, the cohort priors and LS1. The edge resistance is the standard fin solution, averaged over the sector.
+
+## Notes before the run (2026-12-30)
+
+Written after the code and before any registered case was read. The code was tried on a generic lesion, on the guards, and in a smoke run (4 subjects per condition, no result printed). No rule, limit, prediction or lumped setting has changed.
+
+**Flat-limit guard: missed, and explained.** At a skin radius of 2 m the ring's contrasts are up to 2.4 % above LS1's patch; the guard allows 2 %. Two known effects add up:
+
+| Interface contrast (°C) | Pre-ulcer | Ulcer |
+|---|---|---|
+| LS1 patch, 40 mm of muscle | 0.4452 | 0.3956 |
+| Ring, skin radius 2 m | 0.4558 | 0.4042 |
+| Patch, 100 mm of muscle | 0.4509 | 0.3998 |
+| Ring, extrapolated to infinite radius (2 m and 4 m) | 0.4514 | 0.4002 |
+
+- About 1 % is curvature that is still left at 2 m. It halves with every doubling of the radius.
+- About 1 % is the patch: its fixed temperature under 40 mm of muscle keeps the skin slightly too warm.
+
+Without both effects, ring and patch agree within 0.15 %. The script reports the registered guard as failed. It stops if ring and patch differ by more than 0.5 % without the two effects. The patch's own share is part of the *curvature* step.
+
+**Uniform outer sectors (Rs, Rst).** The text above does not say how a uniform sector meets resolved tissue. With a uniform *temperature* in each sector, the tissue sees a step at the lesion's edge. The flux there has no finite limit, and the result moved by about 0.02 °C with every halving of the grid. The sectors therefore exchange a uniform *flux*, set by the mean tissue temperature under them, as a lumped node does. This converges, and it changes Rs only.
+
+**N2 against the hand arithmetic.** The code gives 15–17 times (skin) and 21–23 times (liner) the present conductance; the hand arithmetic said about 14 and 19. The formula is as registered. The hand values used rounded decay lengths.
+
+**Other choices left open above.** "41 mm" is LS1's median width, 41.35 mm. The cohort cases use 60 % humidity. The liner contrast is the layer mean in both ring and patch. F1 needs both bases, like F2. Decision 2 advises against N2 if sideways exchange is one of two compensating steps at any central case.

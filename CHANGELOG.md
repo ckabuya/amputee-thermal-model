@@ -8,6 +8,10 @@ evidence for each entry are in [docs/changes/](docs/changes/).
 ## [Unreleased]
 
 ### Added
+- LC1, lesion contrast against a resolved limb (roadmap 4.2, #101; pre-registered, `docs/hypotheses/LC1_lesion_contrast.md`): `scripts/lc1_lesion_contrast.py` → `docs/changes/metrics/lc1_lesion_contrast.json`. **Provisional.** Every addition is opt-in, and no default or ablation row changes.
+  - **Sideways exchange from the lesion's edge.** `ThermalParameters(lateral_model="sector_edge")` replaces the conductance between the two regions by the exact mean-to-edge resistance of each sector, without a fitted number. An unknown `lateral_model` now raises; it used to mean the default.
+  - **Resolved ring** `validation.lesion_ring`: steady (r, θ) cross-section with a lesion strip, exact solutions to check it, and the lumped model's simplifications (shared tissue, uniform sectors) as separate switches.
+  - Tests: `tests/test_sector_edge.py` (10), `tests/test_lesion_ring.py` (26) and `tests/test_lc1_script.py` (23).
 - LS1, thin-film sensors between liner and socket (roadmap 4.2, #98; pre-registered, `docs/hypotheses/LS1_liner_socket_film.md`): `scripts/ls1_liner_socket_film.py` → `docs/changes/metrics/ls1_liner_socket_film.json`. **Provisional:** run on the current model and to be re-run unchanged on the frozen baseline (roadmap 4.1). Every addition is opt-in, and no default or ablation row changes.
   - **Position and skin temperature: not decided.** The split socket node overstates the lesion contrast by about 35 % against the resolved patch (P2 failed), so the classification and skin-temperature results are descriptive only.
   - **Size (D3, narrow):** no single sensor detects a 20 mm pre-ulcer reliably when placed up to 10 mm off centre. A 2 mm sensor misses the limit closely (0.81 against 0.9); large films do worse.
