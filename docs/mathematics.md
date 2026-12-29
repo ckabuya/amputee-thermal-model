@@ -191,6 +191,21 @@ G_lat_k = lateral_coupling_scale × socket_lateral_scale × 2 / R_boundary
 ```
 with t = r_k − r_l and k_loc = k_int = k_socket. The default remains one node.
 
+**Edge resistance of a sector (LC1, opt-in, `lateral_model = "sector_edge"`).** The
+formula above conducts from the middle of one sector to the middle of the other.
+Heat really crosses the lesion's edge over a few millimetres. With K = k·t,
+U the layer's exchange with its neighbours per area (radial conduction, plus
+resting perfusion in the skin and the room for the socket), λ = √(K/U) and w half
+the sector's arc, the resistance from a sector's mean temperature to its edge is
+```
+R     = (λ/K) [coth(w/λ) − λ/w]          (m K/W, per metre of limb)
+G_lat = lateral_coupling_scale × 2 L / (R_loc + R_int)
+```
+in skin, liner and split socket. For weak exchange R → w/(3K), so this is at least
+three times the default conductance; for the default geometry it is 15–23 times.
+The neighbours are treated as uniform, so it probably overstates the exchange.
+Evidence: [hypotheses/LC1_lesion_contrast.md](hypotheses/LC1_lesion_contrast.md).
+
 ### Outer Surface Area (Frustum)
 
 Lateral surface area of frustum:
