@@ -409,3 +409,7 @@ Eleven of 15 hold; five of these are in the descriptive parts.
 - The points under *Limitations known in advance* apply unchanged.
 
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
+
+## Note from LC1 (2026-12-30)
+
+[LC1](LC1_lesion_contrast.md) compared the lumped lesion contrast with a resolved round limb. The default model does not reproduce it within 20 %: it is typically 25 % too small for a pre-ulcer at the skin-liner interface. **The flat patch is not a valid reference for lesion contrast.** For the pre-ulcer it gives 0.45 °C at the interface where a round limb gives 0.71 °C, so P2 cannot be read as an error of the lumped model alone. For the dressed ulcer the mismatch in the liner and at the liner-socket interface is real. The size result used the patch and is marked for re-examination. All decisions above stay as they are.

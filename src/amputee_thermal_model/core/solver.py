@@ -359,6 +359,27 @@ def fat_heat_terms(
     return Q_met, Q_perf + (f - 1.0) * Q_met
 
 
+LATERAL_MODELS = ("layer_cross_section", "sector_edge", "legacy")
+
+
+def sector_edge_resistance(K: float, U: float, w: float) -> float:
+    """Resistance (m K/W, per metre of limb) from a sector's mean to its edge (LC1).
+
+    A thin layer with sheet conductance ``K = k t`` (W/K) exchanges heat with
+    uniform neighbours at ``U`` (W/(m² K)). Its edge carries a flux; the other
+    end of the half arc ``w`` (m) is a symmetry line. With λ = √(K/U) the
+    temperature follows cosh(x/λ), and
+
+        R = (λ/K) [coth(w/λ) − λ/w],
+
+    which tends to w/(3K) for weak exchange and to λ/K for a wide sector.
+    """
+    x = w * np.sqrt(U / K)
+    if x < 1e-3:
+        return w / (3.0 * K)
+    return w / (K * x) * (1.0 / np.tanh(x) - 1.0 / x)
+
+
 def compute_conductances(
     geometry: Geometry,
     liner: LinerSpec,
@@ -542,10 +563,26 @@ def compute_conductances(
         R_boundary = np.pi * r_mid * (alpha / k_loc + (1 - alpha) / k_int) / area
         return 2.0 / R_boundary
 
+    # LC1 (opt-in): exact mean-to-edge resistance of each sector, with resting
+    # exchange. ``G_radial`` holds the zones' conductances (localized, intact) to
+    # everything the layer exchanges heat with, W/K.
+    def sector_edge_G(k: tuple, r_in: float, r_out: float, G_radial: tuple) -> float:
+        if alpha <= 0.0 or alpha >= 1.0:
+            return 0.0
+        r_mid = 0.5 * (r_in + r_out)
+        R = 0.0
+        for k_z, G_z, f in zip(k, G_radial, (alpha, 1.0 - alpha), strict=True):
+            w = np.pi * r_mid * f  # half the sector's arc
+            R += sector_edge_resistance(k_z * (r_out - r_in), G_z / (2.0 * w * L), w)
+        return 2.0 * L / R
+
     lateral_scale = getattr(params, "lateral_coupling_scale", 1.0)
+    lateral_model = getattr(params, "lateral_model", "layer_cross_section")
+    if lateral_model not in LATERAL_MODELS:
+        raise ValueError(f"lateral_model must be one of {LATERAL_MODELS}, got {lateral_model!r}")
 
     # Lateral conductances between intact and localized zones.
-    if getattr(params, "lateral_model", "layer_cross_section") == "legacy":
+    if lateral_model == "legacy":
         # v0.1.x: area alpha(1-alpha)*2*pi*r*L over arc pi*r*alpha, ignoring layer
         # thickness, scaled by lateral_conductance_s / 0.04 (documented as W/K).
         A_lat_s = alpha * (1 - alpha) * 2 * np.pi * r_s * L
@@ -557,6 +594,19 @@ def compute_conductances(
         ell_lat_l = np.pi * r_l * alpha
         G_lat_l = liner.k * A_lat_l / ell_lat_l if ell_lat_l > 0 else 0.0
         G_lat_l *= params.lateral_conductance_s / 0.04
+    elif lateral_model == "sector_edge":
+        blood = MATERIAL_PROPERTIES["blood"]
+        G_perf = params.perfusion_skin * params.perfusion_scale * blood.rho * blood.cp
+        R_in = R_fat_out if has_fat else R_muscle_core  # inner neighbour's node
+        G_skin = (
+            alpha / (R_in + R_skin_half_loc)
+            + G_sl_loc
+            + G_perf * params.loc_perfusion_scale * V_skin_loc,
+            (1 - alpha) / (R_in + R_skin_half_int) + G_sl_intact + G_perf * V_skin_intact,
+        )
+        G_liner = (G_sl_loc + G_lk_loc, G_sl_intact + G_lk_intact)
+        G_lat_s = lateral_scale * sector_edge_G((k_skin_loc, k_skin_intact), r_f, r_s, G_skin)
+        G_lat_l = lateral_scale * sector_edge_G((k_liner, k_liner), r_s, r_l, G_liner)
     else:
         G_lat_s = lateral_scale * lateral_G(k_skin_loc, k_skin_intact, r_f, r_s)
         G_lat_l = lateral_scale * lateral_G(liner.k, liner.k, r_s, r_l)
@@ -572,9 +622,18 @@ def compute_conductances(
         raise ValueError("socket_lateral_scale must be >= 0")
     G_lat_k = 0.0
     if split_socket:
-        G_lat_k = (
-            lateral_scale * params.socket_lateral_scale * lateral_G(k_socket, k_socket, r_l, r_k)
-        )
+        if lateral_model == "sector_edge":
+            # The room is a neighbour too: resting convection, and radiation
+            # linearised at the wall temperature.
+            T_wall = params.t_ambient + params.radiant_offset_c + 273.15
+            h_out = socket_convective_coefficient(params, 0.0)
+            h_out += 4.0 * params.emissivity * STEFAN_BOLTZMANN * T_wall**3
+            G_out = 1.0 / (R_socket_half + 1.0 / (h_out * 2 * np.pi * r_k * L))
+            G_socket = (G_lk_loc + alpha * G_out, G_lk_intact + (1 - alpha) * G_out)
+            G_wall = sector_edge_G((k_socket, k_socket), r_l, r_k, G_socket)
+        else:
+            G_wall = lateral_G(k_socket, k_socket, r_l, r_k)
+        G_lat_k = lateral_scale * params.socket_lateral_scale * G_wall
 
     # Outer surface area (frustum lateral area)
     A_out = np.pi * (r_k_p + r_k_d) * np.sqrt((r_k_p - r_k_d) ** 2 + L**2)

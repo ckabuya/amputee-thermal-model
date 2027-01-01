@@ -309,6 +309,9 @@ class ThermalParameters:
     lateral_coupling_scale: float = 1.0
     # "layer_cross_section" (v0.2.0) or "legacy" (v0.1.x formula, which used
     # lateral_conductance_s / 0.04 as a multiplier and ignored layer thickness).
+    # "sector_edge" (LC1, opt-in): exact resistance from each sector's mean to
+    # its edge, with resting exchange with the neighbouring layers
+    # (docs/hypotheses/LC1_lesion_contrast.md).
     lateral_model: str = "layer_cross_section"
     lateral_conductance_s: float = 0.04  # legacy only (lateral_model="legacy")
     # Socket nodes (LS1, docs/hypotheses/LS1_liner_socket_film.md). 1 (default):

@@ -137,3 +137,7 @@ On the current model, a 2-minute pre-donning zeroing on an isothermal bench reco
 **Provisional.** This result is confirmed or revised by re-running the same script on the frozen baseline at roadmap 4.1.
 
 **Follow-up (ST1, 2026-12-28, provisional).** Zeroing does not remove the error from the sensor's own thermal resistance, because no heat flows through the sensors on the bench. With the thickest probe studied, the zeroed holdout accuracy falls from 0.518 to 0.490. See [ST1](ST1_sensor_thermal_effect.md).
+
+## Note from LC1 (2026-12-30)
+
+[LC1](LC1_lesion_contrast.md) compared the lumped lesion contrast with a resolved round limb. The default model does not reproduce it within 20 %: it is typically 25 % too small for a pre-ulcer at the skin-liner interface. Zeroing gains were not recomputed; the zeroed baseline (Z2) keeps its accuracy within 0.03 with the other two lumped settings on the default basis. All decisions above stay as they are.
